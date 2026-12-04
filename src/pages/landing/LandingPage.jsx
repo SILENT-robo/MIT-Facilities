@@ -209,8 +209,8 @@ function More() {
   return (
     <section className="more" id="more">
       <div className="wrap">
-        <h2>Four more services at the MIT Workshop</h2>
-        <p className="section-lede">Conventional machining, welding, moulding and circuit boards, run by trained operators and makers.</p>
+        <h2>Four more services on campus</h2>
+        <p className="section-lede">Conventional machining, welding and moulding at the MIT Workshop, and circuit boards at the Makerspace.</p>
         <div className="more-grid">
           {MORE.map((s) => (
             <article key={s.id} className="card more-card">
