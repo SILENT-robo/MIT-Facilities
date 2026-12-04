@@ -10,7 +10,10 @@ student to in-charge to operator and every page updates live.
 | Workshop in-charge | `#/incharge` | `incharge` role | Review requests, approve and schedule them with an operator, ask for changes or reject, manage machines and operators |
 | Machine operator | `#/operator` | `operator` role | See assigned jobs, start and complete them, report machine status |
 
-The home page (`#/`) shows every machine and its live status.
+The landing page (`#/`) shows every fabrication machine on campus, grouped by
+service (3D printing, laser cutting, CNC, water jet and EDM, and more), with
+3D models of the machines. Its data lives in `src/pages/landing/data.js`.
+The machine shop status board is at `#/machine-shop`.
 
 ## How a request flows
 
@@ -34,7 +37,8 @@ src/
   lib/format.js           status labels and IST date formatting
   hooks/                  session, realtime queries, hash routing
   components/             header, footer, machine nameplate, dialogs, sign-in
-  pages/HomePage.jsx      machine status board
+  pages/landing/          campus landing page, 3D machine scenes (three.js) and machine data
+  pages/HomePage.jsx      machine shop status board (#/machine-shop)
   pages/student/          student page
   pages/incharge/         workshop in-charge page
   pages/operator/         machine operator page
