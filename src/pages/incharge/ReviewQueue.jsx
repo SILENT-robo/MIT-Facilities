@@ -1,17 +1,22 @@
 import StatusLamp, { toneOf } from '../../components/StatusLamp.jsx';
 import { fmtDate, fmtDateTime } from '../../lib/format.js';
 
-export default function ReviewQueue({ requests, onReview }) {
+export default function ReviewQueue({ requests, waitingFaculty = 0, onReview }) {
+  const coming = waitingFaculty > 0 && (
+    <p className="ic-muted ic-coming">{waitingFaculty} {waitingFaculty === 1 ? 'request is' : 'requests are'} still waiting for a faculty guide and will appear here once approved.</p>
+  );
   if (!requests.length) {
     return (
       <div className="empty">
         <h3>Nothing waiting for review</h3>
-        <p>New requests from students appear here as soon as they are sent. Requests you sent back for changes come back here when the student resubmits.</p>
+        <p>Requests appear here after the student's faculty guide has approved them.</p>
+        {coming}
       </div>
     );
   }
   return (
     <div>
+      {coming}
       {requests.map((r) => <RequestCard key={r.id} r={r} onReview={onReview} />)}
     </div>
   );
@@ -33,11 +38,15 @@ export function RequestCard({ r, onReview, actionLabel = 'Review' }) {
           <div><dt>Machine</dt><dd>{r.machine ? `${r.machine.code} ${r.machine.name}` : 'Unknown'}</dd></div>
           <div><dt>Material</dt><dd>{r.material || 'Not given'}</dd></div>
           <div><dt>Quantity</dt><dd>{r.quantity ?? 'Not given'}</dd></div>
-          <div><dt>Faculty guide</dt><dd>{r.faculty_guide || 'Not given'}</dd></div>
+          <div><dt>Faculty guide</dt><dd>{r.guide?.full_name || r.faculty_guide || 'Not given'}</dd></div>
           <div><dt>Preferred date</dt><dd>{r.preferred_date ? fmtDate(r.preferred_date) : 'Any day'}</dd></div>
           <div><dt>Estimated time</dt><dd>{r.est_hours ? `${r.est_hours} h` : 'Not given'}</dd></div>
           <div><dt>Sent</dt><dd>{fmtDateTime(r.created_at)}</dd></div>
         </dl>
+        {r.faculty_reviewed_at && (
+          <p className="ic-approved">Approved by {r.guide?.full_name || r.faculty_guide || 'the faculty guide'} on {fmtDate(r.faculty_reviewed_at)}</p>
+        )}
+        {r.faculty_note && <p className="ic-purpose"><span>Faculty note</span> {r.faculty_note}</p>}
         {r.purpose && <p className="ic-purpose"><span>Purpose</span> {r.purpose}</p>}
         {r.incharge_note && <p className="job-note">Your earlier note: {r.incharge_note}</p>}
       </div>

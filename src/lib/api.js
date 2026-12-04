@@ -58,27 +58,38 @@ export async function getMachineShopFacility() {
 
 // ---- Requests -----------------------------------------------------------
 const REQUEST_FIELDS = `id, ref_code, status, title, purpose, material, quantity, faculty_guide,
-  preferred_date, est_hours, incharge_note, operator_note, created_at, updated_at, reviewed_at,
+  preferred_date, est_hours, incharge_note, operator_note, faculty_note, faculty_reviewed_at, guide_id, created_at, updated_at, reviewed_at,
   scheduled_start, scheduled_end, started_at, completed_at, machine_id, operator_id, student_id,
   machine:machines(id, code, name, category),
   student:profiles!requests_student_id_fkey(id, full_name, email, reg_no, department),
-  operator:profiles!requests_operator_id_fkey(id, full_name, email)`;
+  operator:profiles!requests_operator_id_fkey(id, full_name, email),
+  guide:profiles!requests_guide_id_fkey(id, full_name, email)`;
 
 /** Student: own requests. In-charge: all. Operator: assigned jobs. RLS decides. */
-export async function listRequests({ statuses, operatorId, studentId, limit } = {}) {
+export async function listRequests({ statuses, operatorId, studentId, guideId, limit } = {}) {
   let q = supabase.from('requests').select(REQUEST_FIELDS).order('created_at', { ascending: false });
   if (statuses?.length) q = q.in('status', statuses);
   if (operatorId) q = q.eq('operator_id', operatorId);
   if (studentId) q = q.eq('student_id', studentId);
+  if (guideId) q = q.eq('guide_id', guideId);
   if (limit) q = q.limit(limit);
   return unwrap(await q);
 }
+/** r.guideId = the faculty guide's profile id (from listFaculty). Starts at faculty_review. */
 export async function submitRequest(r) {
   return unwrap(await supabase.rpc('submit_request', {
-    p_machine_id: r.machineId, p_title: r.title, p_purpose: r.purpose, p_material: r.material || null,
-    p_quantity: r.quantity ? Number(r.quantity) : null, p_faculty_guide: r.facultyGuide || null,
+    p_machine_id: r.machineId, p_guide_id: r.guideId, p_title: r.title, p_purpose: r.purpose,
+    p_material: r.material || null, p_quantity: r.quantity ? Number(r.quantity) : null,
     p_preferred_date: r.preferredDate || null, p_est_hours: r.estHours ? Number(r.estHours) : null,
   }));
+}
+/** Faculty guide's decision. decision: 'approve' | 'changes' | 'reject' (note required for the last two). */
+export async function facultyReviewRequest(id, { decision, note }) {
+  return unwrap(await supabase.rpc('faculty_review_request', { p_request_id: id, p_decision: decision, p_note: note || null }));
+}
+/** Every faculty account, for the student's guide picker. */
+export async function listFaculty() {
+  return unwrap(await supabase.from('profiles').select('id, full_name, email, department').eq('role', 'faculty').order('full_name'));
 }
 export async function cancelRequest(id) {
   return unwrap(await supabase.rpc('cancel_request', { p_request_id: id }));
@@ -114,7 +125,7 @@ export async function assignOperator(machineId, operatorId) {
 export async function unassignOperator(machineId, operatorId) {
   return unwrap(await supabase.from('machine_operators').delete().match({ machine_id: machineId, operator_id: operatorId }));
 }
-/** role: 'operator' to add, 'student' to remove. */
+/** role: 'operator' or 'faculty' to add, 'student' to remove. */
 export async function setStaffRole(email, role) {
   return unwrap(await supabase.rpc('set_staff_role', { p_email: email, p_role: role }));
 }
