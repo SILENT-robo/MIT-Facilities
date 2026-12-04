@@ -11,6 +11,8 @@ import { lazy, Suspense } from 'react';
 const StudentPage = lazy(() => import('./pages/student/StudentPage.jsx'));
 const InchargePage = lazy(() => import('./pages/incharge/InchargePage.jsx'));
 const OperatorPage = lazy(() => import('./pages/operator/OperatorPage.jsx'));
+// The campus landing page (#/) carries the 3D scene, so it loads on its own.
+const LandingPage = lazy(() => import('./pages/landing/LandingPage.jsx'));
 
 const PAGES = { student: StudentPage, incharge: InchargePage, operator: OperatorPage };
 
@@ -18,6 +20,14 @@ export default function App() {
   const route = useHashRoute();
   const { session, profile, refreshProfile } = useSession();
   const Page = PAGES[route] || HomePage;
+
+  if (route === '') {
+    return (
+      <Suspense fallback={<p className="loading">Loading</p>}>
+        <LandingPage />
+      </Suspense>
+    );
+  }
 
   return (
     <>

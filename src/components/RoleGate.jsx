@@ -13,7 +13,7 @@ export default function RoleGate({ session, profile, roles, heading, intro, allo
       <div className="empty">
         <h3>This page is for {roles.map(labelOf).join(' or ')} accounts</h3>
         <p>You are signed in as {profile.email}, which is a {labelOf(profile.role)} account. Ask the workshop in-charge to change your role if this is wrong.</p>
-        <a className="btn" href="#/">Back to the start</a>
+        <a className="btn" href="#/machine-shop">Back to the start</a>
       </div>
     );
   }

@@ -10,7 +10,7 @@ export default function SiteHeader({ route, profile }) {
   return (
     <header className="site-header">
       <div className="site-header-inner">
-        <a className="brand" href="#/">
+        <a className="brand" href="#/machine-shop">
           <img className="brand-mark" src={`${import.meta.env.BASE_URL}icon.svg`} alt="" />
           <span className="brand-text">
             <strong>MIT Workshop machine shop</strong>
