@@ -1,0 +1,65 @@
+/* Student page. Classes are prefixed st- to stay clear of shared styles. */
+.st-intro h1 { font-variation-settings: 'wdth' 70; max-width: 18ch; }
+
+.st-whoami { font-size: var(--t-sm); color: var(--ink-soft); }
+.st-link {
+  border: 0; background: none; padding: 0; color: var(--orange-deep);
+  font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.st-link:hover { color: var(--laterite); }
+
+.st-details { margin-bottom: var(--space-6); border-left: 4px solid var(--orange); }
+.st-details h2 { font-size: var(--t-xl); }
+
+/* How it works: a real sequence, so a numbered list. */
+.st-how { margin: var(--space-6) 0 0; padding-top: var(--space-4); border-top: 3px solid var(--ink); }
+.st-how-title { font-size: var(--t-lg); }
+.st-steps {
+  list-style: none; margin: 0; padding: 0; counter-reset: st-step;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4);
+}
+.st-steps li { counter-increment: st-step; display: grid; gap: var(--space-1); font-size: var(--t-sm); color: var(--ink-soft); }
+.st-steps li::before {
+  content: counter(st-step);
+  font-weight: 800; font-size: var(--t-xl); line-height: 1; color: var(--laterite);
+  font-variation-settings: 'wdth' 62;
+}
+.st-steps strong { color: var(--ink); font-size: var(--t-md); }
+
+.st-group { margin-bottom: var(--space-5); }
+.st-group-title { font-size: var(--t-md); color: var(--laterite); margin-bottom: var(--space-3); }
+.st-plate-note { font-size: var(--t-xs); color: var(--ink-soft); text-align: right; }
+.st-hint { color: var(--ink-soft); }
+
+.st-form-anchor { scroll-margin-top: 96px; }
+.st-compose { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; margin-top: var(--space-5); }
+.st-form h3 { font-size: var(--t-xl); margin-bottom: var(--space-4); }
+
+.st-schedule h3 { font-size: var(--t-lg); }
+.st-schedule-intro, .st-muted { font-size: var(--t-sm); color: var(--ink-soft); }
+.st-days { margin: 0; }
+.st-day { display: grid; grid-template-columns: 7.5em 1fr; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--steel-200); font-size: var(--t-sm); }
+.st-day dt { font-weight: 650; }
+.st-day dd { margin: 0; display: grid; gap: 2px; }
+.st-free { color: var(--lamp-ok); }
+.st-slot { color: var(--ink); }
+
+.st-jobs { display: grid; gap: var(--space-3); }
+.st-jobs .job + .job { margin-top: 0; }
+.st-job-main { min-width: 0; }
+.st-job-status { justify-self: end; }
+.st-slot-line { font-size: var(--t-sm); margin: var(--space-2) 0 0; }
+
+.st-dialog-form { margin-top: var(--space-4); }
+
+@media (max-width: 900px) {
+  .st-compose { grid-template-columns: 1fr; }
+  .st-steps { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 520px) {
+  .st-steps { grid-template-columns: 1fr; }
+  .st-jobs .job { grid-template-columns: 1fr; padding: var(--space-4); }
+  .st-job-status { justify-self: start; grid-row: 1; }
+  .st-day { grid-template-columns: 1fr; gap: 0; }
+  .st-compose .panel { padding: var(--space-4); }
+}
