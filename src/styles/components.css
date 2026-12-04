@@ -127,3 +127,14 @@
 .auth-copy p { font-size: var(--t-lg); color: var(--ink-soft); }
 .auth-form { max-width: 440px; width: 100%; }
 @media (max-width: 800px) { .auth { grid-template-columns: 1fr; gap: var(--space-5); } }
+
+/* ---------- Day load colours (shared by student picker and in-charge calendar) ----------
+   Green = mostly free, yellow = filling up, red = busy. Always paired with a word or
+   pattern so colour is never the only signal. */
+.load-free   { --load-bg: #e3f3ea; --load-fg: #155c38; --load-edge: #1f7a4c; }
+.load-medium { --load-bg: #fdf3d6; --load-fg: #7a5410; --load-edge: #c9971c; }
+.load-busy   { --load-bg: #fbe4e1; --load-fg: #8c1d13; --load-edge: #b42318; }
+.load-closed { --load-bg: var(--steel-100); --load-fg: var(--steel-600); --load-edge: var(--steel-200); }
+.load-key { display: flex; flex-wrap: wrap; gap: var(--space-4); font-size: var(--t-sm); margin: var(--space-2) 0 var(--space-4); }
+.load-key span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.load-key span::before { content: ''; width: 14px; height: 14px; border-radius: 3px; background: var(--load-bg); border: 2px solid var(--load-edge); }

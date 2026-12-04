@@ -6,7 +6,7 @@ import Notice from '../../components/Notice.jsx';
 import Dialog from '../../components/Dialog.jsx';
 
 const FINISHED = ['completed', 'rejected', 'cancelled'];
-const CANCELLABLE = ['pending_approval', 'changes_requested', 'scheduled'];
+const CANCELLABLE = ['faculty_review', 'pending_approval', 'changes_requested', 'scheduled'];
 
 export default function MyRequests({ data, error, loading, reload }) {
   const [tab, setTab] = useState('active');
@@ -27,7 +27,7 @@ export default function MyRequests({ data, error, loading, reload }) {
       <div className="section-head">
         <div>
           <h2 id="st-mine-h">My requests</h2>
-          <p>Updates appear here as soon as the in-charge or operator acts on a job.</p>
+          <p>Updates appear here as soon as your faculty guide, the in-charge or the operator acts on a job.</p>
         </div>
       </div>
 
@@ -89,6 +89,7 @@ export default function MyRequests({ data, error, loading, reload }) {
 
 function RequestCard({ r, onCancel, onResubmit }) {
   const scheduled = r.scheduled_start && ['scheduled', 'in_progress', 'completed'].includes(r.status);
+  const guideName = r.guide?.full_name || r.faculty_guide;
   const operatorName = r.operator?.full_name || r.operator?.email;
   return (
     <article className={`job ${toneOf(r.status)}`} aria-labelledby={`st-job-${r.id}`}>
@@ -99,6 +100,7 @@ function RequestCard({ r, onCancel, onResubmit }) {
           {r.machine && <span>{r.machine.code} {r.machine.name}</span>}
           <span>Sent {fmtDate(r.created_at)}</span>
           {r.preferred_date && <span>Preferred {fmtDate(r.preferred_date)}</span>}
+          {guideName && <span>Guide {guideName}</span>}
           {r.quantity && <span>Quantity {r.quantity}</span>}
         </div>
         {scheduled && (
@@ -110,6 +112,7 @@ function RequestCard({ r, onCancel, onResubmit }) {
         {r.status === 'completed' && (
           <p className="st-slot-line">Finished {fmtDate(r.completed_at)}. Collect your part from the machine shop.</p>
         )}
+        {r.faculty_note && <p className="job-note"><strong>Faculty guide:</strong> {r.faculty_note}</p>}
         {r.incharge_note && <p className="job-note"><strong>In-charge:</strong> {r.incharge_note}</p>}
         {r.operator_note && <p className="job-note"><strong>Operator:</strong> {r.operator_note}</p>}
       </div>

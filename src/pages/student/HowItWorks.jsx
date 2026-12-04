@@ -1,6 +1,7 @@
 const STEPS = [
-  { title: 'You send a request', body: 'Pick a machine and describe the part, material and quantity.' },
-  { title: 'The in-charge reviews it', body: 'They approve and book machine time with an operator, or ask you for changes.' },
+  { title: 'You submit a request', body: 'Pick a machine, a day and your faculty guide, and describe the part, material and quantity.' },
+  { title: 'Your faculty guide approves', body: 'They review the request, approve it, or ask you for changes.' },
+  { title: 'The in-charge schedules it', body: 'They book machine time and assign an operator, or ask you for changes.' },
   { title: 'An operator runs the job', body: 'You can see when it is on the machine. Bring your material if you are supplying it.' },
   { title: 'You collect your part', body: 'Once it is marked completed, pick it up from the machine shop.' },
 ];

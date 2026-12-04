@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { listMachines, submitRequest } from '../../lib/api.js';
+import { listFaculty, listMachines, submitRequest } from '../../lib/api.js';
 import { todayISO } from '../../lib/format.js';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
 import MachinePlate from '../../components/MachinePlate.jsx';
@@ -14,7 +14,11 @@ export default function RequestForm({ onSent, missingDetails }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [sent, setSent] = useState(null);
+  const [prefDate, setPrefDate] = useState('');
+  const [prefLevel, setPrefLevel] = useState(null);
   const formRef = useRef(null);
+  const { data: faculty, loading: facLoading, error: facError } = useLiveQuery(listFaculty, ['profiles']);
+  const noFaculty = !facLoading && !facError && (faculty || []).length === 0;
 
   const active = (machines || []).filter((m) => m.active !== false);
   const groups = groupBy(active, (m) => m.category || 'Other machines');
@@ -24,6 +28,7 @@ export default function RequestForm({ onSent, missingDetails }) {
   function choose(m) {
     setSent(null); setError(null);
     setSelectedId((cur) => (cur === m.id ? null : m.id));
+    setPrefDate('');
     // Bring the form into view on small screens once a machine is picked.
     requestAnimationFrame(() => formRef.current?.scrollIntoView({ block: 'start' }));
   }
@@ -34,6 +39,8 @@ export default function RequestForm({ onSent, missingDetails }) {
     const form = e.currentTarget;
     const f = new FormData(form);
     const preferredDate = f.get('preferredDate');
+    const guideId = f.get('guideId');
+    if (!guideId) { setError('Choose your faculty guide before sending your request.'); return; }
     if (preferredDate && preferredDate < todayISO()) {
       setError('Your preferred date is in the past. Pick today or a later date.'); return;
     }
@@ -45,13 +52,15 @@ export default function RequestForm({ onSent, missingDetails }) {
         purpose: f.get('purpose'),
         material: f.get('material'),
         quantity: f.get('quantity'),
-        facultyGuide: f.get('facultyGuide'),
+        guideId,
         preferredDate,
         estHours: f.get('estHours'),
       });
-      setSent({ ref: row?.ref_code, machine: `${selected.code} ${selected.name}` });
+      const g = (faculty || []).find((x) => x.id === guideId);
+      setSent({ ref: row?.ref_code, guide: g?.full_name || g?.email, machine: `${selected.code} ${selected.name}` });
       form.reset();
       setSelectedId(null);
+      setPrefDate('');
       onSent?.();
     } catch (err) {
       setError(`Your request was not sent: ${err.message}. Fix this and press Send request again.`);
@@ -69,7 +78,7 @@ export default function RequestForm({ onSent, missingDetails }) {
 
       {sent && (
         <Notice kind="success" onDismiss={() => setSent(null)}>
-          Request {sent.ref || ''} sent to the workshop in-charge. You can follow it under My requests below.
+          Request {sent.ref || ''} sent to {sent.guide || 'your faculty guide'} for approval. You can follow it under My requests below.
         </Notice>
       )}
       {loadError && <Notice kind="error">{`Could not load the machine list: ${loadError}. Reload the page to try again.`}</Notice>}
@@ -97,6 +106,7 @@ export default function RequestForm({ onSent, missingDetails }) {
       <div ref={formRef} className="st-form-anchor">
         {selected && !selectedDown && (
           <div className="st-compose">
+            <MachineSchedule machine={selected} selectedDate={prefDate} onSelectDate={setPrefDate} onLevel={setPrefLevel} />
             <form className="panel st-form" onSubmit={onSubmit} aria-labelledby="st-form-h">
               <h3 id="st-form-h">Request time on {selected.code} {selected.name}</h3>
               {missingDetails && (
@@ -120,22 +130,32 @@ export default function RequestForm({ onSent, missingDetails }) {
                 </label>
               </div>
               <label className="field"><span>Faculty guide</span>
-                <input name="facultyGuide" autoComplete="off" placeholder="Name of the faculty member guiding this work" />
+                <small>Your guide approves the request first, then it goes to the workshop in-charge.</small>
+                <select name="guideId" required defaultValue="" disabled={noFaculty || !!facError}>
+                  <option value="" disabled>{facLoading ? 'Loading faculty' : 'Choose your faculty guide'}</option>
+                  {(faculty || []).map((x) => (
+                    <option key={x.id} value={x.id}>{x.full_name || x.email}{x.department ? `, ${x.department}` : ''}</option>
+                  ))}
+                </select>
               </label>
+              {noFaculty && <Notice kind="error">No faculty accounts exist yet, so a request cannot be sent. Ask your faculty guide to sign up on the faculty page, then reload.</Notice>}
+              {facError && <Notice kind="error">{`Could not load the faculty list: ${facError}. Reload the page to try again.`}</Notice>}
               <div className="field-row">
                 <label className="field"><span>Preferred date</span>
-                  <input name="preferredDate" type="date" min={todayISO()} />
+                  <input name="preferredDate" type="date" min={todayISO()} value={prefDate} onChange={(e) => setPrefDate(e.target.value)} />
                 </label>
                 <label className="field"><span>Estimated machine hours</span>
                   <input name="estHours" type="number" min="0.5" max="99" step="0.5" inputMode="decimal" placeholder="e.g. 2" />
                 </label>
               </div>
+              {prefLevel === 'busy' && prefDate && (
+                <Notice kind="info">{selected.code} is busy on that day. A green day is more likely to get a slot sooner. You can still send this date.</Notice>
+              )}
               <div className="btn-row">
-                <button className="btn btn-primary" disabled={busy}>{busy ? 'Sending' : 'Send request'}</button>
+                <button className="btn btn-primary" disabled={busy || noFaculty || !!facError}>{busy ? 'Sending' : 'Send request'}</button>
                 <button type="button" className="btn btn-quiet" onClick={() => { setSelectedId(null); setError(null); }}>Choose a different machine</button>
               </div>
             </form>
-            <MachineSchedule machine={selected} />
           </div>
         )}
         {!selected && !loading && active.length > 0 && !sent && (

@@ -1,0 +1,36 @@
+import StatusLamp, { toneOf } from '../../components/StatusLamp.jsx';
+import { fmtDate, fmtDateTime, fmtSlot } from '../../lib/format.js';
+
+export default function RequestCard({ r, onReview }) {
+  const s = r.student || {};
+  return (
+    <article className={`job ${toneOf(r.status)}`}>
+      <div className="fa-job-body">
+        <div className="fa-job-top">
+          <span className="job-ref">{r.ref_code}</span>
+          <StatusLamp status={r.status} />
+        </div>
+        <h3 className="job-title">{r.title}</h3>
+        <dl className="fa-facts">
+          <div><dt>Student</dt><dd>{s.full_name || 'Name not given'}{s.reg_no ? `, ${s.reg_no}` : ''}{s.department ? `, ${s.department}` : ''}</dd></div>
+          <div><dt>Machine</dt><dd>{r.machine ? `${r.machine.code} ${r.machine.name}` : 'Unknown'}</dd></div>
+          <div><dt>Material</dt><dd>{r.material || 'Not given'}</dd></div>
+          <div><dt>Quantity</dt><dd>{r.quantity ?? 'Not given'}</dd></div>
+          <div><dt>Preferred date</dt><dd>{r.preferred_date ? fmtDate(r.preferred_date) : 'Any day'}</dd></div>
+          <div><dt>Estimated time</dt><dd>{r.est_hours ? `${r.est_hours} h` : 'Not given'}</dd></div>
+          <div><dt>Submitted</dt><dd>{fmtDateTime(r.created_at)}</dd></div>
+          {r.scheduled_start && <div><dt>Scheduled slot</dt><dd>{fmtSlot(r.scheduled_start, r.scheduled_end)}</dd></div>}
+        </dl>
+        {r.purpose && <p className="fa-purpose"><span>Purpose</span> {r.purpose}</p>}
+        {r.faculty_note && <p className="job-note">Your note: {r.faculty_note}</p>}
+        {r.incharge_note && <p className="job-note">Workshop in-charge note: {r.incharge_note}</p>}
+        {r.operator_note && <p className="job-note">Operator note: {r.operator_note}</p>}
+      </div>
+      {onReview && (
+        <div className="job-actions btn-row">
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => onReview(r)}>Review</button>
+        </div>
+      )}
+    </article>
+  );
+}
