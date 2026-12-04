@@ -1,7 +1,8 @@
 // Shared wording so a status reads the same on all three pages.
 export const REQUEST_STATUS = {
   draft:             { label: 'Draft',              tone: 'muted' },
-  pending_approval:  { label: 'Waiting for review', tone: 'wait' },
+  faculty_review:    { label: 'Waiting for faculty',  tone: 'wait' },
+  pending_approval:  { label: 'Waiting for in-charge', tone: 'wait' },
   changes_requested: { label: 'Changes requested',  tone: 'warn' },
   approved:          { label: 'Approved',           tone: 'ok' },
   scheduled:         { label: 'Scheduled',          tone: 'ok' },

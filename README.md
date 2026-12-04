@@ -6,6 +6,7 @@ student to in-charge to operator and every page updates live.
 
 | Page | Path | Who | What they do |
 | --- | --- | --- | --- |
+| Faculty guide | `#/faculty` | `faculty` role | Approve, send back or reject requests from their students before they reach the in-charge |
 | Student | `#/student` | Any student (self sign-up) | Pick a machine, send a job request, track it, cancel or resubmit |
 | Workshop in-charge | `#/incharge` | `incharge` role | Review requests, approve and schedule them with an operator, ask for changes or reject, manage machines and operators |
 | Machine operator | `#/operator` | `operator` role | See assigned jobs, start and complete them, report machine status |
@@ -17,7 +18,8 @@ The machine shop status board is at `#/machine-shop`.
 
 ## How a request flows
 
-1. Student sends a request → `pending_approval`
+1. Student sends a request and names their faculty guide → `faculty_review`
+1. Faculty guide approves → `pending_approval`, or sends it back → `changes_requested`, or rejects → `rejected`
 2. In-charge approves with a time slot and operator → `scheduled` (a row in `bookings` blocks that slot on the machine), or asks for changes → `changes_requested`, or rejects → `rejected`
 3. Operator starts the job → `in_progress` (machine shows "In use")
 4. Operator completes it → `completed`

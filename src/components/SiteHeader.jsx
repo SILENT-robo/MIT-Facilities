@@ -2,6 +2,7 @@ import { signOut } from '../lib/api.js';
 
 const ROLES = [
   { path: 'student', label: 'Student' },
+  { path: 'faculty', label: 'Faculty' },
   { path: 'incharge', label: 'Workshop in-charge' },
   { path: 'operator', label: 'Machine operator' },
 ];

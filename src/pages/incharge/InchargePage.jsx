@@ -2,17 +2,18 @@ import { useCallback, useState } from 'react';
 import RoleGate from '../../components/RoleGate.jsx';
 import Notice from '../../components/Notice.jsx';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
-import { listRequests, listMachines, listOperators, listMachineOperators } from '../../lib/api.js';
+import { listRequests, listMachines, listOperators, listMachineOperators, listFaculty } from '../../lib/api.js';
 import { todayISO } from '../../lib/format.js';
 import { istDate } from './time.js';
 import ReviewQueue from './ReviewQueue.jsx';
 import ReviewDialog from './ReviewDialog.jsx';
+import Calendar from './Calendar.jsx';
 import Schedule from './Schedule.jsx';
 import MachinesPanel from './MachinesPanel.jsx';
 import StaffPanel from './StaffPanel.jsx';
 import './InchargePage.css';
 
-const REVIEW = ['pending_approval', 'changes_requested'];
+const REVIEW = ['pending_approval'];
 const ACTIVE = ['scheduled', 'in_progress'];
 
 export default function InchargePage({ session, profile }) {
@@ -30,14 +31,15 @@ export default function InchargePage({ session, profile }) {
 }
 
 async function loadAll() {
-  const [requests, machines, operators, links] = await Promise.all([
-    listRequests(), listMachines(), listOperators(), listMachineOperators(),
+  const [requests, machines, operators, links, faculty] = await Promise.all([
+    listRequests(), listMachines(), listOperators(), listMachineOperators(), listFaculty(),
   ]);
-  return { requests, machines, operators, links };
+  return { requests, machines, operators, links, faculty };
 }
 
 const TABS = [
   { id: 'review', label: 'Requests to review' },
+  { id: 'calendar', label: 'Calendar' },
   { id: 'schedule', label: 'Schedule' },
   { id: 'machines', label: 'Machines' },
   { id: 'operators', label: 'Operators' },
@@ -55,6 +57,8 @@ function Workbench({ me }) {
   const machines = data?.machines || [];
   const operators = data?.operators || [];
   const links = data?.links || [];
+  const faculty = data?.faculty || [];
+  const waitingFaculty = requests.filter((r) => r.status === 'faculty_review').length;
 
   const toReview = requests
     .filter((r) => REVIEW.includes(r.status))
@@ -107,7 +111,10 @@ function Workbench({ me }) {
         {loading ? <p className="loading">Loading</p> : (
           <>
             {tab === 'review' && (
-              <ReviewQueue requests={toReview} onReview={(r) => setReviewing({ request: r, mode: 'approve' })} />
+              <ReviewQueue requests={toReview} waitingFaculty={waitingFaculty} onReview={(r) => setReviewing({ request: r, mode: 'approve' })} />
+            )}
+            {tab === 'calendar' && (
+              <Calendar requests={requests} machines={machines} onReschedule={(r) => setReviewing({ request: r, mode: 'approve', reschedule: true })} />
             )}
             {tab === 'schedule' && (
               <Schedule requests={requests} onReschedule={(r) => setReviewing({ request: r, mode: 'approve', reschedule: true })} />
@@ -116,7 +123,7 @@ function Workbench({ me }) {
               <MachinesPanel machines={machines} operators={operators} links={links} reload={reload} />
             )}
             {tab === 'operators' && (
-              <StaffPanel me={me} machines={machines} operators={operators} links={links} reload={reload} />
+              <StaffPanel me={me} faculty={faculty} machines={machines} operators={operators} links={links} reload={reload} />
             )}
           </>
         )}

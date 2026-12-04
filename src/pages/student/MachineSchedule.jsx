@@ -1,53 +1,108 @@
+import { useEffect } from 'react';
 import { listBookings } from '../../lib/api.js';
-import { parseRange, fmtTime } from '../../lib/format.js';
+import { fmtTime, todayISO } from '../../lib/format.js';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
+import {
+  bookingsByMachineDay, loadLevel, freeGaps, bookedHours, addDays, keyToDate, weekday, LOAD,
+} from '../../lib/availability.js';
 
-const DAYS = 7;
+const SPAN = 30;
 const tz = 'Asia/Kolkata';
-const dayKey = (d) => d.toLocaleDateString('en-CA', { timeZone: tz });
-const dayLabel = (d) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: tz });
+const fmtKey = (k, opts) => keyToDate(k).toLocaleDateString('en-IN', { timeZone: tz, ...opts });
+const hoursText = (h) => `${Number.isInteger(h) ? h : h.toFixed(1)} h`;
+const SHORT = { free: 'Free', medium: 'Filling', busy: 'Busy', closed: 'Closed' };
 
-/** Booked time on one machine over the next week. No names, just times. */
-export default function MachineSchedule({ machine }) {
+/** Month slot picker for one machine. No names, just times. */
+export default function MachineSchedule({ machine, selectedDate, onSelectDate, onLevel }) {
+  const today = todayISO();
+  const last = addDays(today, SPAN);
   const { data, loading, error } = useLiveQuery(() => {
-    const from = new Date();
-    const to = new Date(from.getTime() + DAYS * 864e5);
-    return listBookings({ from: from.toISOString(), to: to.toISOString() });
-  }, ['bookings'], []);
+    return listBookings({
+      from: keyToDate(today).toISOString(),
+      to: keyToDate(addDays(last, 1)).toISOString(),
+    });
+  }, ['bookings'], [today]);
 
-  const start = new Date();
-  const days = Array.from({ length: DAYS }, (_, i) => new Date(start.getTime() + i * 864e5));
-  const byDay = {};
-  (data || [])
-    .filter((b) => b.machine_id === machine.id)
-    .map((b) => parseRange(b.during))
-    .filter(Boolean)
-    .sort((a, b) => a.start - b.start)
-    .forEach((r) => { (byDay[dayKey(r.start)] ||= []).push(r); });
+  const byDay = bookingsByMachineDay(data || [])[machine.id] || {};
+
+  // Build Mon-Sun week rows covering today..last.
+  const lead = (weekday(today) + 6) % 7;
+  const cells = [];
+  for (let i = -lead; i <= SPAN; i++) cells.push(addDays(today, i));
+  while (cells.length % 7) cells.push(null);
+  const weeks = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  const sel = selectedDate && selectedDate >= today && selectedDate <= last ? selectedDate : null;
+  const selSlots = sel ? byDay[sel] || [] : [];
+  const selLevel = sel ? loadLevel(sel, selSlots) : null;
+
+  const levelNow = loading || error ? null : selLevel;
+  useEffect(() => { onLevel?.(levelNow); }, [levelNow, onLevel]);
 
   return (
-    <aside className="panel st-schedule" aria-labelledby="st-sched-h">
-      <h3 id="st-sched-h">When {machine.code} is booked</h3>
-      <p className="st-schedule-intro">Booked time over the next 7 days. Pick a preferred date with free time if you can.</p>
+    <section className="panel st-schedule" aria-labelledby="st-sched-h">
+      <h3 id="st-sched-h">Pick a day on {machine.code}</h3>
+      <p className="st-schedule-intro">The next month. Green days are mostly free, yellow days are filling up and red days are busy. Choose a day to use it as your preferred date.</p>
       {error && <p className="st-muted">Could not load bookings right now. You can still send your request.</p>}
       {loading && <p className="st-muted">Loading bookings</p>}
       {!loading && !error && (
-        <dl className="st-days">
-          {days.map((d) => {
-            const slots = byDay[dayKey(d)] || [];
-            return (
-              <div key={dayKey(d)} className="st-day">
-                <dt>{dayLabel(d)}</dt>
-                <dd>
-                  {slots.length === 0
-                    ? <span className="st-free">Free</span>
-                    : slots.map((s, i) => <span key={i} className="st-slot">{fmtTime(s.start)} to {fmtTime(s.end)}</span>)}
-                </dd>
+        <>
+          <div className="load-key" aria-label="Colour key">
+            <span className="load-free">{LOAD.free.label}</span>
+            <span className="load-medium">{LOAD.medium.label}</span>
+            <span className="load-busy">{LOAD.busy.label}</span>
+            <span className="load-closed">{LOAD.closed.label}</span>
+          </div>
+          <div className="st-cal" role="group" aria-label="Next 30 days">
+            <div className="st-cal-head" aria-hidden="true">
+              {dayNames.map((n) => <span key={n}>{n}</span>)}
+            </div>
+            {weeks.map((w, wi) => (
+              <div className="st-cal-week" key={wi}>
+                {w.map((k, ci) => {
+                  if (!k || k < today || k > last) return <span key={ci} className="st-cal-blank" aria-hidden="true" />;
+                  const slots = byDay[k] || [];
+                  const level = loadLevel(k, slots);
+                  const hrs = bookedHours(k, slots);
+                  const closed = level === 'closed';
+                  const label = `${fmtKey(k, { weekday: 'long', day: 'numeric', month: 'long' })}, ${LOAD[level].label}${closed ? '' : `, ${hoursText(hrs)} booked`}`;
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      className={`st-cal-day load-${level}`}
+                      aria-pressed={k === sel}
+                      aria-label={label}
+                      disabled={closed}
+                      onClick={() => onSelectDate(k)}
+                    >
+                      <span className="st-cal-num">{fmtKey(k, { day: 'numeric' })}</span>
+                      <span className="st-cal-mon">{k.endsWith('-01') || k === today ? fmtKey(k, { month: 'short' }) : ''}</span>
+                      <span className="st-cal-cue">{closed ? 'Closed' : hrs > 0 ? hoursText(hrs) : SHORT[level]}</span>
+                    </button>
+                  );
+                })}
               </div>
-            );
-          })}
-        </dl>
+            ))}
+          </div>
+
+          {sel && (
+            <div className="st-day-detail" aria-live="polite">
+              <h4>{fmtKey(sel, { weekday: 'long', day: 'numeric', month: 'long' })}: {LOAD[selLevel].label.toLowerCase()}</h4>
+              <p className="st-muted">Booked</p>
+              {selSlots.length === 0
+                ? <p className="st-free">Nothing booked.</p>
+                : <ul className="st-times">{selSlots.map((s, i) => <li key={i}>{fmtTime(s.start)} to {fmtTime(s.end)}</li>)}</ul>}
+              <p className="st-muted">Free</p>
+              {freeGaps(sel, selSlots).length === 0
+                ? <p>No free time.</p>
+                : <ul className="st-times">{freeGaps(sel, selSlots).map((g, i) => <li key={i} className="st-free">{fmtTime(g.start)} to {fmtTime(g.end)}</li>)}</ul>}
+            </div>
+          )}
+        </>
       )}
-    </aside>
+    </section>
   );
 }
