@@ -51,7 +51,17 @@ npm install
 BASE_PATH=/ npm run dev
 ```
 
-## Deploy to GitHub Pages
+## Deploy to Vercel
+
+1. On [vercel.com/new](https://vercel.com/new), import `SILENT-robo/MIT-Facilities`.
+   Vercel detects Vite; `vercel.json` sets the build. Leave the root directory as is.
+2. Under **Environment Variables**, add `VITE_SUPABASE_URL` and
+   `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable key only).
+3. Click **Deploy**. Every push to `main` redeploys.
+4. In Supabase, under **Authentication > URL Configuration**, set the Site URL
+   to the Vercel URL so sign-up confirmation links come back to the site.
+
+## Deploy to GitHub Pages (alternative)
 
 1. **Settings > Pages > Build and deployment > Source:** choose **GitHub Actions**.
 2. **Settings > Secrets and variables > Actions > Variables:** add
