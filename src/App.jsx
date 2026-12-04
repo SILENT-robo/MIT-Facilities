@@ -1,0 +1,35 @@
+import { isConfigured } from './lib/supabase.js';
+import { useSession } from './hooks/useSession.js';
+import { useHashRoute } from './hooks/useHashRoute.js';
+import SiteHeader from './components/SiteHeader.jsx';
+import SiteFooter from './components/SiteFooter.jsx';
+import ConfigMissing from './components/ConfigMissing.jsx';
+import HomePage from './pages/HomePage.jsx';
+import { lazy, Suspense } from 'react';
+
+// Each role page loads only when opened.
+const StudentPage = lazy(() => import('./pages/student/StudentPage.jsx'));
+const InchargePage = lazy(() => import('./pages/incharge/InchargePage.jsx'));
+const OperatorPage = lazy(() => import('./pages/operator/OperatorPage.jsx'));
+
+const PAGES = { student: StudentPage, incharge: InchargePage, operator: OperatorPage };
+
+export default function App() {
+  const route = useHashRoute();
+  const { session, profile, refreshProfile } = useSession();
+  const Page = PAGES[route] || HomePage;
+
+  return (
+    <>
+      <SiteHeader route={route} profile={profile} />
+      <main className="page" id="main">
+        {isConfigured ? (
+          <Suspense fallback={<p className="loading">Loading</p>}>
+            <Page session={session} profile={profile} refreshProfile={refreshProfile} />
+          </Suspense>
+        ) : <ConfigMissing />}
+      </main>
+      <SiteFooter />
+    </>
+  );
+}

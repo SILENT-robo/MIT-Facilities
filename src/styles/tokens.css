@@ -1,0 +1,50 @@
+/*
+  Design tokens. Palette follows MAHE / MIT Manipal: the orange of the
+  Manipal mark, the red-brown laterite stone the campus is built from, and
+  the warm charcoal of the wordmark. Steel tones come from the machines.
+*/
+:root {
+  --orange: #e5711e;        /* Manipal orange: brand, primary actions */
+  --orange-deep: #c85a0c;   /* hover / pressed, text-safe orange on white */
+  --laterite: #8f3a1f;      /* laterite stone: headings accents, footer */
+  --ink: #2b2522;           /* warm charcoal: body text */
+  --ink-soft: #5d5550;      /* secondary text */
+  --steel-100: #f1f2f3;     /* page bands */
+  --steel-200: #e1e4e6;     /* rules, borders */
+  --steel-400: #a7aeb3;
+  --steel-600: #5f686e;
+  --paper: #ffffff;
+
+  /* Machine and job status lamps */
+  --lamp-ok: #1f7a4c;
+  --lamp-live: #1d5fae;
+  --lamp-warn: #b7791f;
+  --lamp-stop: #b42318;
+  --lamp-muted: #8a8f93;
+
+  --font: 'Archivo', 'Segoe UI', system-ui, sans-serif;
+
+  /* Type scale (1.25 ratio) */
+  --t-xs: 0.8rem;
+  --t-sm: 0.9rem;
+  --t-md: 1rem;
+  --t-lg: 1.25rem;
+  --t-xl: 1.563rem;
+  --t-2xl: 1.953rem;
+  --t-3xl: 2.441rem;
+  --t-4xl: 3.4rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --measure: 68ch;
+  --page: 1200px;
+}

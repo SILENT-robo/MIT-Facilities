@@ -1,0 +1,75 @@
+/* Machine operator page. Used on a phone at the machine: big targets,
+   one column, text readable at arm's length. Nameplates stay the only
+   bold element; job cards are plain. */
+
+.op-page { max-width: 880px; font-size: 1.0625rem; }
+.op-intro h1 { font-variation-settings: 'wdth' 70; }
+.op-section .section-head { margin-top: var(--space-6); }
+
+/* Primary actions: at least 48px tall, full width on small screens */
+.op-btn-lg { min-height: 48px; font-size: var(--t-md); padding: 0 var(--space-5); }
+
+/* ---------- Job cards ---------- */
+.op-job { grid-template-columns: 1fr; gap: var(--space-3); }
+.op-job-body { display: grid; gap: var(--space-2); min-width: 0; }
+.op-job-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.op-job .job-ref { font-size: var(--t-lg); }
+.op-job .job-title { overflow-wrap: anywhere; }
+
+.op-job-where { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); font-weight: 600; }
+.op-machine-code { font-weight: 800; font-variation-settings: 'wdth' 62; color: var(--steel-600); }
+.op-slot { color: var(--ink); }
+
+.op-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-2) var(--space-5); margin: var(--space-2) 0 0; }
+.op-details div { min-width: 0; }
+.op-details dt { font-size: var(--t-sm); color: var(--ink-soft); }
+.op-details dd { margin: 0; overflow-wrap: anywhere; }
+.op-job .job-note { font-size: var(--t-md); }
+
+.op-actions { display: flex; gap: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--steel-200); }
+
+/* Running now: larger, the live tone on the edge */
+.op-job-running { border-left-width: 6px; padding: var(--space-5); }
+.op-job-running .job-title { font-size: var(--t-xl); }
+.op-running-since { margin: 0; color: var(--lamp-live); font-weight: 650; }
+
+/* Past the start time but not started */
+.op-job-late { background: #fdf6ea; border-color: #ecd3a8; border-left-color: var(--lamp-warn); }
+.op-late-flag { margin: 0; font-weight: 650; color: #7a4e0e; }
+
+.op-day + .op-day { margin-top: var(--space-6); }
+.op-day-head { display: flex; align-items: center; gap: var(--space-2); font-size: var(--t-lg); margin-bottom: var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid var(--steel-200); }
+
+/* ---------- My machines ---------- */
+.op-plate-wrap { display: grid; gap: var(--space-3); align-content: start; }
+.op-status-note { margin: 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--steel-400); background: var(--steel-100); font-size: var(--t-sm); }
+.op-status-note small { display: block; color: var(--ink-soft); font-size: var(--t-xs); margin-top: var(--space-1); }
+.op-report { width: 100%; }
+
+/* ---------- Done recently ---------- */
+.op-done { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--steel-200); }
+.op-done li { padding: var(--space-3) 0; border-bottom: 1px solid var(--steel-200); display: grid; gap: var(--space-1); }
+.op-done-main { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: baseline; }
+.op-done-title { font-weight: 650; }
+.op-done-note { margin: 0; font-size: var(--t-sm); color: var(--ink-soft); }
+.op-quiet { color: var(--ink-soft); }
+
+/* ---------- Dialogs ---------- */
+.op-dialog-lead { color: var(--ink-soft); }
+.op-choices { border: 0; padding: 0; margin: 0 0 var(--space-4); display: grid; gap: var(--space-2); }
+.op-choices legend { font-weight: 600; font-size: var(--t-sm); margin-bottom: var(--space-2); padding: 0; }
+.op-choice { display: flex; gap: var(--space-3); align-items: flex-start; min-height: 48px; padding: var(--space-3); border: 1.5px solid var(--steel-200); border-radius: var(--radius-sm); cursor: pointer; }
+.op-choice:has(input:checked) { border-color: var(--orange); background: #fdf1e8; }
+.op-choice input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--orange); flex: none; }
+.op-choice span { display: grid; }
+.op-choice small { color: var(--ink-soft); font-size: var(--t-sm); }
+.op-dialog-actions { margin-top: var(--space-2); }
+
+@media (max-width: 600px) {
+  .op-page { font-size: 1.0625rem; }
+  .op-job, .op-job-running { padding: var(--space-4); }
+  .op-actions .btn, .op-dialog-actions .btn { width: 100%; }
+  .op-details { grid-template-columns: 1fr; }
+  .op-plates { grid-template-columns: 1fr; }
+  .dialog:has(.op-choices), .dialog:has(.op-dialog-actions) { padding: var(--space-5) var(--space-4); }
+}

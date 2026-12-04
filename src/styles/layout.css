@@ -1,0 +1,30 @@
+/* ---------- Site header, modelled on manipal.edu: white bar, orange rule ---------- */
+.site-header { border-top: 5px solid var(--orange); background: var(--paper); border-bottom: 1px solid var(--steel-200); position: sticky; top: 0; z-index: 20; }
+.site-header-inner { max-width: var(--page); margin: 0 auto; padding: 0 var(--space-5); display: flex; align-items: center; gap: var(--space-5); min-height: 72px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: var(--space-3); text-decoration: none; color: var(--ink); margin-right: auto; }
+.brand-mark { width: 40px; height: 40px; flex: none; }
+.brand-text { display: grid; line-height: 1.05; }
+.brand-text strong { font-size: var(--t-lg); font-weight: 800; font-variation-settings: 'wdth' 75; }
+.brand-text small { font-size: var(--t-xs); color: var(--ink-soft); }
+.role-nav { display: flex; gap: var(--space-1); flex-wrap: wrap; }
+.role-nav a { padding: var(--space-2) var(--space-3); text-decoration: none; color: var(--ink); font-weight: 600; font-size: var(--t-sm); border-radius: var(--radius-sm); }
+.role-nav a:hover { background: var(--steel-100); color: var(--ink); }
+.role-nav a[aria-current='page'] { background: var(--orange); color: #fff; }
+.user-chip { display: flex; align-items: center; gap: var(--space-2); font-size: var(--t-sm); color: var(--ink-soft); }
+
+@media (max-width: 720px) {
+  .site-header { position: static; }
+  .site-header-inner { padding: var(--space-3) var(--space-4); gap: var(--space-3); }
+  .role-nav { width: 100%; }
+  .role-nav a { flex: 1; text-align: center; }
+}
+
+/* ---------- Footer in laterite ---------- */
+.site-footer { background: var(--laterite); color: #f6e7df; }
+.site-footer-inner { max-width: var(--page); margin: 0 auto; padding: var(--space-6) var(--space-5); display: flex; flex-wrap: wrap; gap: var(--space-5); justify-content: space-between; font-size: var(--t-sm); }
+.site-footer a { color: #fff; }
+.site-footer p { margin: 0; }
+
+/* Keep the footer at the bottom on short pages */
+#root { min-height: 100vh; display: flex; flex-direction: column; }
+#root > main { flex: 1; width: 100%; }

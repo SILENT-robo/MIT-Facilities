@@ -1,2 +1,84 @@
-# MIT-Facilities
-This project aims to centralize university facilities and resources into a single platform, simplifying access for students and faculty. It will provide information on available facilities, access procedures and requirements, eventually evolving into an integrated system for managing bookings, approvals and resource allocation.
+# MIT Facilities: machine shop
+
+A booking portal for the MIT Workshop machine shop at Manipal Institute of
+Technology. Three pages share one Supabase database, so a request moves from
+student to in-charge to operator and every page updates live.
+
+| Page | Path | Who | What they do |
+| --- | --- | --- | --- |
+| Student | `#/student` | Any student (self sign-up) | Pick a machine, send a job request, track it, cancel or resubmit |
+| Workshop in-charge | `#/incharge` | `incharge` role | Review requests, approve and schedule them with an operator, ask for changes or reject, manage machines and operators |
+| Machine operator | `#/operator` | `operator` role | See assigned jobs, start and complete them, report machine status |
+
+The home page (`#/`) shows every machine and its live status.
+
+## How a request flows
+
+1. Student sends a request → `pending_approval`
+2. In-charge approves with a time slot and operator → `scheduled` (a row in `bookings` blocks that slot on the machine), or asks for changes → `changes_requested`, or rejects → `rejected`
+3. Operator starts the job → `in_progress` (machine shows "In use")
+4. Operator completes it → `completed`
+
+All status changes go through Postgres functions (`submit_request`,
+`review_request`, `operator_update_job`, ...) in
+`supabase/migrations/`, which check who is allowed to do what. Row level
+security keeps each student's requests private.
+
+## Project layout
+
+```
+src/
+  App.jsx                 hash routing between the pages
+  lib/supabase.js         Supabase client (reads VITE_ env vars)
+  lib/api.js              every database call, shared by all pages
+  lib/format.js           status labels and IST date formatting
+  hooks/                  session, realtime queries, hash routing
+  components/             header, footer, machine nameplate, dialogs, sign-in
+  pages/HomePage.jsx      machine status board
+  pages/student/          student page
+  pages/incharge/         workshop in-charge page
+  pages/operator/         machine operator page
+  styles/                 design tokens, base, layout and shared components
+supabase/migrations/      schema, functions, policies and machine seed data
+.github/workflows/        GitHub Pages deployment
+```
+
+## Run locally
+
+```bash
+cp .env.example .env.local   # then fill in your Supabase URL and publishable key
+npm install
+BASE_PATH=/ npm run dev
+```
+
+## Deploy to GitHub Pages
+
+1. **Settings > Pages > Build and deployment > Source:** choose **GitHub Actions**.
+2. **Settings > Secrets and variables > Actions > Variables:** add
+   `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`
+   (Supabase > Project settings > API). Only the publishable key goes here,
+   never the `service_role` key.
+3. Push to `main`. The site deploys to
+   `https://<user>.github.io/MIT-Facilities/`.
+
+In Supabase, add that URL under **Authentication > URL Configuration** so
+sign-up confirmation links come back to the site.
+
+## Staff accounts
+
+Everyone signs up on the student page. To make someone the workshop
+in-charge, run once in the Supabase SQL editor:
+
+```sql
+update public.profiles set role = 'incharge' where email = 'person@manipal.edu';
+```
+
+The in-charge can then turn any signed-up account into a machine operator
+from the Operators tab and assign them to machines.
+
+## Machines
+
+The 19 machines seeded come from the
+[MIT Workshop lab page](https://www.manipal.edu/mit/department-faculty/department-list/mechanical-engineering/labs/mw.html).
+Quantities are not published, so one of each is added; the in-charge can
+add more units from the Machines tab.
