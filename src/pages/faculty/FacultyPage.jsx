@@ -5,6 +5,8 @@ import { listRequests } from '../../lib/api.js';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
 import RequestCard from './RequestCard.jsx';
 import FacultyReviewDialog from './FacultyReviewDialog.jsx';
+import ClassGroups from './ClassGroups.jsx';
+import UsageLog from '../../components/UsageLog.jsx';
 import './FacultyPage.css';
 
 const TABS = [
@@ -20,6 +22,8 @@ const TABS = [
   { id: 'rejected', label: 'Rejected',
     pick: (r) => r.status === 'rejected',
     empty: ['Nothing rejected', 'Requests you reject appear here with your note.'] },
+  { id: 'groups', label: 'Class groups' },
+  { id: 'usage', label: 'Usage log' },
 ];
 
 export default function FacultyPage({ session, profile }) {
@@ -42,7 +46,7 @@ function Desk({ me }) {
 
   const all = data || [];
   const current = TABS.find((t) => t.id === tab);
-  const rows = all.filter(current.pick);
+  const rows = current.pick ? all.filter(current.pick) : [];
   const waiting = all.filter(TABS[0].pick).length;
 
   return (
@@ -73,7 +77,9 @@ function Desk({ me }) {
       </div>
 
       <div id="fa-panel" role="tabpanel" aria-labelledby={`fa-tab-${tab}`}>
-        {loading && !data ? <p className="loading">Loading</p>
+        {tab === 'groups' ? <ClassGroups me={me} />
+          : tab === 'usage' ? <UsageLog requests={all} scopeLabel={`students guided by ${me.full_name || me.email}`} />
+          : loading && !data ? <p className="loading">Loading</p>
           : rows.length === 0 ? (
             <div className="empty"><h3>{current.empty[0]}</h3><p>{current.empty[1]}</p></div>
           ) : rows.map((r) => (

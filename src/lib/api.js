@@ -24,9 +24,9 @@ export async function signOut() {
 export async function getMyProfile(userId) {
   return unwrap(await supabase.from('profiles').select('*').eq('id', userId).single());
 }
-export async function updateMyProfile(userId, { full_name, reg_no, department }) {
+export async function updateMyProfile(userId, { full_name, reg_no, department, class_name }) {
   return unwrap(await supabase.from('profiles')
-    .update({ full_name, reg_no, department }).eq('id', userId).select().single());
+    .update({ full_name, reg_no, department, class_name }).eq('id', userId).select().single());
 }
 
 // ---- Machines (public) --------------------------------------------------
@@ -58,10 +58,10 @@ export async function getMachineShopFacility() {
 
 // ---- Requests -----------------------------------------------------------
 const REQUEST_FIELDS = `id, ref_code, status, title, purpose, material, quantity, faculty_guide,
-  preferred_date, est_hours, incharge_note, operator_note, faculty_note, faculty_reviewed_at, guide_id, created_at, updated_at, reviewed_at,
+  preferred_date, est_hours, incharge_note, no_show_at, operator_note, faculty_note, faculty_reviewed_at, guide_id, created_at, updated_at, reviewed_at,
   scheduled_start, scheduled_end, started_at, completed_at, machine_id, operator_id, student_id,
   machine:machines(id, code, name, category),
-  student:profiles!requests_student_id_fkey(id, full_name, email, reg_no, department),
+  student:profiles!requests_student_id_fkey(id, full_name, email, reg_no, department, class_name),
   operator:profiles!requests_operator_id_fkey(id, full_name, email),
   guide:profiles!requests_guide_id_fkey(id, full_name, email)`;
 
@@ -107,6 +107,10 @@ export async function reviewRequest(id, { decision, note, operatorId, start, end
     p_operator_id: operatorId || null, p_start: start || null, p_end: end || null,
   }));
 }
+/** In-charge or the job's operator: the student did not turn up for a slot that has started. */
+export async function markNoShow(id, note) {
+  return unwrap(await supabase.rpc('mark_no_show', { p_request_id: id, p_note: note || null }));
+}
 /** action: 'start' | 'complete' */
 export async function operatorUpdateJob(id, action, note) {
   return unwrap(await supabase.rpc('operator_update_job', { p_request_id: id, p_action: action, p_note: note || null }));
@@ -128,4 +132,45 @@ export async function unassignOperator(machineId, operatorId) {
 /** role: 'operator' or 'faculty' to add, 'student' to remove. */
 export async function setStaffRole(email, role) {
   return unwrap(await supabase.rpc('set_staff_role', { p_email: email, p_role: role }));
+}
+
+// ---- Class groups (faculty) ---------------------------------------------
+/** Every student with their class, for building groups. Faculty only (RLS). */
+export async function listStudents() {
+  return unwrap(await supabase.from('profiles')
+    .select('id, full_name, email, reg_no, department, class_name')
+    .eq('role', 'student').order('full_name'));
+}
+export async function listMyGroupings(facultyId) {
+  return unwrap(await supabase.from('class_groupings')
+    .select('id, class_name, title, status, created_at, updated_at, published_at, members:class_group_members(group_no, student_id)')
+    .eq('faculty_id', facultyId).order('created_at', { ascending: false }));
+}
+/** members: [{ student_id, group_no }]. Pass id null to create a new draft. */
+export async function saveGrouping({ id, className, title, members }) {
+  return unwrap(await supabase.rpc('save_class_grouping', {
+    p_grouping_id: id || null, p_class_name: className, p_title: title, p_members: members,
+  }));
+}
+export async function publishGrouping(id) {
+  return unwrap(await supabase.rpc('publish_class_grouping', { p_grouping_id: id }));
+}
+export async function deleteGrouping(id) {
+  return unwrap(await supabase.rpc('delete_class_grouping', { p_grouping_id: id }));
+}
+/** Student: their published groups and teammates. */
+export async function listMyClassGroups() {
+  return unwrap(await supabase.rpc('my_class_groups'));
+}
+
+// ---- Notifications ------------------------------------------------------
+export async function listNotifications(userId, limit = 30) {
+  return unwrap(await supabase.from('notifications')
+    .select('id, request_id, title, body, link, read_at, created_at')
+    .eq('user_id', userId).order('created_at', { ascending: false }).limit(limit));
+}
+export async function markNotificationsRead(ids) {
+  if (!ids.length) return [];
+  return unwrap(await supabase.from('notifications')
+    .update({ read_at: new Date().toISOString() }).in('id', ids).select('id'));
 }

@@ -177,3 +177,9 @@
   .ic-cal-title { margin-left: 0; width: 100%; }
 }
 .ic-nowrap { white-space: nowrap; }
+
+/* No-show flag on review cards */
+.ic-noshow { margin: var(--space-2) 0 0; font-size: var(--t-sm); font-weight: 600; color: var(--orange-deep, #b8540f); }
+.ic-noshow.is-penalised { color: var(--lamp-stop); }
+.ic-slot-act { display: flex; gap: var(--space-2); justify-content: flex-end; flex-wrap: wrap; }
+@media (max-width: 860px) { .ic-slot-act { justify-content: flex-start; } }

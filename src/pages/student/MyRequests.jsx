@@ -5,7 +5,7 @@ import StatusLamp, { toneOf } from '../../components/StatusLamp.jsx';
 import Notice from '../../components/Notice.jsx';
 import Dialog from '../../components/Dialog.jsx';
 
-const FINISHED = ['completed', 'rejected', 'cancelled'];
+const FINISHED = ['completed', 'rejected', 'cancelled', 'no_show'];
 const CANCELLABLE = ['faculty_review', 'pending_approval', 'changes_requested', 'scheduled'];
 
 export default function MyRequests({ data, error, loading, reload }) {
@@ -88,7 +88,7 @@ export default function MyRequests({ data, error, loading, reload }) {
 }
 
 function RequestCard({ r, onCancel, onResubmit }) {
-  const scheduled = r.scheduled_start && ['scheduled', 'in_progress', 'completed'].includes(r.status);
+  const scheduled = r.scheduled_start && ['scheduled', 'in_progress', 'completed', 'no_show'].includes(r.status);
   const guideName = r.guide?.full_name || r.faculty_guide;
   const operatorName = r.operator?.full_name || r.operator?.email;
   return (
@@ -111,6 +111,9 @@ function RequestCard({ r, onCancel, onResubmit }) {
         )}
         {r.status === 'completed' && (
           <p className="st-slot-line">Finished {fmtDate(r.completed_at)}. Collect your part from the machine shop.</p>
+        )}
+        {r.status === 'no_show' && (
+          <p className="st-slot-line">Marked as a no-show on {fmtDate(r.no_show_at)}. Repeated no-shows move your future requests down the queue, so cancel early if you cannot make a slot.</p>
         )}
         {r.faculty_note && <p className="job-note"><strong>Faculty guide:</strong> {r.faculty_note}</p>}
         {r.incharge_note && <p className="job-note"><strong>In-charge:</strong> {r.incharge_note}</p>}

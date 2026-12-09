@@ -10,6 +10,7 @@ export const REQUEST_STATUS = {
   completed:         { label: 'Completed',          tone: 'done' },
   rejected:          { label: 'Rejected',           tone: 'stop' },
   cancelled:         { label: 'Cancelled',          tone: 'muted' },
+  no_show:           { label: 'No-show',            tone: 'stop' },
 };
 
 export const MACHINE_STATUS = {

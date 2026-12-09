@@ -26,7 +26,7 @@
 .op-details dd { margin: 0; overflow-wrap: anywhere; }
 .op-job .job-note { font-size: var(--t-md); }
 
-.op-actions { display: flex; gap: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--steel-200); }
+.op-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--steel-200); }
 
 /* Running now: larger, the live tone on the edge */
 .op-job-running { border-left-width: 6px; padding: var(--space-5); }
