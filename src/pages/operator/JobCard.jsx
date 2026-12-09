@@ -7,7 +7,7 @@ import { fmtWeekday, fmtDuration } from './time.js';
  * One job on the operator's queue.
  * variant: 'running' (big, with complete action) or 'next' (with start action).
  */
-export default function JobCard({ job, variant, now, busy, showDate, onStart, onComplete }) {
+export default function JobCard({ job, variant, now, busy, showDate, onStart, onComplete, onNoShow }) {
   const start = job.scheduled_start && new Date(job.scheduled_start);
   const late = variant === 'next' && start && start <= now;
   const machine = job.machine;
@@ -62,6 +62,11 @@ export default function JobCard({ job, variant, now, busy, showDate, onStart, on
         ) : (
           <button type="button" className={`btn op-btn-lg${late ? ' btn-primary' : ''}`} onClick={() => onStart(job)} disabled={busy}>
             {busy ? 'Starting job' : 'Start job'}
+          </button>
+        )}
+        {late && onNoShow && (
+          <button type="button" className="btn btn-danger btn-sm" onClick={() => onNoShow(job)} disabled={busy}>
+            Student did not come
           </button>
         )}
       </div>

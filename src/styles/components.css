@@ -138,3 +138,12 @@
 .load-key { display: flex; flex-wrap: wrap; gap: var(--space-4); font-size: var(--t-sm); margin: var(--space-2) 0 var(--space-4); }
 .load-key span { display: inline-flex; align-items: center; gap: var(--space-2); }
 .load-key span::before { content: ''; width: 14px; height: 14px; border-radius: 3px; background: var(--load-bg); border: 2px solid var(--load-edge); }
+
+/* ---------- Usage log (in-charge and faculty) ---------- */
+.usage-filters { align-items: end; }
+.usage-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.usage-head p { margin: 0; }
+.usage-summaries { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-5); margin-bottom: var(--space-5); }
+.usage-summary h3 { font-size: var(--t-md, 1rem); margin: 0 0 var(--space-2); }
+.usage-second, .usage-more { color: var(--ink-soft); font-size: var(--t-xs); }
+.usage-detail summary { cursor: pointer; font-weight: 600; margin-bottom: var(--space-2); }

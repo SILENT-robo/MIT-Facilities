@@ -6,6 +6,7 @@ import ProfileDetails from './ProfileDetails.jsx';
 import HowItWorks from './HowItWorks.jsx';
 import RequestForm from './RequestForm.jsx';
 import MyRequests from './MyRequests.jsx';
+import MyGroups from './MyGroups.jsx';
 import './StudentPage.css';
 
 export default function StudentPage({ session, profile, refreshProfile }) {
@@ -48,10 +49,18 @@ function StudentHome({ profile, refreshProfile }) {
         />
       ) : (
         <p className="st-whoami">
-          Requests go in as {profile.full_name || profile.email}, {profile.reg_no}{profile.department ? `, ${profile.department}` : ''}.{' '}
+          Requests go in as {profile.full_name || profile.email}, {profile.reg_no}{profile.department ? `, ${profile.department}` : ''}{profile.class_name ? `, ${profile.class_name}` : ''}.{' '}
           <button type="button" className="st-link" onClick={() => setEditingDetails(true)}>Edit your details</button>
         </p>
       )}
+
+      {!missingDetails && !editingDetails && !profile.class_name && (
+        <p className="st-whoami">Add your class and division so your faculty can put you in a project group.{' '}
+          <button type="button" className="st-link" onClick={() => setEditingDetails(true)}>Add your class</button>
+        </p>
+      )}
+
+      <MyGroups profileId={profile.id} />
 
       <HowItWorks />
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import RoleGate from '../../components/RoleGate.jsx';
 import Notice from '../../components/Notice.jsx';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
-import { listRequests, listMachines, listMachineOperators, operatorUpdateJob, setMachineStatus } from '../../lib/api.js';
+import { listRequests, listMachines, listMachineOperators, operatorUpdateJob, setMachineStatus, markNoShow } from '../../lib/api.js';
 import { MACHINE_STATUS } from '../../lib/format.js';
 import JobCard from './JobCard.jsx';
 import JobQueue from './JobQueue.jsx';
@@ -72,6 +72,17 @@ function OperatorDesk({ profile }) {
     } finally { setBusyId(null); }
   }
 
+  async function noShow(job) {
+    setBusyId(job.id); setMsg(null);
+    try {
+      await markNoShow(job.id, 'Student did not come for the slot.');
+      setMsg({ kind: 'success', text: `${job.ref_code} marked as a no-show. The student and their faculty guide have been told.` });
+      await jobsQ.reload();
+    } catch (e) {
+      setMsg({ kind: 'error', text: `Could not mark ${job.ref_code} as a no-show: ${e.message}` });
+    } finally { setBusyId(null); }
+  }
+
   async function completeJob(job, note) {
     await operatorUpdateJob(job.id, 'complete', note);
     setCompleting(null);
@@ -125,7 +136,7 @@ function OperatorDesk({ profile }) {
           </div>
         </div>
         {!jobsQ.loading && (
-          <JobQueue jobs={upNext} now={now} busyId={busyId} onStart={startJob} />
+          <JobQueue jobs={upNext} now={now} busyId={busyId} onStart={startJob} onNoShow={noShow} />
         )}
       </section>
 

@@ -1,4 +1,5 @@
 import { signOut } from '../lib/api.js';
+import NotificationBell from './NotificationBell.jsx';
 
 const ROLES = [
   { path: 'student', label: 'Student' },
@@ -25,6 +26,7 @@ export default function SiteHeader({ route, profile }) {
         </nav>
         {profile && (
           <div className="user-chip">
+            <NotificationBell userId={profile.id} />
             <span>{profile.full_name || profile.email}</span>
             <button className="btn btn-quiet btn-sm" onClick={() => signOut()}>Sign out</button>
           </div>

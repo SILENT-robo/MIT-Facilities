@@ -2,7 +2,9 @@ import { useCallback, useState } from 'react';
 import RoleGate from '../../components/RoleGate.jsx';
 import Notice from '../../components/Notice.jsx';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
-import { listRequests, listMachines, listOperators, listMachineOperators, listFaculty } from '../../lib/api.js';
+import { listRequests, listMachines, listOperators, listMachineOperators, listFaculty, markNoShow } from '../../lib/api.js';
+import UsageLog from '../../components/UsageLog.jsx';
+import Dialog from '../../components/Dialog.jsx';
 import { todayISO } from '../../lib/format.js';
 import { istDate } from './time.js';
 import ReviewQueue from './ReviewQueue.jsx';
@@ -15,6 +17,8 @@ import './InchargePage.css';
 
 const REVIEW = ['pending_approval'];
 const ACTIVE = ['scheduled', 'in_progress'];
+// Students with this many no-shows drop to the bottom of the review queue.
+export const NO_SHOW_LIMIT = 2;
 
 export default function InchargePage({ session, profile }) {
   return (
@@ -43,6 +47,7 @@ const TABS = [
   { id: 'schedule', label: 'Schedule' },
   { id: 'machines', label: 'Machines' },
   { id: 'operators', label: 'Operators' },
+  { id: 'usage', label: 'Usage log' },
 ];
 
 function Workbench({ me }) {
@@ -60,9 +65,29 @@ function Workbench({ me }) {
   const faculty = data?.faculty || [];
   const waitingFaculty = requests.filter((r) => r.status === 'faculty_review').length;
 
+  const noShows = new Map();
+  requests.forEach((r) => r.status === 'no_show' && noShows.set(r.student_id, (noShows.get(r.student_id) || 0) + 1));
+  const penalised = (r) => (noShows.get(r.student_id) || 0) >= NO_SHOW_LIMIT;
+  // Oldest first, but students with repeated no-shows wait behind everyone else.
   const toReview = requests
     .filter((r) => REVIEW.includes(r.status))
-    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    .sort((a, b) => (penalised(a) - penalised(b)) || (new Date(a.created_at) - new Date(b.created_at)));
+  const [noShowing, setNoShowing] = useState(null);
+  const [noShowBusy, setNoShowBusy] = useState(false);
+  const [noShowErr, setNoShowErr] = useState(null);
+
+  async function confirmNoShow(e) {
+    e.preventDefault();
+    const note = new FormData(e.currentTarget).get('note');
+    setNoShowBusy(true); setNoShowErr(null);
+    try {
+      await markNoShow(noShowing.id, note);
+      setDone(`${noShowing.ref_code} marked as a no-show. The student and their faculty guide have been told.`);
+      setNoShowing(null);
+      reload();
+    } catch (err) { setNoShowErr(err.message); }
+    finally { setNoShowBusy(false); }
+  }
   const today = todayISO();
   const jobsToday = requests.filter((r) => ACTIVE.includes(r.status) && r.scheduled_start && istDate(r.scheduled_start) === today).length;
   const down = machines.filter((m) => m.active === false || m.status === 'maintenance' || m.status === 'out_of_service').length;
@@ -111,13 +136,13 @@ function Workbench({ me }) {
         {loading ? <p className="loading">Loading</p> : (
           <>
             {tab === 'review' && (
-              <ReviewQueue requests={toReview} waitingFaculty={waitingFaculty} onReview={(r) => setReviewing({ request: r, mode: 'approve' })} />
+              <ReviewQueue requests={toReview} noShows={noShows} limit={NO_SHOW_LIMIT} waitingFaculty={waitingFaculty} onReview={(r) => setReviewing({ request: r, mode: 'approve' })} />
             )}
             {tab === 'calendar' && (
               <Calendar requests={requests} machines={machines} onReschedule={(r) => setReviewing({ request: r, mode: 'approve', reschedule: true })} />
             )}
             {tab === 'schedule' && (
-              <Schedule requests={requests} onReschedule={(r) => setReviewing({ request: r, mode: 'approve', reschedule: true })} />
+              <Schedule requests={requests} onReschedule={(r) => setReviewing({ request: r, mode: 'approve', reschedule: true })} onNoShow={(r) => { setNoShowErr(null); setNoShowing(r); }} />
             )}
             {tab === 'machines' && (
               <MachinesPanel machines={machines} operators={operators} links={links} reload={reload} />
@@ -125,9 +150,24 @@ function Workbench({ me }) {
             {tab === 'operators' && (
               <StaffPanel me={me} faculty={faculty} machines={machines} operators={operators} links={links} reload={reload} />
             )}
+            {tab === 'usage' && <UsageLog requests={requests} scopeLabel="all machines" />}
           </>
         )}
       </div>
+
+      {noShowing && (
+        <Dialog title={`Mark ${noShowing.ref_code} as a no-show?`} onClose={() => setNoShowing(null)}>
+          <p>{noShowing.student?.full_name || 'The student'} did not come for the slot. Their slot is freed, they and their faculty guide are told, and the no-show counts against them. After {NO_SHOW_LIMIT} no-shows, their requests wait behind everyone else's.</p>
+          <Notice kind="error">{noShowErr}</Notice>
+          <form onSubmit={confirmNoShow}>
+            <label className="field"><span>Note (optional)</span><input name="note" placeholder="e.g. Waited 20 minutes, no reply on phone" /></label>
+            <div className="btn-row">
+              <button className="btn btn-danger" disabled={noShowBusy}>{noShowBusy ? 'Saving' : 'Mark as no-show'}</button>
+              <button type="button" className="btn btn-quiet" onClick={() => setNoShowing(null)}>Cancel</button>
+            </div>
+          </form>
+        </Dialog>
+      )}
 
       {reviewing && (
         <ReviewDialog

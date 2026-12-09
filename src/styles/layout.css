@@ -28,3 +28,19 @@
 /* Keep the footer at the bottom on short pages */
 #root { min-height: 100vh; display: flex; flex-direction: column; }
 #root > main { flex: 1; width: 100%; }
+
+/* ---------- Notification bell ---------- */
+.bell { position: relative; }
+.bell-btn { position: relative; color: var(--ink); }
+.bell-count { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--orange); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.bell-panel { position: absolute; right: 0; top: calc(100% + 6px); width: min(380px, 92vw); max-height: 70vh; overflow-y: auto; background: var(--paper); border: 1px solid var(--steel-200); border-radius: var(--radius-md); box-shadow: 0 12px 32px rgb(0 0 0 / .14); z-index: 40; color: var(--ink); }
+.bell-head { display: flex; justify-content: space-between; align-items: center; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--steel-200); position: sticky; top: 0; background: var(--paper); }
+.bell-panel ul { list-style: none; margin: 0; padding: 0; }
+.bell-panel li + li { border-top: 1px solid var(--steel-200); }
+.bell-panel a { display: grid; gap: 2px; padding: var(--space-3) var(--space-4); text-decoration: none; color: var(--ink); }
+.bell-panel a:hover { background: var(--steel-100); }
+.bell-panel li.is-unread a { border-left: 3px solid var(--orange); }
+.bell-title { font-weight: 600; font-size: var(--t-sm); }
+.bell-body { font-size: var(--t-xs); color: var(--ink-soft); }
+.bell-panel time { font-size: var(--t-xs); color: var(--steel-600); }
+.bell-empty { padding: var(--space-4); margin: 0; font-size: var(--t-sm); color: var(--ink-soft); }

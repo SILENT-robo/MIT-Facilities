@@ -13,10 +13,11 @@ export default function ProfileDetails({ profile, required, onSaved, onCancel })
     const fullName = String(f.get('full_name') || '').trim();
     const regNo = String(f.get('reg_no') || '').trim();
     const department = String(f.get('department') || '').trim();
+    const className = String(f.get('class_name') || '').trim();
     if (!fullName || !regNo) { setError('Fill in your full name and registration number, then save.'); return; }
     setBusy(true); setError(null);
     try {
-      await updateMyProfile(profile.id, { full_name: fullName, reg_no: regNo, department: department || null });
+      await updateMyProfile(profile.id, { full_name: fullName, reg_no: regNo, department: department || null, class_name: className || null });
       await onSaved();
     } catch (err) {
       setError(`Your details were not saved: ${err.message}. Check them and try again.`);
@@ -40,6 +41,10 @@ export default function ProfileDetails({ profile, required, onSaved, onCancel })
           </label>
           <label className="field"><span>Department</span>
             <input name="department" defaultValue={profile.department || ''} placeholder="e.g. Mechanical and Industrial Engineering" />
+          </label>
+          <label className="field"><span>Class and division</span>
+            <input name="class_name" defaultValue={profile.class_name || ''} placeholder="e.g. TY Mech A" />
+            <small>Your faculty uses this to put you in a project group. Write it the same way as your classmates.</small>
           </label>
         </div>
         <div className="btn-row">

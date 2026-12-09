@@ -6,9 +6,9 @@ student to in-charge to operator and every page updates live.
 
 | Page | Path | Who | What they do |
 | --- | --- | --- | --- |
-| Faculty guide | `#/faculty` | `faculty` role | Approve, send back or reject requests from their students before they reach the in-charge |
+| Faculty guide | `#/faculty` | `faculty` role | Approve, send back or reject requests from their students before they reach the in-charge; split a class into random project groups, edit them, publish (locks them) and download them as Excel; view and export their students' machine usage |
 | Student | `#/student` | Any student (self sign-up) | Pick a machine, send a job request, track it, cancel or resubmit |
-| Workshop in-charge | `#/incharge` | `incharge` role | Review requests, approve and schedule them with an operator, ask for changes or reject, manage machines and operators |
+| Workshop in-charge | `#/incharge` | `incharge` role | Review requests, approve and schedule them with an operator, ask for changes or reject, mark no-shows, manage machines and operators, view and export the usage log |
 | Machine operator | `#/operator` | `operator` role | See assigned jobs, start and complete them, report machine status |
 
 The landing page (`#/`) shows every fabrication machine on campus, grouped by
@@ -23,6 +23,11 @@ The machine shop status board is at `#/machine-shop`.
 2. In-charge approves with a time slot and operator → `scheduled` (a row in `bookings` blocks that slot on the machine), or asks for changes → `changes_requested`, or rejects → `rejected`
 3. Operator starts the job → `in_progress` (machine shows "In use")
 4. Operator completes it → `completed`
+5. If the student does not turn up for a slot that has started, the in-charge or operator marks it → `no_show`. Students with 2 or more no-shows have their new requests placed after everyone else's in the in-charge's review queue.
+
+Every step sends an in-app notification (the bell in the header) to the
+people involved: student, faculty guide, in-charge and operator. Publishing
+class groups tells each student their group.
 
 All status changes go through Postgres functions (`submit_request`,
 `review_request`, `operator_update_job`, ...) in

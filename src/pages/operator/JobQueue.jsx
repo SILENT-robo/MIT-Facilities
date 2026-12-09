@@ -3,7 +3,7 @@ import JobCard from './JobCard.jsx';
 import { istDay, nextDay } from './time.js';
 
 /** Scheduled jobs grouped Today / Tomorrow / Later, soonest first. */
-export default function JobQueue({ jobs, now, busyId, onStart }) {
+export default function JobQueue({ jobs, now, busyId, onStart, onNoShow }) {
   if (!jobs.length) {
     return (
       <div className="empty">
@@ -43,6 +43,7 @@ export default function JobQueue({ jobs, now, busyId, onStart }) {
           showDate={g.key === 'later' || (g.key === 'today' && istDay(job.scheduled_start) !== today)}
           busy={busyId === job.id}
           onStart={onStart}
+          onNoShow={onNoShow}
         />
       ))}
     </section>

@@ -2,9 +2,10 @@ import StatusLamp, { toneOf } from '../../components/StatusLamp.jsx';
 import { fmtDate, fmtDateTime, fmtTime, todayISO } from '../../lib/format.js';
 import { dayLabel, istDate, shiftDate } from './time.js';
 
-const FINISHED = ['completed', 'rejected', 'cancelled'];
+const FINISHED = ['completed', 'rejected', 'cancelled', 'no_show'];
 
-export default function Schedule({ requests, onReschedule }) {
+export default function Schedule({ requests, onReschedule, onNoShow }) {
+  const now = new Date();
   const today = todayISO();
   const horizon = shiftDate(today, 14);
 
@@ -66,6 +67,9 @@ export default function Schedule({ requests, onReschedule }) {
                 <span className="ic-slot-act">
                   {r.status === 'scheduled' && (
                     <button type="button" className="btn btn-sm" onClick={() => onReschedule(r)}>Reschedule</button>
+                  )}
+                  {r.status === 'scheduled' && onNoShow && r.scheduled_start && new Date(r.scheduled_start) <= now && (
+                    <button type="button" className="btn btn-sm btn-danger" onClick={() => onNoShow(r)}>No-show</button>
                   )}
                 </span>
               </li>

@@ -1,7 +1,7 @@
 import StatusLamp, { toneOf } from '../../components/StatusLamp.jsx';
 import { fmtDate, fmtDateTime } from '../../lib/format.js';
 
-export default function ReviewQueue({ requests, waitingFaculty = 0, onReview }) {
+export default function ReviewQueue({ requests, noShows = new Map(), limit = 2, waitingFaculty = 0, onReview }) {
   const coming = waitingFaculty > 0 && (
     <p className="ic-muted ic-coming">{waitingFaculty} {waitingFaculty === 1 ? 'request is' : 'requests are'} still waiting for a faculty guide and will appear here once approved.</p>
   );
@@ -17,12 +17,12 @@ export default function ReviewQueue({ requests, waitingFaculty = 0, onReview }) 
   return (
     <div>
       {coming}
-      {requests.map((r) => <RequestCard key={r.id} r={r} onReview={onReview} />)}
+      {requests.map((r) => <RequestCard key={r.id} r={r} noShows={noShows.get(r.student_id) || 0} limit={limit} onReview={onReview} />)}
     </div>
   );
 }
 
-export function RequestCard({ r, onReview, actionLabel = 'Review' }) {
+export function RequestCard({ r, onReview, actionLabel = 'Review', noShows = 0, limit = 2 }) {
   const s = r.student || {};
   return (
     <article className={`job ${toneOf(r.status)}`}>
@@ -32,6 +32,12 @@ export function RequestCard({ r, onReview, actionLabel = 'Review' }) {
           <StatusLamp status={r.status} />
         </div>
         <h3 className="job-title">{r.title}</h3>
+        {noShows > 0 && (
+          <p className={`ic-noshow${noShows >= limit ? ' is-penalised' : ''}`} role="note">
+            {noShows} {noShows === 1 ? 'no-show' : 'no-shows'} by this student
+            {noShows >= limit ? ', so this request is placed after the others.' : '.'}
+          </p>
+        )}
         <dl className="ic-facts">
           <div><dt>Student</dt><dd>{s.full_name || 'Name not given'}{s.reg_no ? `, ${s.reg_no}` : ''}{s.department ? `, ${s.department}` : ''}</dd></div>
           <div><dt>Email</dt><dd>{s.email ? <a href={`mailto:${s.email}`}>{s.email}</a> : 'Not given'}</dd></div>

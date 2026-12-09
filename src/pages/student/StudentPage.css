@@ -86,3 +86,9 @@
   .st-cal-cue { font-size: 0.6rem; }
   .st-cal-mon { font-size: 0.58rem; }
 }
+
+/* Project groups */
+.st-groups { margin: var(--space-5) 0; border-left: 4px solid var(--steel-600); }
+.st-groups h2 { font-size: var(--t-xl); margin-top: 0; }
+.st-group + .st-group { margin-top: var(--space-4); }
+.st-group ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: var(--t-sm); }
