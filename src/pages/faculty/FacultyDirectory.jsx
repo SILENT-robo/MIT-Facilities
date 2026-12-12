@@ -1,18 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import './FacultyDirectory.css';
 
-// School of Mechanical Engineering faculty, collected from manipal.edu's
-// public faculty directory. Loaded on demand so it doesn't weigh down the
-// rest of the portal.
-const loadFaculty = () => import('../../data/faculty.json').then((m) => m.default);
-
-/** "Assistant Professor-Senior Scale" -> "Assistant Professor - Senior Scale" */
-const tidyTitle = (t) => (t || '').replace(/\s*-\s*/g, ' - ');
-const initials = (name) => name.replace(/^(Dr|Prof|Mr|Ms|Mrs)\.?\s+/i, '')
-  .split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-const norm = (s) => (s || '').toLowerCase();
-// Photos live in public/faculty; prefix the base path (GitHub Pages serves from /MIT-Facilities/).
-const photoSrc = (path) => import.meta.env.BASE_URL.replace(/\/$/, '') + path;
+import FacultyCard from '../../components/FacultyCard.jsx';
+import { loadFaculty, matches, tidyTitle } from '../../lib/facultyDirectory.js';
 
 export default function FacultyDirectory() {
   const [people, setPeople] = useState(null);
@@ -27,12 +17,7 @@ export default function FacultyDirectory() {
 
   const results = useMemo(() => {
     if (!people) return [];
-    const terms = norm(q).split(/\s+/).filter(Boolean);
-    if (!terms.length) return people;
-    return people.filter((p) => {
-      const hay = norm([p.name, p.email, p.title, ...(p.areas || [])].join(' '));
-      return terms.every((t) => hay.includes(t));
-    });
+    return people.filter((p) => matches(p, q));
   }, [people, q]);
 
   return (
@@ -96,27 +81,7 @@ function Person({ p }) {
       <span className="fd-title">{tidyTitle(p.title)}</span>
 
       {open && (
-        <div id={cardId} className={`fd-card${above ? ' fd-card-above' : ''}`} role="dialog" aria-label={`${p.name} profile`}
-          onMouseEnter={show} onMouseLeave={hide}>
-          <div className="fd-card-top">
-            {p.photo
-              ? <img className="fd-photo" src={photoSrc(p.photo)} alt="" width="96" height="96" loading="lazy" />
-              : <span className="fd-photo fd-initials" aria-hidden="true">{initials(p.name)}</span>}
-            <div className="fd-card-id">
-              <strong>{p.name}</strong>
-              <span>{tidyTitle(p.title)}</span>
-              <span className="fd-dept">{p.department}</span>
-            </div>
-          </div>
-          {p.email && <a className="fd-card-email" href={`mailto:${p.email}`}>{p.email}</a>}
-          {p.areas?.length > 0 && (
-            <div className="fd-areas">
-              <span>Areas</span>
-              <ul>{p.areas.slice(0, 8).map((a) => <li key={a}>{a}</li>)}</ul>
-            </div>
-          )}
-          {p.profileUrl && <a className="fd-profile" href={p.profileUrl} target="_blank" rel="noreferrer">Full profile on manipal.edu</a>}
-        </div>
+        <FacultyCard p={p} id={cardId} className={above ? 'fd-card-above' : ''} onMouseEnter={show} onMouseLeave={hide} />
       )}
     </li>
   );

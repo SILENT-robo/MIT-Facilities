@@ -6,6 +6,7 @@ import MachinePlate from '../../components/MachinePlate.jsx';
 import Notice from '../../components/Notice.jsx';
 import MachineSchedule from './MachineSchedule.jsx';
 import FileDrop from '../../components/FileDrop.jsx';
+import FacultyPicker from './FacultyPicker.jsx';
 
 const isDown = (m) => m.status === 'maintenance' || m.status === 'out_of_service';
 
@@ -22,7 +23,7 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
   const [formKey, setFormKey] = useState(0);
   const formRef = useRef(null);
   const { data: faculty, loading: facLoading, error: facError } = useLiveQuery(listFaculty, ['profiles']);
-  const noFaculty = !facLoading && !facError && (faculty || []).length === 0;
+  const [guide, setGuide] = useState(null);
 
   const active = (machines || []).filter((m) => m.active !== false);
   const groups = groupBy(active, (m) => m.category || 'Other machines');
@@ -44,8 +45,7 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
     const form = e.currentTarget;
     const f = new FormData(form);
     const preferredDate = f.get('preferredDate');
-    const guideId = f.get('guideId');
-    if (!guideId) { setError('Choose your faculty guide before sending your request.'); return; }
+    if (!guide) { setError('Choose your faculty guide before sending your request.'); return; }
     if (uploading) { setError('Wait for your file to finish uploading, then press Send request.'); return; }
     if (preferredDate && preferredDate < todayISO()) {
       setError('Your preferred date is in the past. Pick today or a later date.'); return;
@@ -58,18 +58,19 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
         purpose: f.get('purpose'),
         material: f.get('material'),
         quantity: f.get('quantity'),
-        guideId,
+        guideId: guide.accountId,
+        guideEmail: guide.email,
         preferredDate,
         estHours: f.get('estHours'),
         fileUrl: file?.url,
         fileName: file?.name,
       });
-      const g = (faculty || []).find((x) => x.id === guideId);
-      setSent({ ref: row?.ref_code, guide: g?.full_name || g?.email, machine: `${selected.code} ${selected.name}` });
+      setSent({ ref: row?.ref_code, guide: guide?.name || guide?.email, guideWaiting: !guide.accountId, machine: `${selected.code} ${selected.name}` });
       form.reset();
       setSelectedId(null);
       setPrefDate('');
       setFile(null);
+      setGuide(null);
       setFormKey((k) => k + 1);
       onSent?.();
     } catch (err) {
@@ -88,7 +89,7 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
 
       {sent && (
         <Notice kind="success" onDismiss={() => setSent(null)}>
-          Request {sent.ref || ''} sent to {sent.guide || 'your faculty guide'} for approval. You can follow it under My requests below.
+          Request {sent.ref || ''} sent to {sent.guide || 'your faculty guide'} for approval. {sent.guideWaiting && 'They are not on the portal yet, so they will see it as soon as they sign up with their manipal.edu email. '}You can follow it under My requests below.
         </Notice>
       )}
       {loadError && <Notice kind="error">{`Could not load the machine list: ${loadError}. Reload the page to try again.`}</Notice>}
@@ -140,16 +141,13 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
                   <input name="quantity" type="number" min="1" step="1" inputMode="numeric" defaultValue="1" />
                 </label>
               </div>
-              <label className="field"><span>Faculty guide</span>
+              <div className="field">
+                <span id="guide-label">Faculty guide</span>
                 <small>Your guide approves the request first, then it goes to the workshop in-charge.</small>
-                <select name="guideId" required defaultValue="" disabled={noFaculty || !!facError}>
-                  <option value="" disabled>{facLoading ? 'Loading faculty' : 'Choose your faculty guide'}</option>
-                  {(faculty || []).map((x) => (
-                    <option key={x.id} value={x.id}>{x.full_name || x.email}{x.department ? `, ${x.department}` : ''}</option>
-                  ))}
-                </select>
-              </label>
-              {noFaculty && <Notice kind="error">No faculty accounts exist yet, so a request cannot be sent. Ask your faculty guide to sign up on the faculty page, then reload.</Notice>}
+                <FacultyPicker accounts={faculty} accountsLoading={facLoading} value={guide?.key || null}
+                  onChange={setGuide}
+                  disabled={!!facError} />
+              </div>
               {facError && <Notice kind="error">{`Could not load the faculty list: ${facError}. Reload the page to try again.`}</Notice>}
               <div className="field-row">
                 <label className="field"><span>Preferred date</span>
@@ -163,7 +161,7 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
                 <Notice kind="info">{selected.code} is busy on that day. A green day is more likely to get a slot sooner. You can still send this date.</Notice>
               )}
               <div className="btn-row">
-                <button className="btn btn-primary" disabled={busy || uploading || noFaculty || !!facError}>{busy ? 'Sending' : uploading ? 'Uploading file' : 'Send request'}</button>
+                <button className="btn btn-primary" disabled={busy || uploading || !!facError}>{busy ? 'Sending' : uploading ? 'Uploading file' : 'Send request'}</button>
                 <button type="button" className="btn btn-quiet" onClick={() => { setSelectedId(null); setError(null); }}>Choose a different machine</button>
               </div>
             </form>

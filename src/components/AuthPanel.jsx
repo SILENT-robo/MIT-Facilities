@@ -3,10 +3,10 @@ import { signIn, signUp } from '../lib/api.js';
 import Notice from './Notice.jsx';
 
 /**
- * Sign-in / sign-up form. allowSignUp is true on the student page only;
+ * Sign-in / sign-up form. allowSignUp is true on the student and faculty pages;
  * staff accounts are created by the in-charge.
  */
-export default function AuthPanel({ heading, intro, allowSignUp = false }) {
+export default function AuthPanel({ heading, intro, allowSignUp = false, emailPlaceholder = 'you@learner.manipal.edu' }) {
   const [mode, setMode] = useState('signin');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
@@ -44,7 +44,7 @@ export default function AuthPanel({ heading, intro, allowSignUp = false }) {
         {mode === 'signup' && (
           <label className="field"><span>Full name</span><input name="fullName" required autoComplete="name" /></label>
         )}
-        <label className="field"><span>Email</span><input name="email" type="email" required autoComplete="email" placeholder="you@learner.manipal.edu" /></label>
+        <label className="field"><span>Email</span><input name="email" type="email" required autoComplete="email" placeholder={emailPlaceholder} /></label>
         <label className="field"><span>Password</span><input name="password" type="password" required minLength={8} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} /></label>
         <button className="btn btn-primary" disabled={busy}>{busy ? 'Please wait' : mode === 'signin' ? 'Sign in' : 'Create account'}</button>
       </form>
