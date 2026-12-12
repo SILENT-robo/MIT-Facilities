@@ -7,6 +7,7 @@ import RequestCard from './RequestCard.jsx';
 import FacultyReviewDialog from './FacultyReviewDialog.jsx';
 import ClassGroups from './ClassGroups.jsx';
 import UsageLog from '../../components/UsageLog.jsx';
+import FacultyDirectory from './FacultyDirectory.jsx';
 import './FacultyPage.css';
 
 const TABS = [
@@ -24,17 +25,23 @@ const TABS = [
     empty: ['Nothing rejected', 'Requests you reject appear here with your note.'] },
   { id: 'groups', label: 'Class groups' },
   { id: 'usage', label: 'Usage log' },
+  { id: 'directory', label: 'Faculty directory' },
 ];
 
 export default function FacultyPage({ session, profile }) {
+  const isFaculty = profile?.role === 'faculty';
   return (
-    <RoleGate
-      session={session} profile={profile} roles={['faculty']}
-      heading="Faculty guide"
-      intro="Sign in with your faculty account to review requests from the students you guide. Faculty accounts are set up by the workshop in-charge."
-    >
-      {(me) => <Desk me={me} />}
-    </RoleGate>
+    <>
+      <RoleGate
+        session={session} profile={profile} roles={['faculty']}
+        heading="Faculty guide"
+        intro="Sign in with your faculty account to review requests from the students you guide. Faculty accounts are set up by the workshop in-charge."
+      >
+        {(me) => <Desk me={me} />}
+      </RoleGate>
+      {/* Everyone can look people up; signed-in faculty find it as a tab instead. */}
+      {session !== undefined && !isFaculty && <FacultyDirectory />}
+    </>
   );
 }
 
@@ -78,6 +85,7 @@ function Desk({ me }) {
 
       <div id="fa-panel" role="tabpanel" aria-labelledby={`fa-tab-${tab}`}>
         {tab === 'groups' ? <ClassGroups me={me} />
+          : tab === 'directory' ? <FacultyDirectory />
           : tab === 'usage' ? <UsageLog requests={all} scopeLabel={`students guided by ${me.full_name || me.email}`} />
           : loading && !data ? <p className="loading">Loading</p>
           : rows.length === 0 ? (
