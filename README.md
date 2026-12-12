@@ -85,6 +85,40 @@ BASE_PATH=/ npm run dev
 In Supabase, add that URL under **Authentication > URL Configuration** so
 sign-up confirmation links come back to the site.
 
+## Google Drive uploads (drawing / CAD files)
+
+The request form has a file box. A student drops a file, signs in with Google
+in a popup, and the file is saved in **their own** Google Drive (folder
+"MIT Facilities uploads"), shared as "anyone with the link can view". Only the
+link and file name are stored on the request, and faculty, the in-charge and
+the operator see it on the job. Nothing is uploaded to Supabase.
+
+The site asks only for the `drive.file` scope, so it can see the files it
+created and nothing else in the student's Drive. Google lists this scope as
+non-sensitive, so no app review is needed.
+
+Without `VITE_GOOGLE_CLIENT_ID` the box falls back to "paste a Drive link".
+To turn on drag and drop:
+
+1. Go to <https://console.cloud.google.com/>, create a project (e.g. "MIT Facilities").
+2. **APIs & Services > Library**: enable **Google Drive API**.
+3. **Google Auth Platform > Branding** (OAuth consent screen): app name, support
+   email, audience **External**. Under **Data access** add the scope
+   `.../auth/drive.file`. Under **Audience** press **Publish app** so any
+   student can sign in (in Testing mode only listed test users can).
+4. **Clients > Create client**: type **Web application**. Under
+   **Authorized JavaScript origins** add every address the site runs on, e.g.
+   `https://your-app.vercel.app`, `https://silent-robo.github.io` and
+   `http://localhost:5173`. No redirect URI is needed.
+5. Copy the **Client ID** (ends in `.apps.googleusercontent.com`). Do not copy
+   or download the client secret; the site does not use it.
+6. Put it in `VITE_GOOGLE_CLIENT_ID`: in `.env.local` for local runs, in Vercel
+   > Project > Settings > Environment Variables for the live site (then
+   redeploy), and as a repository variable for the GitHub Pages workflow.
+
+If a student's college Google account blocks public sharing, the upload still
+works and the form tells them to share the file themselves or paste a link.
+
 ## Staff accounts
 
 Everyone signs up on the student page. To make someone the workshop

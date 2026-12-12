@@ -57,7 +57,7 @@ export async function getMachineShopFacility() {
 }
 
 // ---- Requests -----------------------------------------------------------
-const REQUEST_FIELDS = `id, ref_code, status, title, purpose, material, quantity, faculty_guide,
+const REQUEST_FIELDS = `id, ref_code, status, title, purpose, material, quantity, faculty_guide, file_url, file_name,
   preferred_date, est_hours, incharge_note, no_show_at, operator_note, faculty_note, faculty_reviewed_at, guide_id, created_at, updated_at, reviewed_at,
   scheduled_start, scheduled_end, started_at, completed_at, machine_id, operator_id, student_id,
   machine:machines(id, code, name, category),
@@ -81,6 +81,7 @@ export async function submitRequest(r) {
     p_machine_id: r.machineId, p_guide_id: r.guideId, p_title: r.title, p_purpose: r.purpose,
     p_material: r.material || null, p_quantity: r.quantity ? Number(r.quantity) : null,
     p_preferred_date: r.preferredDate || null, p_est_hours: r.estHours ? Number(r.estHours) : null,
+    p_file_url: r.fileUrl || null, p_file_name: r.fileName || null,
   }));
 }
 /** Faculty guide's decision. decision: 'approve' | 'changes' | 'reject' (note required for the last two). */
@@ -94,10 +95,12 @@ export async function listFaculty() {
 export async function cancelRequest(id) {
   return unwrap(await supabase.rpc('cancel_request', { p_request_id: id }));
 }
-export async function resubmitRequest(id, { purpose, material, preferredDate, estHours }) {
+/** file: undefined keeps the current file, null removes it, { url, name } replaces it. */
+export async function resubmitRequest(id, { purpose, material, preferredDate, estHours, file }) {
   return unwrap(await supabase.rpc('resubmit_request', {
     p_request_id: id, p_purpose: purpose, p_material: material || null,
     p_preferred_date: preferredDate || null, p_est_hours: estHours ? Number(estHours) : null,
+    p_file_url: file === undefined ? null : (file?.url || ''), p_file_name: file?.name || null,
   }));
 }
 /** decision: 'approve' | 'reject' | 'changes'. start/end are ISO strings. */

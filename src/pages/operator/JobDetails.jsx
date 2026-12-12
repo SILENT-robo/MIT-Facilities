@@ -1,3 +1,5 @@
+import FileLink from '../../components/FileLink.jsx';
+
 /** The facts an operator needs at the machine, as a label and value list. */
 export default function JobDetails({ job }) {
   const s = job.student;
@@ -6,6 +8,7 @@ export default function JobDetails({ job }) {
     ['Purpose', job.purpose],
     ['Material', job.material],
     ['Quantity', job.quantity],
+    ['File', job.file_url ? <FileLink r={job} /> : null],
     ['Faculty guide', job.faculty_guide],
   ].filter(([, v]) => v !== null && v !== undefined && v !== '');
   return (

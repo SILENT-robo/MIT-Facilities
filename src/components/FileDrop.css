@@ -1,0 +1,27 @@
+/* Drawing / CAD file picker on request forms. */
+.filedrop-opt { font-style: normal; font-weight: 400; color: var(--ink-soft); }
+.filedrop-zone {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3);
+  min-height: 96px; padding: var(--space-4);
+  border: 2px dashed var(--steel-400); background: var(--steel-100);
+  text-align: center; transition: border-color .15s, background .15s;
+}
+.filedrop-zone p { margin: 0; }
+.filedrop-zone.is-over { border-color: var(--orange); background: #fdf1e8; }
+.filedrop-zone.is-busy { border-style: solid; border-color: var(--steel-200); }
+.filedrop-progress { display: grid; gap: var(--space-2); width: min(100%, 360px); font-size: var(--t-sm); }
+.filedrop-progress progress { width: 100%; accent-color: var(--orange); }
+.filedrop-done {
+  display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4); border: 1px solid var(--steel-200); border-left: 4px solid var(--lamp-ok); background: #eef7f1;
+}
+.filedrop-done a { font-weight: 600; word-break: break-all; flex: 1 1 200px; }
+.filedrop-icon { color: var(--lamp-ok); font-weight: 700; }
+.filedrop-switch {
+  justify-self: start; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--orange-deep); font: inherit; font-size: var(--t-xs); text-decoration: underline;
+}
+.filedrop-msg { margin: 0; font-size: var(--t-xs); color: var(--lamp-warn); }
+.filedrop-msg.is-error { color: var(--lamp-stop); }
+/* Shown on request cards to faculty, in-charge and operators. */
+.file-link { font-weight: 600; word-break: break-all; }

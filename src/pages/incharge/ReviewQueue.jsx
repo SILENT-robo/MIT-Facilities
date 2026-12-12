@@ -1,4 +1,5 @@
 import StatusLamp, { toneOf } from '../../components/StatusLamp.jsx';
+import FileLink from '../../components/FileLink.jsx';
 import { fmtDate, fmtDateTime } from '../../lib/format.js';
 
 export default function ReviewQueue({ requests, noShows = new Map(), limit = 2, waitingFaculty = 0, onReview }) {
@@ -44,6 +45,7 @@ export function RequestCard({ r, onReview, actionLabel = 'Review', noShows = 0, 
           <div><dt>Machine</dt><dd>{r.machine ? `${r.machine.code} ${r.machine.name}` : 'Unknown'}</dd></div>
           <div><dt>Material</dt><dd>{r.material || 'Not given'}</dd></div>
           <div><dt>Quantity</dt><dd>{r.quantity ?? 'Not given'}</dd></div>
+          <div><dt>File</dt><dd><FileLink r={r} fallback="None attached" /></dd></div>
           <div><dt>Faculty guide</dt><dd>{r.guide?.full_name || r.faculty_guide || 'Not given'}</dd></div>
           <div><dt>Preferred date</dt><dd>{r.preferred_date ? fmtDate(r.preferred_date) : 'Any day'}</dd></div>
           <div><dt>Estimated time</dt><dd>{r.est_hours ? `${r.est_hours} h` : 'Not given'}</dd></div>
