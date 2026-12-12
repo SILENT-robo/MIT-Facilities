@@ -1,0 +1,207 @@
+{
+  "scrapedAt": "2026-12-12T19:27:03.570Z",
+  "notes": [
+    "MIT Manipal merged Mechanical & Industrial, Mechatronics and Aeronautical & Automobile Engineering into the School of Mechanical Engineering (SME). The old per-department pages (manipal.edu/mit/department-faculty/department-list/mechatronics.html and .../mechanical-engineering/labs/*.html) now redirect to the MIT homepage.",
+    "The labs below are the \"Specialised Laboratories\" listed on the SME page. The site has no separate per-lab pages; each lab is a card with a name, a description (copied verbatim, it names the equipment) and a photo.",
+    "The page does not say which labs came from the former Mechatronics department.",
+    "researcher.manipal.edu (Pure portal, incl. the Mechatronics equipment listing) is behind a Cloudflare \"Verify you are human\" check and could not be fetched automatically."
+  ],
+  "sources": [
+    "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+  ],
+  "blocked": [
+    "https://researcher.manipal.edu/en/organisations/department-of-mechatronics-engineering-manipal-institute-of-techn/equipments/",
+    "https://researcher.manipal.edu/en/organisations/school-of-mechanical-engineering-2/persons/"
+  ],
+  "labs": [
+    {
+      "name": "Advanced Composite Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Advanced Composite Lab includes autoclave, resin infusion moulding, filament winding, compression moulding and vacuum bagging facilities. It also provides mechanical characterisation for impact, tensile, compressive, flexural, fatigue, torsional and hardness testing, environmental studies involving moisture and temperature, and ultrasonic C-scan.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Advanced_Composite_Lab_d6b2c3d077.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Advanced Material Testing Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Advanced Material Testing Lab supports research in material testing and heat treatment. Facilities include universal and tensile testing, micro-Vickers hardness testing, optical microscopy, specimen polishing and wear testing. It also houses stir-casting equipment for metal matrix composites, muffle furnaces and hot-air ovens.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Advanced_Material_Testing_Lab_ccbeaa6fcc.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Advanced Powertrain Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Advanced Powertrain Lab includes Electric Vehicle, Hybrid Electric Vehicle and Regenerative Braking test rigs as its listed laboratory facilities for powertrain-related testing.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Advanced_Powertrain_Lab_10bf011ee5.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Aerodynamics Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Aerodynamics Lab includes subsonic wind tunnels, a six-component balance, flow visualisation equipment and a smoke meter as its listed experimental facilities.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Aerodynamics_Lab_e32873584e.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Automotive Engines Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Automotive Engines Lab includes a Compression Ignition test rig for emission and performance evaluation of different fuels. Its facilities also include a fuel-injection calibration setup, IC engines and an injector tester.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Automotive_Engines_Lab_afb9331d5f.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Automotive Machine Shop",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Automotive Machine Shop includes a cylinder-bore honing machine, crankshaft journal grinding equipment and valve-seat lapping facilities as its listed automotive machining equipment.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Automotive_Machine_Shop_9d47edddf5.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Avionics Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Avionics Lab includes facilities covering flight simulation, radar and LiDAR systems, aircraft instrumentation and control, navigation and guidance, UAVs, software safety and security, embedded systems and communication. It also covers software simulation, sensors and antenna design.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Avionics_Lab_7b6e3eaeea.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Computer Aided Design Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Computer Aided Design Lab caters to undergraduate, postgraduate and research scholars across design, thermal, manufacturing, material science and biomechanics. High-performance workstations provide software including 3DEXPERIENCE CATIA, ANSYS Multiphysics, Altair HyperWorks, Mimics, Minitab, CADEM, Flownex and TRNSYS for simulations, analysis and design.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Computer_Aided_Design_Lab_3641f6b1cc.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Computer Aided Industrial Engineering Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Computer Aided Industrial Engineering Lab focuses on modelling, simulating and analysing industrial operations. Software includes LINGO, Arena and Minitab. Laboratory experiments cover statistics, quantitative techniques, discrete-event simulation, aggregate planning, material requirement planning, stock analysis, bottleneck analysis and production scheduling.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Computer_Aided_Industrial_Engineering_Lab_9dfe3a0763.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Design Engineering Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Design Engineering Lab focuses on the design, development and testing of mechanical systems, including research in bearings and advanced control systems. Facilities include journal-bearing systems, digital image correlation for strain analysis, an in-vitro contact-lens friction measurement setup and a peristaltic flow pump for biomechanics research.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Design_Engineering_Lab_ff8d82c8aa.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Engineering Graphics Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Engineering Graphics Lab develops visual literacy and technical skills relevant to engineering, architecture and design. The subject supports communication, the design process, technical documentation and the use of industry standards, helping students apply engineering graphics to real-world challenges.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Engineering_Graphics_Lab_34627ba541.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Fluid Mechanics and Machinery Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Fluid Mechanics and Machinery Lab provides practical experience in fluid behaviour and fluid machinery. Experiments cover pressure, flow rate, viscosity, flow meters, Bernoulli’s theorem and frictional losses. Students also study the performance and efficiency of pumps and turbines and analyse different flow conditions.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Fluid_Mechanics_and_Machinery_Lab_dc01243989.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Industrial Internet of Things (IIoT) Laboratory",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Industrial Internet of Things Laboratory provides training in industrial networking, embedded systems and wireless communication. Facilities cover Cisco Packet Tracer, TIVA C series and STM microcontrollers, CC110L and CC3100 modules, UART and timers, supported by CDAC IoT motes, gateways and sensing modules.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Industrial_Internet_of_Things_I_Io_T_Laboratory_72f10fe82d.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Integrated Electronics Lab (Sensorics and PLC)",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "Established with Bosch Rexroth, the Sensorics Laboratory provides BTech students hands-on exposure to industrial sensors and smart automation technologies. Facilities include inductive, capacitive, optical, ultrasonic and magnetic sensors integrated with controllers and software, supporting system configuration, calibration, signal processing, data acquisition and controller integration.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Integrated_Electronics_Lab_Sensorics_and_PLC_4319ee6a0e.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Heat Engines Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Heat Engines Lab provides undergraduate students practical exposure to thermodynamics and heat engines. Facilities include internal-combustion engines, air compressors, air blowers, refrigeration and air-conditioning test rigs. Laboratory work also develops skills in data acquisition, calibration, analysis and performance interpretation of energy-conversion devices.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Heat_Engines_Lab_84a965db30.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Heat Transfer Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Heat Transfer Lab enables students to study the principles of conduction, convection and radiation through practical experiments. Equipped with modern instruments and experimental setups, it connects theoretical knowledge with practical applications in thermodynamics and thermal systems, including energy systems, thermal management and industrial processes.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Heat_Transfer_Lab_e27549cf11.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Hydraulics and Pneumatics Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Hydraulics and Pneumatics Lab supports education, training and research in fluid-power automation. Facilities cover pneumatic and hydraulic systems, actuators, valves, pumps, sensors, solenoids, relays, PLCs and closed-loop control. Industry-grade training kits and modular workstations are supported through partnerships with Bosch Rexroth and Festo.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Hydraulics_and_Pneumatics_Lab_e58dab8807.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Metrology Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Metrology Lab focuses on precise measurement and calibration of instruments, tools and components. Equipment includes a toolmaker’s microscope, surface-roughness measuring instrument and autocollimator. The lab enables evaluation of dimensions, tolerances and physical properties relevant to accuracy, quality control and compliance with industry standards.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Metrology_Lab_49f630d252.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "MIT Workshop",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The MIT Workshop supports machining, fabrication and welding processes. Facilities include CNC turning centres, vertical machining centres, Turn Mill, milling, grinding, shaping and drilling machines, Wire EDM, water-jet cutting, spark erosion, 3D printers, laser cutting, plastic injection moulding and multiple welding systems.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/MIT_Workshop_1cd6e556cf.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Propulsion Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Propulsion Lab includes a gas-propulsion setup, shock-tube setup and bomb calorimeter as its listed laboratory equipment for propulsion-related experimental work.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Propulsion_Lab_16478ffb87.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Renewable Energy Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Renewable Energy Lab includes wind-turbine, fuel-cell and photovoltaic training systems, a PV grid-tied converter, thermal-energy storage and battery charge-discharge systems. Solar facilities include a water heater, parabolic trough collector, air heater, dryer, evacuated-tube water heater and cooker, alongside support for advanced research.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Renewable_Energy_Lab_7f729b1b2e.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Robotics Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Robotics Lab includes ABB IRB 2600 and UR5 six-degree-of-freedom robotic manipulators for trajectory tracking, pick-and-place and stacking workflows. TurtleBot 2 and TurtleBot 4 mobile robots support work in path planning, obstacle avoidance, localisation and autonomous navigation for academic learning and research.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Robotics_Lab_ded8d31fca.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Thermal Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Thermal Instrumentation Lab provides postgraduate students practical exposure to thermal and fluid systems. Facilities include plate, shell-and-finned-tube and packed-bed heat exchangers, calorimeters, flow-meter calibration and cooling-tower setups, along with instruments and data-acquisition systems for measuring temperature, pressure and flow rates.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Thermal_Lab_0ff686b19b.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Tribology Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Tribology Lab focuses on friction, wear and lubrication. Equipment includes a lubricity tester, scratch tester, rheometer, journal-bearing test rig, air-bearing experimental setups and thermal-conductivity testing instruments. These facilities support investigations into lubricants, coatings, fluid properties, bearing performance and material behaviour under different operating conditions.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Tribology_Lab_ee40c94109.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Vibrations and Acoustics Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Vibrations and Acoustics Lab includes an electrodynamic shaker, impedance tube, accelerometers, force transducers, an impact hammer and LabVIEW for data acquisition as its listed facilities.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Vibrations_and_Acoustics_Lab_8facc041d9.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Vibrations Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Vibrations Lab provides practical exposure to mechanical vibration and dynamic characteristics. Students work with accelerometers, displacement sensors and strain gauges, perform time- and frequency-domain analysis, and conduct experimental modal analysis using impact hammer and shaker tests. Vibration mitigation through absorption and isolation is also studied.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Vibrations_Lab_f93a68d92d.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    },
+    {
+      "name": "Work System Engineering & Ergonomics Lab",
+      "pageUrl": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering",
+      "description": "The Work System Engineering & Ergonomics Lab focuses on designing, optimising and analysing work processes. Students create and refine process charts, develop synthetic time standards, conduct performance-rating experiments and time studies, construct multiple-activity charts, and apply ergonomic principles to process improvement and human-centric system design.",
+      "imageUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/Work_System_Engineering_and_Ergonomics_Lab_3535d94cce.webp",
+      "source": "https://www.manipal.edu/academics/departments/school-of-mechanical-engineering"
+    }
+  ]
+}
