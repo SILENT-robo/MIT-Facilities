@@ -7,7 +7,7 @@
 .fa-facts div { min-width: 0; }
 .fa-facts dt { color: var(--ink-soft); font-size: var(--t-xs); }
 .fa-facts dd { margin: 0; overflow-wrap: anywhere; }
-.fa-purpose { font-size: var(--t-sm); margin: var(--space-3) 0 0; }
+.fa-purpose { font-size: var(--t-sm); margin: var(--space-3) 0 0; white-space: pre-line; }
 .fa-purpose span { color: var(--ink-soft); margin-right: var(--space-1); }
 .fa-sub { color: var(--ink-soft); font-size: var(--t-sm); }
 .fa-decision { border: 0; padding: 0; margin: 0 0 var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-2); }

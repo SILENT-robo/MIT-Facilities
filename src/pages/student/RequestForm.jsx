@@ -7,6 +7,7 @@ import Notice from '../../components/Notice.jsx';
 import MachineSchedule from './MachineSchedule.jsx';
 import FileDrop from '../../components/FileDrop.jsx';
 import FacultyPicker from './FacultyPicker.jsx';
+import { requestProfile, SAFETY_LINE } from '../../lib/requestProfiles.js';
 
 const isDown = (m) => m.status === 'maintenance' || m.status === 'out_of_service';
 
@@ -29,6 +30,7 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
   const groups = groupBy(active, (m) => m.category || 'Other machines');
   const selected = active.find((m) => m.id === selectedId) || null;
   const selectedDown = selected && isDown(selected);
+  const prof = requestProfile(selected);
 
   function choose(m) {
     setSent(null); setError(null);
@@ -50,12 +52,16 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
     if (preferredDate && preferredDate < todayISO()) {
       setError('Your preferred date is in the past. Pick today or a later date.'); return;
     }
+    if (prof.safety && !f.get('safety')) {
+      setError('Confirm that you have completed the safety induction before sending your request.'); return;
+    }
+    const purpose = prof.safety ? `${String(f.get('purpose')).trim()}\n\n${SAFETY_LINE}` : f.get('purpose');
     setBusy(true); setError(null); setSent(null);
     try {
       const row = await submitRequest({
         machineId: selected.id,
         title: f.get('title'),
-        purpose: f.get('purpose'),
+        purpose,
         material: f.get('material'),
         quantity: f.get('quantity'),
         guideId: guide.accountId,
@@ -83,7 +89,7 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
       <div className="section-head">
         <div>
           <h2 id="st-new-h">New request</h2>
-          <p>Choose the machine your part needs. Machines under maintenance or out of service cannot take new jobs right now.</p>
+          <p>Choose the machine or lab station you need. The form below changes to fit it. Anything under maintenance or out of service cannot take new requests right now.</p>
         </div>
       </div>
 
@@ -126,19 +132,20 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
               <Notice kind="error">{error}</Notice>
 
               <label className="field"><span>Job title</span>
-                <input name="title" required maxLength={120} placeholder="e.g. Shaft for final-year project gearbox" />
+                <input name="title" required maxLength={120} placeholder={prof.titlePlaceholder} />
               </label>
-              <label className="field"><span>What you need made</span>
-                <small>Describe the part, sizes and tolerances. Mention if you will bring a drawing.</small>
+              <label className="field"><span>{prof.purposeLabel}</span>
+                <small>{prof.purposeHint}</small>
                 <textarea name="purpose" required />
               </label>
-              <FileDrop value={file} onChange={setFile} onBusyChange={setUploading} hintEmail={studentEmail} />
+              <FileDrop value={file} onChange={setFile} onBusyChange={setUploading} hintEmail={studentEmail}
+                label={prof.file.label} what={prof.file.what} accept={prof.file.accept} />
               <div className="field-row">
-                <label className="field"><span>Material</span>
-                  <input name="material" placeholder="e.g. Mild steel bar, 40 mm" />
+                <label className="field"><span>{prof.detail.label}</span>
+                  <input name="material" placeholder={prof.detail.placeholder} />
                 </label>
-                <label className="field"><span>Quantity</span>
-                  <input name="quantity" type="number" min="1" step="1" inputMode="numeric" defaultValue="1" />
+                <label className="field"><span>{prof.quantity.label}</span>
+                  <input name="quantity" type="number" min="1" max={prof.quantity.max} step="1" inputMode="numeric" defaultValue="1" />
                 </label>
               </div>
               <div className="field">
@@ -153,10 +160,16 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
                 <label className="field"><span>Preferred date</span>
                   <input name="preferredDate" type="date" min={todayISO()} value={prefDate} onChange={(e) => setPrefDate(e.target.value)} />
                 </label>
-                <label className="field"><span>Estimated machine hours</span>
+                <label className="field"><span>{prof.hoursLabel}</span>
                   <input name="estHours" type="number" min="0.5" max="99" step="0.5" inputMode="decimal" placeholder="e.g. 2" />
                 </label>
               </div>
+              {prof.safety && (
+                <label className="field-check">
+                  <input type="checkbox" name="safety" required />
+                  <span>{prof.safety}</span>
+                </label>
+              )}
               {prefLevel === 'busy' && prefDate && (
                 <Notice kind="info">{selected.code} is busy on that day. A green day is more likely to get a slot sooner. You can still send this date.</Notice>
               )}

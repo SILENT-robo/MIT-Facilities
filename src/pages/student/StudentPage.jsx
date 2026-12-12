@@ -37,7 +37,7 @@ function StudentHome({ profile, refreshProfile }) {
     <div className="st-page">
       <div className="page-intro st-intro">
         <h1>Your machine shop requests</h1>
-        <p>Choose a machine, tell the workshop in-charge what you need made, and track the job here until you can collect your part.</p>
+        <p>Choose a machine or lab station, tell the in-charge what you need, and track the request here until it is done.</p>
       </div>
 
       {(missingDetails || editingDetails) ? (

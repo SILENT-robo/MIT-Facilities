@@ -1,13 +1,15 @@
 import FileLink from '../../components/FileLink.jsx';
+import { requestProfile } from '../../lib/requestProfiles.js';
 
 /** The facts an operator needs at the machine, as a label and value list. */
 export default function JobDetails({ job }) {
   const s = job.student;
+  const prof = requestProfile(job.machine);
   const rows = [
     ['Student', s ? [s.full_name || s.email, s.reg_no && `reg. no. ${s.reg_no}`].filter(Boolean).join(', ') : null],
-    ['Purpose', job.purpose],
-    ['Material', job.material],
-    ['Quantity', job.quantity],
+    [prof.purposeLabel, job.purpose],
+    [prof.detail.label, job.material],
+    [prof.quantity.label, job.quantity],
     ['File', job.file_url ? <FileLink r={job} /> : null],
     ['Faculty guide', job.faculty_guide],
   ].filter(([, v]) => v !== null && v !== undefined && v !== '');

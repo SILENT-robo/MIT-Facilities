@@ -1,9 +1,9 @@
 const STEPS = [
-  { title: 'You submit a request', body: 'Pick a machine, a day and your faculty guide, and describe the part, material and quantity.' },
+  { title: 'You submit a request', body: 'Pick a machine or lab station, a day and your faculty guide. The form asks for what that machine needs: a part and material for workshop machines, a task and program for robots, an experiment for trainers.' },
   { title: 'Your faculty guide approves', body: 'They review the request, approve it, or ask you for changes.' },
   { title: 'The in-charge schedules it', body: 'They book machine time and assign an operator, or ask you for changes.' },
-  { title: 'An operator runs the job', body: 'You can see when it is on the machine. Bring your material if you are supplying it.' },
-  { title: 'You collect your part', body: 'Once it is marked completed, pick it up from the machine shop.' },
+  { title: 'An operator runs the job', body: 'You can see when it is on the machine. Bring your material, code or program files if you are supplying them.' },
+  { title: 'You collect your part or wrap up', body: 'Once it is marked completed, pick up your part from the machine shop. For lab sessions, completed means your session is done.' },
 ];
 
 export default function HowItWorks() {

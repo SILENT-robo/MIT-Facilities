@@ -6,6 +6,7 @@ import Notice from '../../components/Notice.jsx';
 import Dialog from '../../components/Dialog.jsx';
 import FileDrop from '../../components/FileDrop.jsx';
 import FileLink from '../../components/FileLink.jsx';
+import { requestProfile } from '../../lib/requestProfiles.js';
 
 const FINISHED = ['completed', 'rejected', 'cancelled', 'no_show'];
 const CANCELLABLE = ['faculty_review', 'pending_approval', 'changes_requested', 'scheduled'];
@@ -103,7 +104,7 @@ function RequestCard({ r, onCancel, onResubmit }) {
           <span>Sent {fmtDate(r.created_at)}</span>
           {r.preferred_date && <span>Preferred {fmtDate(r.preferred_date)}</span>}
           {guideName && <span>Guide {guideName}</span>}
-          {r.quantity && <span>Quantity {r.quantity}</span>}
+          {r.quantity && <span>{requestProfile(r.machine).quantity.label} {r.quantity}</span>}
         </div>
         {r.file_url && <p className="st-slot-line"><strong>File:</strong> <FileLink r={r} /></p>}
         {scheduled && (
@@ -171,6 +172,7 @@ function ResubmitDialog({ request, onClose, onDone }) {
   const initialFile = request.file_url ? { url: request.file_url, name: request.file_name } : null;
   const [file, setFile] = useState(initialFile);
   const [uploading, setUploading] = useState(false);
+  const prof = requestProfile(request.machine);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -201,18 +203,19 @@ function ResubmitDialog({ request, onClose, onDone }) {
       )}
       <Notice kind="error">{error}</Notice>
       <form onSubmit={onSubmit} className="st-dialog-form">
-        <label className="field"><span>What you need made</span>
+        <label className="field"><span>{prof.purposeLabel}</span>
           <textarea name="purpose" required defaultValue={request.purpose || ''} />
         </label>
-        <label className="field"><span>Material</span>
-          <input name="material" defaultValue={request.material || ''} />
+        <label className="field"><span>{prof.detail.label}</span>
+          <input name="material" defaultValue={request.material || ''} placeholder={prof.detail.placeholder} />
         </label>
-        <FileDrop value={file} onChange={setFile} onBusyChange={setUploading} />
+        <FileDrop value={file} onChange={setFile} onBusyChange={setUploading}
+          label={prof.file.label} what={prof.file.what} accept={prof.file.accept} />
         <div className="field-row">
           <label className="field"><span>Preferred date</span>
             <input name="preferredDate" type="date" min={minDate} defaultValue={prefDefault} />
           </label>
-          <label className="field"><span>Estimated machine hours</span>
+          <label className="field"><span>{prof.hoursLabel}</span>
             <input name="estHours" type="number" min="0.5" max="99" step="0.5" inputMode="decimal" defaultValue={request.est_hours ?? ''} />
           </label>
         </div>
