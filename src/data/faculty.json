@@ -1,0 +1,2553 @@
+[
+  {
+    "name": "Dr. Anupama Rajendra Hiremath",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "anupama.hiremath@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/anupama-rajendra-hiremath",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0211_efe38089d4.webp",
+    "photo": "/faculty/anupama-rajendra-hiremath.webp",
+    "areas": [
+      "Additive Manufacturing",
+      "Materials Science"
+    ]
+  },
+  {
+    "name": "Dr. Asha C S",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "asha.cs@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/asha-c-s",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0153_97c728fd06.webp",
+    "photo": "/faculty/asha-c-s.webp",
+    "areas": [
+      "Augmented Reality and Virtual Reality",
+      "Robot Operating System",
+      "Data Structures and Algorithms",
+      "Microcontrollers",
+      "Computer Vision"
+    ]
+  },
+  {
+    "name": "Dr. Ashish Agrawal",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "ashish.agrawal@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/ashish-agrawal",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1645_9a88f54522.webp",
+    "photo": "/faculty/ashish-agrawal.webp",
+    "areas": [
+      "Computational Fluid Dynamics (CFD)",
+      "Heat and Mass Transfer",
+      "Thermal Engineering",
+      "Renewable Energy Systems",
+      "Energy Storage Technologies",
+      "Artificial Intelligence and Machine Learning in Engineering",
+      "Advanced Thermal Management Systems",
+      "Phase Change Materials (PCMs) for Thermal Energy Storage",
+      "Battery Thermal Management Systems",
+      "Two-Phase Flow and Heat Transfer",
+      "Immersion Cooling Technologies",
+      "CFD-Based Thermal System Optimization",
+      "Machine Learning and Deep Learning Applications in Thermal and Fluid Engineering"
+    ]
+  },
+  {
+    "name": "Dr. Bhagyalaxmi",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "bhagya.hegde@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/bhagyalaxmi",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0348_f1cc7797c3.webp",
+    "photo": "/faculty/bhagyalaxmi.webp",
+    "areas": [
+      "Heat treatment of metals and alloys",
+      "Optimization of heat treatment parameters"
+    ]
+  },
+  {
+    "name": "Dr. Chandrakant R Kini",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "chandra.kini@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/chandrakanth-r-kini",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1377_d156955de4.webp",
+    "photo": "/faculty/chandrakanth-r-kini.webp",
+    "areas": [
+      "Electric and Hybrid Vehicles",
+      "Battery Technology",
+      "Vehicle Aerodynamics",
+      "Additive Manufacturing",
+      "Heat Exchangers",
+      "Composite Materials",
+      "Battery Thermal Management"
+    ]
+  },
+  {
+    "name": "Dr. Chethan K N",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "chethan.kn@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/chethan-kn",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0224_951027b7f3.webp",
+    "photo": "/faculty/chethan-kn.webp",
+    "areas": [
+      "Advanced Manufacturing Technologies",
+      "Automotive Engineering and Vehicle Systems",
+      "Biomechanics and Biomedical Applications",
+      "Composite and Smart Materials",
+      "Additive Manufacturing and 3D Printing",
+      "CAD/CAM and Product Design",
+      "Finite Element Analysis (FEA)",
+      "Industry 4.0 and Digital Manufacturing",
+      "Patient-Specific Biomedical Implant Design",
+      "Biomechanical Performance Evaluation of Orthopedic Implants",
+      "Stereolithography and Additive Manufacturing for Biomedical Applications",
+      "Surface Modification and Coating Technologies",
+      "Composite Materials for Engineering Applications",
+      "AI-Driven Predictive Modelling in Biomechanics",
+      "Sustainable and Smart Manufacturing Systems",
+      "Tribological and Mechanical Behaviour of Advanced Materials"
+    ]
+  },
+  {
+    "name": "Dr. Gurumurthy B M",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "gurumurthy.bm@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/gurumurthy-b-m",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0193_763d5553e5.webp",
+    "photo": "/faculty/gurumurthy-b-m.webp",
+    "areas": [
+      "Materials Engineering",
+      "Aluminum matrix composites",
+      "Heat Treatment of Steel"
+    ]
+  },
+  {
+    "name": "Dr. Harishkumar Kamat",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "harish.kamath@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/harishkumar-kamat",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0278_25c0896045.webp",
+    "photo": "/faculty/harishkumar-kamat.webp",
+    "areas": [
+      "Fluid Film Lubrication",
+      "Fluid Structure Interaction (FSI) for Bearing",
+      "Machine Design"
+    ]
+  },
+  {
+    "name": "Dr. Ishwar Bhiradi",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "ishwar.bhiradi@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/ishwar-bhiradi",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/FCZ_3343_93adfa171f.webp",
+    "photo": "/faculty/ishwar-bhiradi.webp",
+    "areas": [
+      "Digital Manufacturing",
+      "3D printing",
+      "Material Science",
+      "Process optimization"
+    ]
+  },
+  {
+    "name": "Dr. Jibitesh Kumar Panda",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "jibitesh.panda@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/jibitesh-kumar-panda",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1573_1013dce974.webp",
+    "photo": "/faculty/jibitesh-kumar-panda.webp",
+    "areas": [
+      "Alternative Fuels and Sustainable Energy Systems",
+      "Green Hydrogen and Hydrogen-Enriched IC Engines",
+      "CRDI and RCCI Engine Technologies",
+      "Machine Learning and Optimization Techniques",
+      "Thermal Engineering and Heat Transfer",
+      "Sustainable Mobility and Clean Combustion",
+      "Additive Manufacturing and 3D Printing",
+      "Smart Materials and Advanced Manufacturing",
+      "Power Electronics and Multilevel Inverters",
+      "AI-Based Engineering Applications",
+      "Green Hydrogen and Biofuel Integration for Sustainable Engines",
+      "Alternative Fuels for IC Engine Applications",
+      "AI and Machine Learning in Energy and Mechanical Systems",
+      "Optimization of Combustion and Emission Characteristics",
+      "Polymer Blends",
+      "Composite Materials",
+      "and Additive Manufacturing",
+      "Smart and Sustainable Materials Engineering",
+      "Thermal Management and Energy-Efficient Systems",
+      "Renewable Energy Conversion and Storage Technologies",
+      "Multilevel Inverter Topologies and Power Quality Enhancement",
+      "Sustainable Manufacturing and Advanced Materials Processing"
+    ]
+  },
+  {
+    "name": "Dr. Jitendra Kumar Katiyar",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "itendra.katiyar@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/jitendra-kumar-katiyar",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0272_c21f13a4e8.webp",
+    "photo": "/faculty/jitendra-kumar-katiyar.webp",
+    "areas": [
+      "Production Engineering",
+      "Materials Engineering",
+      "Manufaturing Science",
+      "Self-lubricating Coating",
+      "High Temperature Coating",
+      "Sustainable Composites",
+      "Brake Pad",
+      "Sustainable Machining",
+      "Additive Manufacturing",
+      "Sustainable Lubrication"
+    ]
+  },
+  {
+    "name": "Dr. K Abhimanyu Kumar Patro",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "abhimanyu.patro@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/k-abhimanyu-kumar-patro",
+    "photoUrl": null,
+    "photo": null,
+    "areas": [
+      "Cyber Security",
+      "Multimedia Security",
+      "AI and Machine Learning in Security",
+      "Data Mining for Security",
+      "Cryptography",
+      "Confidentiality Protection",
+      "E-Commerce Security",
+      "End-to-End Data Encryption",
+      "Big-data Security",
+      "Lightweight Cryptography",
+      "Signal Processing",
+      "Chaos-based Image Encryption",
+      "Blockchain Security",
+      "Secure Communication Systems",
+      "IoT Security"
+    ]
+  },
+  {
+    "name": "Dr. Karthik Rao M C",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "rao.karthik@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/karthik-rao-m-c",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1589_10bbfb6f8e.webp",
+    "photo": "/faculty/karthik-rao-m-c.webp",
+    "areas": []
+  },
+  {
+    "name": "Dr. Kirana Kumara P",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "kirana.kumarap@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/kirana-kumara-p",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0367_40bf192761.webp",
+    "photo": "/faculty/kirana-kumara-p.webp",
+    "areas": [
+      "Design Engineering",
+      "Computational Simulation"
+    ]
+  },
+  {
+    "name": "Dr. Laxmikant G Keni",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "laxmikant.keni@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/laxmikant-g-keni",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1347_7ab3d86295.webp",
+    "photo": "/faculty/laxmikant-g-keni.webp",
+    "areas": [
+      "Finite Element Analysis (FEA)",
+      "Biomedical Engineering Applications",
+      "Orthopedic and Dental Implant Analysis",
+      "Computational Mechanics",
+      "Composite Materials",
+      "Thermal and Structural Analysis",
+      "Computational analysis of orthopedic and dental implants using finite element methods",
+      "Structural and stress analysis of biomedical components",
+      "Machinability and chip formation analysis in advanced materials"
+    ]
+  },
+  {
+    "name": "Dr. Manjunath Shetty",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "manjunath.shetty@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/manjunath-shetty",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1601_2958da5e01.webp",
+    "photo": "/faculty/manjunath-shetty.webp",
+    "areas": [
+      "Nanomaterials",
+      "Energy Storage",
+      "Li-ions Battery",
+      "Energy storage"
+    ]
+  },
+  {
+    "name": "Dr. Muralishwara K",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "murali.kakunje@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/muralishwara-k",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1490_a74756dff7.webp",
+    "photo": "/faculty/muralishwara-k.webp",
+    "areas": [
+      "Composite Materials",
+      "Natural Fibers",
+      "Polymer Nanocomposites",
+      "Natural and synthetic fiber hybrid epoxy composites",
+      "characterization of natural fibers for sustainable composites"
+    ]
+  },
+  {
+    "name": "Dr. Nakul Sreedhar",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "nakul.s@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/nakul-sreedhar",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0342_a6a33310eb.webp",
+    "photo": "/faculty/nakul-sreedhar.webp",
+    "areas": [
+      "Natural circulation systems",
+      "Phase change materials",
+      "Refrigeration and Air conditioning",
+      "Natural circulation loop",
+      "Parabolic Trough Collector",
+      "CFD"
+    ]
+  },
+  {
+    "name": "Dr. Nitish Kumar",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "nitish.kumar@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/nitish-kumar",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1634_25bc54a3c7.webp",
+    "photo": "/faculty/nitish-kumar.webp",
+    "areas": [
+      "Multifunctional materials",
+      "Vibration control",
+      "Polymer composite",
+      "Metamaterials",
+      "Solid mechanics",
+      "Sustainability",
+      "Design and Materials Engineering"
+    ]
+  },
+  {
+    "name": "Dr. Padmaraj N H",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "padmaraj.nh@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/padmaraj-n-h",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1487_69e120811e.webp",
+    "photo": "/faculty/padmaraj-n-h.webp",
+    "areas": [
+      "Natural Fiber Composites",
+      "Vibration and Acoustic Characterstics"
+    ]
+  },
+  {
+    "name": "Dr. Prajwal Shenoy T",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "prajwal.shenoy@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/prajwal-shenoy-t",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0379_95dab79b5e.webp",
+    "photo": "/faculty/prajwal-shenoy-t.webp",
+    "areas": [
+      "Wearables",
+      "biomedical engineering",
+      "Robotics",
+      "human hand kinematic analysis",
+      "wearbles in surgical applications",
+      "Mechanical Engineering"
+    ]
+  },
+  {
+    "name": "Dr. Raghavendra Rao P",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "p.raghavendra@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/raghavendra-rao-p",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1199_5b7646905d.webp",
+    "photo": "/faculty/raghavendra-rao-p.webp",
+    "areas": [
+      "Application of Power Electronics and Control Systems in Renewable Energy Systems",
+      "Analog and Digital Circuit Design"
+    ]
+  },
+  {
+    "name": "Dr. Ramakrishna Vikas Sadanand",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "ramakrishna.vikas@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/ramakrishna-vikas-sadanand",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0315_f6516b2d39.webp",
+    "photo": "/faculty/ramakrishna-vikas-sadanand.webp",
+    "areas": [
+      "Manufacturing Engineering",
+      "Materials Engineering",
+      "Fabrication of aluminium matrix composite",
+      "Fabrication of polymer composites",
+      "Heat treatment of aluminium alloys",
+      "Mechanical characterization of composites"
+    ]
+  },
+  {
+    "name": "Dr. Siddappa I Bekinal",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "siddappa.bekinal@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/siddappa-i-bekinal",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1424_e03f3a4a85.webp",
+    "photo": "/faculty/siddappa-i-bekinal.webp",
+    "areas": [
+      "Design Engineering",
+      "Thermal Engineering",
+      "Passive Magnetic Bearings-Design",
+      "Numerical Simulations and Rotor Dynamics",
+      "Mechanical Energy Harvesting"
+    ]
+  },
+  {
+    "name": "Dr. Subramanya R Prabhu",
+    "title": "Assistant Professor - Selection Grade",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "subramanya.prabhu@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/subramanya-r-prabhu-b",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1502_47bf2bb219.webp",
+    "photo": "/faculty/subramanya-r-prabhu-b.webp",
+    "areas": [
+      "FSW",
+      "FSP",
+      "Optimization",
+      "MEMS"
+    ]
+  },
+  {
+    "name": "Dr. Subraya Krishna Bhat",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "sk.bhat@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/subraya-krishna-bhat",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1613_4cb4bdad6f.webp",
+    "photo": "/faculty/subraya-krishna-bhat.webp",
+    "areas": [
+      "Machine Learning in Engineering Systems",
+      "Biomechanics and Soft Tissue Modeling",
+      "Smart Materials and Polymer Composites",
+      "Energy Systems Optimization and Thermal Engineering",
+      "Soft Robotics and Bio-inspired Actuators",
+      "Computational Mechanics and Multiphysics Modeling",
+      "AI-driven Design and Optimization",
+      "Data-driven Modeling of Advanced Materials and Composites",
+      "Mechanical Characterization of Biological Tissues",
+      "AI/ML Applications in Thermal Systems and HVAC Optimization",
+      "Tribological Behavior and Wear Optimization of Composites",
+      "Deep Learning for Medical Image Analysis",
+      "Soft Pneumatic Actuators and Bio-inspired Systems",
+      "Hybrid Experimental–Computational Research in Engineering"
+    ]
+  },
+  {
+    "name": "Dr. Umesh Kumar Sahu",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "umesh.sahu@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/umesh-kumar-sahu",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1536_87a758ce75.webp",
+    "photo": "/faculty/umesh-kumar-sahu.webp",
+    "areas": [
+      "Robotics and Machine Vision",
+      "Image Processing",
+      "Instrumentation and Control",
+      "Network Control System",
+      "Control of Flexible Robot Manipulator",
+      "Industrial Automation",
+      "Intelligent Robotic Control"
+    ]
+  },
+  {
+    "name": "Dr. Vikas Singh Panwar",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "vikas.panwar@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/vikas-singh-panwar",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1665_f29a39758e.webp",
+    "photo": "/faculty/vikas-singh-panwar.webp",
+    "areas": [
+      "Robot Design",
+      "Mobile Robot Navigation",
+      "Micro Robots",
+      "Vibration Analysis & Monitoring",
+      "Nature-inspired robots",
+      "Autonomous Vehicle"
+    ]
+  },
+  {
+    "name": "Mr. Augustine B V Barboza",
+    "title": "Additional Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "a.barboza@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/augustine-b-v-barboza",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1406_48850a342a.webp",
+    "photo": "/faculty/augustine-b-v-barboza.webp",
+    "areas": [
+      "Alternate Fuels",
+      "Internal Combustion Engines",
+      "Emission control technologies",
+      "Waste to energy conversion"
+    ]
+  },
+  {
+    "name": "Mr. D A P Prabhakar",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "pavan.prabhakar@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/d-a-p-prabhakar",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1541_a4c7ecb7f7.webp",
+    "photo": "/faculty/d-a-p-prabhakar.webp",
+    "areas": [
+      "Additive Manufacturing",
+      "Mechatronics"
+    ]
+  },
+  {
+    "name": "Mr. Gowrava Shenoy B",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "gowrav.shenoy@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/gowrava-shenoy-b",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0386_89784fcfe7.webp",
+    "photo": "/faculty/gowrava-shenoy-b.webp",
+    "areas": [
+      "Design Engineering",
+      "Biofluid Dynamics",
+      "Fluid Structure Interaction",
+      "Cardiovascular Hemodynamics"
+    ]
+  },
+  {
+    "name": "Mr. Rakesh L",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "rakeshl.pillai@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/rakesh-l",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1494_5038d91825.webp",
+    "photo": "/faculty/rakesh-l.webp",
+    "areas": [
+      "BioFluid Mechanics",
+      "Computational Fluid Dynamics",
+      "Blood Flow Dynamics",
+      "Fluid Mechanics"
+    ]
+  },
+  {
+    "name": "Dr. Sivayazi Kappagantula",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "sivayazi.k@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/sivayazi-kappagantula",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_0838_979541d067.webp",
+    "photo": "/faculty/sivayazi-kappagantula.webp",
+    "areas": [
+      "Autonomous Systems"
+    ]
+  },
+  {
+    "name": "Dr. Divya D Shetty",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "shetty.divya@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/divya-d-shetty",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_0299_7addbc2a83.webp",
+    "photo": "/faculty/divya-d-shetty.webp",
+    "areas": [
+      "Battery Thermal Management Systems for Electric Vehicles",
+      "Electric Vehicle Thermal Engineering",
+      "Advanced Energy Storage Systems",
+      "Development of advanced battery thermal management systems for electric vehicles",
+      "Thermal performance enhancement using phase change materials",
+      "CFD-based optimization of cooling systems for lithium-ion batteries"
+    ]
+  },
+  {
+    "name": "Mr. Navaneeth Krishna Vernekar V",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "navaneeth.kv@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/navaneeth-krishna-vernekar-v",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0395_910b0e35c5.webp",
+    "photo": "/faculty/navaneeth-krishna-vernekar-v.webp",
+    "areas": [
+      "Mechanical Design",
+      "CAE",
+      "Computational Dynamics and simulations",
+      "Tribology",
+      "Tribology of Bearings"
+    ]
+  },
+  {
+    "name": "Mr Nithesh Naik",
+    "title": "Assistant Professor-Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "nithesh.naik@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/nithesh-naik",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0404_6bad11b3d9.webp",
+    "photo": "/faculty/nithesh-naik.webp",
+    "areas": []
+  },
+  {
+    "name": "Mr Ranju Mamachan",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "ranju.mamachan@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/ranju-mamachan",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1671_4f6e8be49c.webp",
+    "photo": "/faculty/ranju-mamachan.webp",
+    "areas": []
+  },
+  {
+    "name": "Mr Satisha Prabhu",
+    "title": "Assistant Professor-Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "satisha.prabhu@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/satisha-prabhu",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1482_dd2a220433.webp",
+    "photo": "/faculty/satisha-prabhu.webp",
+    "areas": []
+  },
+  {
+    "name": "Mr. Vishal Shenoy P",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "shenoy.vishal@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/vishal-shenoy-p",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1463_8d4da3267a.webp",
+    "photo": "/faculty/vishal-shenoy-p.webp",
+    "areas": [
+      "Mechanics if Materials",
+      "Composite Mechanics",
+      "Green cutting fluids",
+      "Nanofluids",
+      "Optimization techniques"
+    ]
+  },
+  {
+    "name": "Ms. Maithri M",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "maithri.m@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/maithri-m",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0336_5d2b7f0069.webp",
+    "photo": "/faculty/maithri-m.webp",
+    "areas": [
+      "Medical Image Processing"
+    ]
+  },
+  {
+    "name": "Dr. Thara Reshma I V",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "thara.reshma@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/thara-reshma-iv",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0326_52f612f951.webp",
+    "photo": "/faculty/thara-reshma-iv.webp",
+    "areas": [
+      "Aerospace Engineering",
+      "Shock Wave Dynamics",
+      "CFD",
+      "Composite materials",
+      "ML",
+      "MBSE",
+      "Shock waves",
+      "Aerodynamics",
+      "ML in Aerodynamics"
+    ]
+  },
+  {
+    "name": "Dr. Umanath R Poojary",
+    "title": "Assistant Professor - Selection Grade",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "umanath.rp@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/umanath-r-poojary",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1317_3d3d0dc604.webp",
+    "photo": "/faculty/umanath-r-poojary.webp",
+    "areas": [
+      "Mechaical Vibration",
+      "Vibration Isolation",
+      "Experimental modal Analysis",
+      "Semi active Vibration isolator"
+    ]
+  },
+  {
+    "name": "Dr. Vijay Babu Koreboina",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "vijaybabu.k@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/vijay-babu-koreboina",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0217_44d88597c7.webp",
+    "photo": "/faculty/vijay-babu-koreboina.webp",
+    "areas": [
+      "Electric Vehicles",
+      "Renewable Energy Systems",
+      "Automation",
+      "IIoT",
+      "Bio-Medical Devices",
+      "Medical Devices and Applications"
+    ]
+  },
+  {
+    "name": "Dr. Vijay G S",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "vijay.gs@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/vijay-g-s",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1437_fd254dc292.webp",
+    "photo": "/faculty/vijay-g-s.webp",
+    "areas": [
+      "Courses:",
+      "Machine Learning and its application to Mechanical Engineering",
+      "Numerical Methods and Computer Programming",
+      "Geometric modeling for CAD",
+      "Machinery Condition Monitoring",
+      "Mechanical Vibrations",
+      "Finite Element Methods",
+      "Operations Research",
+      "Material Science & Metallurgy",
+      "Fluid Mechanics",
+      "Engineering Graphics",
+      "Machine Drawing",
+      "Computer Aided Design",
+      "Computer Aided Manufacturing",
+      "Computer applications:",
+      "MATLAB",
+      "Python",
+      "ANSYS",
+      "CNC Simulation software (SeeNCTurn",
+      "SeeNCMill",
+      "CAPSMill",
+      "CAPSTurn)",
+      "C programming",
+      "Solid Edge",
+      "AutoCAD",
+      "etc",
+      "Programming and application of Machine Learning to:",
+      "Defect classification of rolling element bearings",
+      "Prediction and optimization of process parameters in composite drilling",
+      "Prediction of performance parameters in IC engines",
+      "Modeling of dual fuel IC engine combustion process",
+      "Cryogenic abrasive water jet machining of Elastomer",
+      "Machined surfaces image processing for prediction of surface finish and tool wear",
+      "Optimization of engineering and non-engineering research problems"
+    ]
+  },
+  {
+    "name": "Dr. Vijay Mohan",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "vijay.mohan@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/vijay-mohan",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1521_1ab3fe8446.webp",
+    "photo": "/faculty/vijay-mohan.webp",
+    "areas": [
+      "Control Engineering",
+      "Fractional Order Control",
+      "Optimal Control & Application of Artificial Intelligence",
+      "Adaptive & Intelligent Control for Nonlinear & Unstable systems and AI in Health care"
+    ]
+  },
+  {
+    "name": "Dr. Vishnu G Nair",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "vishnu.nair@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/vishnu-g-nair",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0247_1318e1dbb0.webp",
+    "photo": "/faculty/vishnu-g-nair.webp",
+    "areas": [
+      "System Dynamics",
+      "Robotics",
+      "Control systems",
+      "Instrumentation for gravitational wave detectors",
+      "space systems"
+    ]
+  },
+  {
+    "name": "Dr. Vishwanath Managuli",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "vishwanath.managuli@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/vishwanath-managuli",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/FCZ_3337_dfa2b5f52e.webp",
+    "photo": "/faculty/vishwanath-managuli.webp",
+    "areas": [
+      "Fatigue and Fracture Mechanics",
+      "Finite Element Analysis",
+      "Additive Manufacturing and Lightweight Structural Design",
+      "Advanced Materials and Composite Structures",
+      "Product Design and Development",
+      "Cell Mechanics",
+      "Fatigue",
+      "Fracture Toughness and Damage Mechanics of Engineering Materials",
+      "Mechanical Performance of Additively Manufactured and Composite Structures",
+      "Design and Analysis of Lightweight Sandwich Structures",
+      "Cellular Biomechanics and Mechanical Characterization of Biological Tissues"
+    ]
+  },
+  {
+    "name": "Dr. Yogeesha Pai",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "yogish.pai@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/yogeesha-pai",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_0307_425edcdda6.webp",
+    "photo": "/faculty/yogeesha-pai.webp",
+    "areas": [
+      "Composite materials",
+      "polymer composites",
+      "natural fibre composites",
+      "and materials engineering",
+      "Composite fabrication and characterisation",
+      "mechanical testing",
+      "impact behaviour and damage assessment",
+      "hygrothermal testing and analysis",
+      "honeycomb and hybrid composite design",
+      "vibration analysis of structures",
+      "UAV design and structural applications"
+    ]
+  },
+  {
+    "name": "Mr. Dilifa Jossley Noronha",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "dj.noronha@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/dilifa-jossley-noronha",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0312_e52385f5ab.webp",
+    "photo": "/faculty/dilifa-jossley-noronha.webp",
+    "areas": [
+      "Product Design",
+      "Computer Aided Engineering",
+      "Surface Engineering",
+      "Materials and Manufacturing",
+      "Material/Surface characterization",
+      "Product Life Cycle Management",
+      "Material/Surface Characterization",
+      "Elastic-Plastic Deformations",
+      "Fatigue",
+      "Fracture and Failure Analysis",
+      "Finite Element Simulations",
+      "Machining and Additive Manufacturing"
+    ]
+  },
+  {
+    "name": "Mr. George Varghese",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "george.varghese@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/george-varghese",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0444_7b554dcca8.webp",
+    "photo": "/faculty/george-varghese.webp",
+    "areas": [
+      "Internal Combustion Engines",
+      "heat and mass transfer",
+      "additive manufacturing",
+      "IC engines",
+      "flex fuels",
+      "hydrogen fuel"
+    ]
+  },
+  {
+    "name": "Mr. Jonathan Monteiro",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "jonathan.m@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/jonathan-monteiro",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_0080_ed632a6fd5.webp",
+    "photo": "/faculty/jonathan-monteiro.webp",
+    "areas": [
+      "Mechanical Design and Analsysis",
+      "Analysis of Composites",
+      "Microfluidics"
+    ]
+  },
+  {
+    "name": "Mr. Kevin Amith Mathias",
+    "title": "Assistant Professor - Selection Grade",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "kevin.amith@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/kevin-amith-mathias",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1596_b76fee7ac1.webp",
+    "photo": "/faculty/kevin-amith-mathias.webp",
+    "areas": [
+      "Composite Materials and Mechanics",
+      "Soft Grippers"
+    ]
+  },
+  {
+    "name": "Mr. Krishna Kumar P",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "krishna.kumar@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/krishna-kumar-p",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0409_ea5a3131c6.webp",
+    "photo": "/faculty/krishna-kumar-p.webp",
+    "areas": [
+      "Application of Computer-Aided Design and Engineering (CAD/CAE) in structural mechanics",
+      "computational biomechanics",
+      "and engineering design analysis",
+      "Computational biomechanics and biomechanical simulation",
+      "damage mechanics and failure prediction in composite materials",
+      "and stress-strain modeling and process analysis of metal forming operations"
+    ]
+  },
+  {
+    "name": "Dr Mahesh Anil Inamdar",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "mahesh.inamdar@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/mahesh-anil-inamdar",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1679_20b13b8ab5.webp",
+    "photo": "/faculty/mahesh-anil-inamdar.webp",
+    "areas": []
+  },
+  {
+    "name": "Dr Satish Shenoy B",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "satish.shenoy@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/satish-shenoy-b",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_0037_9640f7da98.webp",
+    "photo": "/faculty/satish-shenoy-b.webp",
+    "areas": []
+  },
+  {
+    "name": "Dr. Sawan Shetty",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "sawan.shetty@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/sawan-shetty",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1574_f9681a2796.webp",
+    "photo": "/faculty/sawan-shetty.webp",
+    "areas": [
+      "Manufacturing engineering",
+      "Materials engineering",
+      "Advanced manufacturing processes",
+      "Functional materials and nanomaterials",
+      "Sustainable and high-performance composite materials",
+      "Functional nanofibers for energy and biomedical applications",
+      "Electrospun polymer nanofabrics for piezoelectric energy harvesting",
+      "Natural-fiber-reinforced and hybrid polymer composites",
+      "Mechanical performance",
+      "wear",
+      "and machinability of composites",
+      "Process modeling and optimization using statistical and machine-learning methods"
+    ]
+  },
+  {
+    "name": "Dr. Shah Mohammed Abdul Khader",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "smak.quadri@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/shah-mohammed-abdul-khader",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_0058_877b5b3180.webp",
+    "photo": "/faculty/shah-mohammed-abdul-khader.webp",
+    "areas": [
+      "Computational Fluid Dynamics (CFD)",
+      "Fluid–Structure Interaction (FSI)",
+      "Computational Biomechanics and Biomedical Engineering",
+      "Finite Element Analysis (FEA) and Design Optimisation",
+      "Computational haemodynamics and cardiovascular biomechanics",
+      "Fluid–Structure Interaction (FSI) in biological systems",
+      "Respiratory airflow and particle transport in the nasal cavity and upper respiratory tract",
+      "Finite Element Analysis of biomedical structures and implants"
+    ]
+  },
+  {
+    "name": "Dr. Shashikumar C M",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "shashikumar.cm@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/shashikumar-c-m",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1509_ebdba78317.webp",
+    "photo": "/faculty/shashikumar-c-m.webp",
+    "areas": [
+      "Computational Fluid Dynamics (CFD)",
+      "Renewable Energy",
+      "Fluid Mechanics",
+      "Thermal Engineering",
+      "Turbomachinery",
+      "Heat Transfer",
+      "Hydrogen Energy",
+      "Automotive Engineering",
+      "Vertical axis hydrokinetic turbines",
+      "Savonius turbine optimization",
+      "CFD-based renewable energy systems",
+      "hydrogen production through steam methane reforming",
+      "heat transfer enhancement using metal foams",
+      "solar thermal systems"
+    ]
+  },
+  {
+    "name": "Dr. Shiva Kumar",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "shiva.kumar@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/shiva-kumar",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_0917_9078be2b3c.webp",
+    "photo": "/faculty/shiva-kumar.webp",
+    "areas": [
+      "Refrigeration and Airconditioning",
+      "Desiccant dehumidification",
+      "Membranes dehumidification",
+      "nanofluid",
+      "membrane materials  and characterization"
+    ]
+  },
+  {
+    "name": "Dr B Shivamurthy",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "shiva.b@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/b-shivamurthy",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1186_752e83b85a.webp",
+    "photo": "/faculty/b-shivamurthy.webp",
+    "areas": []
+  },
+  {
+    "name": "Dr. Shilpa Suresh",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "shilpa.suresh@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/shilpa-suresh",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1501_d2b58d5ff6.webp",
+    "photo": "/faculty/shilpa-suresh.webp",
+    "areas": [
+      "Digital Signal Processing",
+      "Digital Image Processing",
+      "Optimization algorithms",
+      "image fusion",
+      "Computer Vi sion for satellite",
+      "medical and Robotics Applications",
+      "Artificial Intelligence",
+      "Machine Learning",
+      "Deep learning",
+      "model"
+    ]
+  },
+  {
+    "name": "Dr. Shivaprakash Y M",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "prakash.ym@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/shivaprakash-y-m",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1384_e1ac7007f4.webp",
+    "photo": "/faculty/shivaprakash-y-m.webp",
+    "areas": [
+      "Synthesis & Characterization of composite materials",
+      "Heat treatment",
+      "Wear",
+      "Powder metallurgy",
+      "Metal matrix composites",
+      "Polymer matrix composites",
+      "Alloy steels"
+    ]
+  },
+  {
+    "name": "Dr. Shivashankarayya Hiremath",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "ss.hiremath@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/shivashankarayya-hiremath",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1607_869a5ba12f.webp",
+    "photo": "/faculty/shivashankarayya-hiremath.webp",
+    "areas": [
+      "Mechatronics",
+      "microelectromechanical systems (MEMS)",
+      "sensors and actuators",
+      "polymers and dielectric materials",
+      "composite materials and impact-resistant structures",
+      "industrial automation",
+      "control and instrumentation",
+      "the Industrial Internet of Things (IIoT)",
+      "industrial robotics",
+      "artificial intelligence and machine learning (AI/ML)",
+      "and rapid prototyping",
+      "Mechatronics and MEMS",
+      "sensor and actuator design",
+      "dielectric and composite materials",
+      "IIoT and industrial robotics",
+      "AI/ML applications",
+      "3D printing and rapid prototyping",
+      "and impact signal analysis"
+    ]
+  },
+  {
+    "name": "Dr. Shrihari Upadhyaya Y",
+    "title": "Additional Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "ys.upadhyaya@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/y-srihari-upadhyaya",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_0055_a4b26f62f1.webp",
+    "photo": "/faculty/y-srihari-upadhyaya.webp",
+    "areas": [
+      "Fatigue & Fracture of Materials",
+      "Product Design & Development",
+      "Entrepreneurship",
+      "Organisation Development"
+    ]
+  },
+  {
+    "name": "Dr. Shweta Vincent",
+    "title": "Additional Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "shweta.vincent@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/shweta-vincent",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0200_39e5e813ce.webp",
+    "photo": "/faculty/shweta-vincent.webp",
+    "areas": [
+      "Machine Learning",
+      "Remote Sensing",
+      "Medical Devices Research"
+    ]
+  },
+  {
+    "name": "Dr. Sooraj Mohan",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "sooraj.m@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/sooraj-mohan",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1640_18c2fee92c.webp",
+    "photo": "/faculty/sooraj-mohan.webp",
+    "areas": [
+      "Mycelium and biomass materials",
+      "Life Cycle Assessment",
+      "Mycelium Materials",
+      "Carbon capture and Emission Control"
+    ]
+  },
+  {
+    "name": "Dr. Spoorthi Singh",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "spoorthi.shekar@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/spoorthi-singh",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1557_fe775967f0.webp",
+    "photo": "/faculty/spoorthi-singh.webp",
+    "areas": [
+      "Robotics: Design",
+      "Analysis and Applications",
+      "Bio-inspired and Biomimetic Robotic Systems",
+      "Flapping-Wing Micro Aerial Vehicles (MAVs)",
+      "UAV Design and Control",
+      "Underwater and Amphibious Robotics",
+      "Robot Kinematics and Dynamics",
+      "Autonomous Systems and Intelligent Control",
+      "Signal Processing and Adaptive Control Systems",
+      "Computational Fluid Dynamics (CFD)",
+      "Mechatronics and Industrial Automation",
+      "AI/ML Applications in Robotics",
+      "Aerospace Engineering",
+      "Healthcare and Assistive Technologies",
+      "Robotics Design",
+      "Modelling and Simulation",
+      "Robot Kinematics",
+      "Dynamics and Control",
+      "Bio-inspired Robotics and Flapping-Wing MAV Mechanisms",
+      "UAV Design",
+      "Navigation and Control Systems",
+      "Underwater and Amphibious Robotic Systems",
+      "Mechatronics and Industrial Automation (PLC",
+      "HMI and SCADA)",
+      "Linear",
+      "Adaptive and Intelligent Control Systems",
+      "Digital Signal Processing and FPGA-Based Implementation",
+      "Computational Fluid Dynamics (CFD) and Finite Element Analysis (FEA)",
+      "CAD Design",
+      "Mechanism Development and Prototype Fabrication",
+      "AI/ML Applications in Robotics and Autonomous Systems",
+      "Sensor Integration",
+      "Instrumentation and Embedded Systems",
+      "Interdisciplinary Research in Healthcare and Assistive Technologies"
+    ]
+  },
+  {
+    "name": "Dr. Sowmya Gupta",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "sowmya.gupta@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/sowmya-gupta",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1619_11538cd8b7.webp",
+    "photo": "/faculty/sowmya-gupta.webp",
+    "areas": [
+      "Renewable Energy",
+      "Smart Grids",
+      "Artificial Intelligence and Machine Learning",
+      "Nonlinear Control",
+      "Solar Powered Aerostats",
+      "AI/ML",
+      "Smart Grid",
+      "Aerial Platforms",
+      "Solar Photovoltaics"
+    ]
+  },
+  {
+    "name": "Dr. Sriharsha Hegde",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "sriharsha.hegde@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/sriharsha-hegde",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0134_584f9924c8.webp",
+    "photo": "/faculty/sriharsha-hegde.webp",
+    "areas": [
+      "Vibrations",
+      "Acoustics",
+      "Magnetorheological Elastomers",
+      "Composite materials"
+    ]
+  },
+  {
+    "name": "Dr. Srinivas G",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "srinivas.g@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/srinivas-g",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_2097_d621a96db1.webp",
+    "photo": "/faculty/srinivas-g.webp",
+    "areas": [
+      "Propulsion",
+      "Computational Fluid Dynamics",
+      "Rockets and Missiles"
+    ]
+  },
+  {
+    "name": "Dr. Srinivas Shenoy H",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "srinivas.shenoy@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/srinivas-shenoy-h",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1480_e2d882be25.webp",
+    "photo": "/faculty/srinivas-shenoy-h.webp",
+    "areas": [
+      "Sustainable and Bio-based Composite Materials",
+      "Natural Fiber Reinforcement and Surface Engineering",
+      "Tribology",
+      "Wear Mechanics",
+      "and Material Failure Analysis",
+      "Advanced Manufacturing and Composite Machining",
+      "Materials Characterization and Testing",
+      "Development and processing of natural fiber-reinforced polymer matrix composites (PMCs)",
+      "Chemical surface modification of natural fibers to improve fiber-matrix interfacial bonding",
+      "Evaluation of mechanical",
+      "thermal",
+      "and tribological (wear) behavior of polymer composites",
+      "Biodegradability",
+      "soil burial",
+      "and environmental degradation studies of bio-composites",
+      "Machinability analysis",
+      "parameter optimization",
+      "and delamination control in composite machining"
+    ]
+  },
+  {
+    "name": "Dr. Subash Acharya",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "subash.acharya@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/subash-acharya",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1528_80cfc4092d.webp",
+    "photo": "/faculty/subash-acharya.webp",
+    "areas": [
+      "Design Engineering",
+      "Composite Materials",
+      "Magnetorheological (MR) Fluid Applications",
+      "Semiactive Control of Beams",
+      "Semiactive MR Dampers",
+      "Semiactive MR Brakes"
+    ]
+  },
+  {
+    "name": "Dr. Suhas Kowshik C S",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "suhas.kowshik@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/c-s-suhas-kowshik",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1476_0b2608cf72.webp",
+    "photo": "/faculty/c-s-suhas-kowshik.webp",
+    "areas": [
+      "* Composite Materials",
+      "* Automobile Engineering",
+      "* Lean Manufacturing",
+      "* Musical Instrument Acoustics",
+      "* AI / ML",
+      "* Machining of polymer Composites",
+      "* Green Composites",
+      "* Optimisation and Statistical analysis",
+      "* Design of Experiments",
+      "* Composite Testing and Characterisation",
+      "* Applications of AI / ML in fabrication and machining of materials"
+    ]
+  },
+  {
+    "name": "Dr. Suhas Y Nayak",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "suhas.nayak@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/suhas-y-nayak",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1493_e601c4544e.webp",
+    "photo": "/faculty/suhas-y-nayak.webp",
+    "areas": [
+      "Composite materials",
+      "Advanced and sustainable materials",
+      "Additive manufacturing",
+      "Impact mechanics",
+      "Manufacturing engineering",
+      "Hybrid composites for protective armour",
+      "Natural fibre and bio-filler reinforced epoxy composites",
+      "3D printed composites for UAV structures",
+      "Fibre metal laminates for automotive applications",
+      "Functionally graded materials under shock loading"
+    ]
+  },
+  {
+    "name": "Dr. R C Shivamurthy .",
+    "title": "Assistant Professor - Selection Grade",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "shivamurthy.rc@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/r-c-shivamurthy",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1603_c34ad77fe3.webp",
+    "photo": "/faculty/r-c-shivamurthy.webp",
+    "areas": [
+      "Tribology",
+      "Composites",
+      "Materials Characterization",
+      "Surface engineering and Additive manufacturing",
+      "Surface engineering",
+      "design of experiments",
+      "nano materials and characterization"
+    ]
+  },
+  {
+    "name": "Dr. Raghavendra Kamath C",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "cr.kamath@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/raghavendra-kamath-c",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1443_fd5537fdc4.webp",
+    "photo": "/faculty/raghavendra-kamath-c.webp",
+    "areas": [
+      "Conventional and Non-conventional Machining of Composite Materials",
+      "elastomers",
+      "Superalloys",
+      "Optimisation",
+      "Image processing",
+      "machine learning and deep learning",
+      "Simulation modeling and Analysis",
+      "Data Analytics",
+      "Machine learning and deep learning",
+      "Operations Research"
+    ]
+  },
+  {
+    "name": "Dr. Raghunandana",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "raghu.bhat@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/raghunandan-k",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1299_0a1f4bd072.webp",
+    "photo": "/faculty/raghunandan-k.webp",
+    "areas": [
+      "Tribology",
+      "Composite Materials",
+      "Design",
+      "Engineering Education",
+      "Production Planning and Control",
+      "and Additive Manufacturing"
+    ]
+  },
+  {
+    "name": "Dr. Rajesh Nayak",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "nayak.raj@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/rajesh-nayak-1",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1657_b5baae65a7.webp",
+    "photo": "/faculty/rajesh-nayak-1.webp",
+    "areas": [
+      "Cryogenic Machining",
+      "Natural Fiber Composites"
+    ]
+  },
+  {
+    "name": "Dr. Rakesh Sharma",
+    "title": "Assistant Professor-Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "rakesh.sharma@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/rakesh-sharma",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1634_b1ab944cc6.webp",
+    "photo": "/faculty/rakesh-sharma.webp",
+    "areas": []
+  },
+  {
+    "name": "Dr Ramya S Moorthy",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "ramya.moorthy@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/ramya-s-moorthy",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_0953_335770b6df.webp",
+    "photo": "/faculty/ramya-s-moorthy.webp",
+    "areas": []
+  },
+  {
+    "name": "Dr. Ravindra Mallya",
+    "title": "Assistant Professor - Selection Grade",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "ravindra.mallya@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/ravindra-mallya",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1516_5f7a007550.webp",
+    "photo": "/faculty/ravindra-mallya.webp",
+    "areas": [
+      "Tribology",
+      "Hydrodynamic Bearings",
+      "stability of bearings",
+      "Water lubricated Bearing",
+      "Machine Design"
+    ]
+  },
+  {
+    "name": "Dr. Raviraj Shetty",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "rr.shetty@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/raviraj-shetty",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1457_81fb0668c7.webp",
+    "photo": "/faculty/raviraj-shetty.webp",
+    "areas": [
+      "dvanced manufacturing",
+      "machining",
+      "composite materials",
+      "soft computing techniques",
+      "sustainability management",
+      "biomedical applications",
+      "bone tissue engineering and additive manufacturing",
+      "Advanced manufacturing"
+    ]
+  },
+  {
+    "name": "Dr. Sadashiva Prabhu S",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "ss.prabhu@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/sadashiva-prabhu-s",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0265_780c5b2dcb.webp",
+    "photo": "/faculty/sadashiva-prabhu-s.webp",
+    "areas": [
+      "Engine Aftertreatment",
+      "Heat Exchangers",
+      "Biofuels",
+      "Wear behavior at high temperature"
+    ]
+  },
+  {
+    "name": "Dr. Sandesh Bhaktha B",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "sandesh.bhaktha@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/sandesh-bhaktha-b",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1552_c461d7ce17.webp",
+    "photo": "/faculty/sandesh-bhaktha-b.webp",
+    "areas": [
+      "Electric Mobility",
+      "Electric Vehicle technology",
+      "Traction motors",
+      "Automotive NVH",
+      "SRM design and optimization",
+      "Efficiency and loss assessment",
+      "Thermal performance",
+      "Motor Vibration and Acoustic response"
+    ]
+  },
+  {
+    "name": "Dr Sathish Rao U",
+    "title": "Additional Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "sathish.raou@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/sathish-rao-u",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1430_426d2d8b36.webp",
+    "photo": "/faculty/sathish-rao-u.webp",
+    "areas": []
+  },
+  {
+    "name": "Dr. Sathya Shankar Sharma",
+    "title": "Senior Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "ss.sharma@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/sathya-shankara-sharma-pre",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1278_ea1d732b0c.webp",
+    "photo": "/faculty/sathya-shankara-sharma-pre.webp",
+    "areas": [
+      "Materials Engineering",
+      "Composite Materials",
+      "Heat Treatment of Steel",
+      "Ferrous and Non ferrus alloys"
+    ]
+  },
+  {
+    "name": "Dr. Madhwesh N",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "madhwesh.n@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/madhwesh-n",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_3706_40ed47addf.webp",
+    "photo": "/faculty/madhwesh-n.webp",
+    "areas": [
+      "Thermal Engineering",
+      "Heat Transfer",
+      "Computational Fluid Dynamics",
+      "Solar Energy",
+      "Turbomachinery"
+    ]
+  },
+  {
+    "name": "Dr. Mahesh G T",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "mahesh.gt@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/mahesha-g-t",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1393_1da8616b86.webp",
+    "photo": "/faculty/mahesha-g-t.webp",
+    "areas": [
+      "Alternative materials",
+      "Green materials",
+      "Fiber reinforced composites",
+      "natural fiber reinforced composites"
+    ]
+  },
+  {
+    "name": "Dr Manikandan M",
+    "title": "Assistant Professor-Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "manikandan.m@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/manikandan-m",
+    "photoUrl": null,
+    "photo": null,
+    "areas": []
+  },
+  {
+    "name": "Dr. Manish Varun Yadav",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "yadav.manish@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/manish-varun-yadav",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_0235_c76a816610.webp",
+    "photo": "/faculty/manish-varun-yadav.webp",
+    "areas": [
+      "RF and Microwave Engineering",
+      "Planar and Microstrip Antenna Design",
+      "5G and mmWave Antenna Technology",
+      "Horn Antennas and High-Power Antenna Systems",
+      "Microwave Waveguides and Filters",
+      "Mode Transducers and Mode Converters",
+      "Surface Wave Propagation and Communication Systems",
+      "Antenna Design",
+      "Simulation",
+      "Fabrication and Characterization",
+      "Wireless Communication and Aerospace Applications",
+      "Advanced RF and Microwave Engineering",
+      "5G/6G Antenna Design and Applications",
+      "Compact and Miniaturized Planar Antennas",
+      "High-Gain and High-Power Antenna Systems",
+      "Microwave Waveguides and Mode Transducers",
+      "Surface Wave Propagation and Communication",
+      "Mode Conversion and Electromagnetic Structures",
+      "Microwave Sensors and Wireless Sensing",
+      "Aerospace and Defence Communication Systems",
+      "Millimeter-Wave Antenna Technology",
+      "Electromagnetic Modelling",
+      "Simulation and Optimization",
+      "Antenna Design for IoT and Next-Generation Wireless Communication"
+    ]
+  },
+  {
+    "name": "Dr. Manjunath Shettar",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "manjunath.shettar@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/manjunath-shettar",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0230_cd524300d7.webp",
+    "photo": "/faculty/manjunath-shettar.webp",
+    "areas": [
+      "Polymer Nanocomposites",
+      "Hybrid Composites",
+      "Aging Behavior of Polymer Composite",
+      "Composite Materials",
+      "Design of Experiments"
+    ]
+  },
+  {
+    "name": "Dr. Mithun Vijay Kanchan",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "mithun.kanchan@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/mithun-vijay-kanchan",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1620_ef43d18078.webp",
+    "photo": "/faculty/mithun-vijay-kanchan.webp",
+    "areas": [
+      "Finite Volume Methods",
+      "Fluid Mechanics",
+      "Thermal Engineering",
+      "Machine Learning",
+      "Biomedical device development",
+      "Immersed Boundary Method",
+      "Feature Engineering",
+      "Convolution Neural Networks",
+      "Colorimetric detection"
+    ]
+  },
+  {
+    "name": "Dr. Mohammad Zuber",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "mohammad.zuber@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/mohammad-zuber",
+    "photoUrl": null,
+    "photo": null,
+    "areas": [
+      "MicroAerial Vehicle design",
+      "Under water robotics",
+      "Biofluid dynamics",
+      "Biomimitics"
+    ]
+  },
+  {
+    "name": "Dr. Murali Gopal Muraleedharan",
+    "title": "Assistant Professor-Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "muraligopal.m@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/murali-gopal-muraleedharan",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1705_11b0c1ce94.webp",
+    "photo": "/faculty/murali-gopal-muraleedharan.webp",
+    "areas": []
+  },
+  {
+    "name": "Dr Murthy B R N",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "murthy.brn@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/murthy-b-r-n",
+    "photoUrl": null,
+    "photo": null,
+    "areas": []
+  },
+  {
+    "name": "Dr. Nagaraja Shetty",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "nagaraj.shetty@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/nagaraja-shetty",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0260_7b8150581b.webp",
+    "photo": "/faculty/nagaraja-shetty.webp",
+    "areas": [
+      "Strength of Materials",
+      "Dynamics of Machinery",
+      "Kinematics of Machinery",
+      "Design of Experiments",
+      "Manufacturing Technology",
+      "Composite Materials and Engineering Graphics",
+      "Machining of Composite Materials",
+      "Natural Fibre Composites",
+      "Finite Element Method",
+      "Machine Learning"
+    ]
+  },
+  {
+    "name": "Dr. Narendra Khatri",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "narendra.khatri@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/narendra-khatri",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1545_6ea9bd7dff.webp",
+    "photo": "/faculty/narendra-khatri.webp",
+    "areas": [
+      "Artificial intelligence and machine learning",
+      "Mechatronics and intelligent systems",
+      "Robotics and autonomous systems",
+      "Sustainable energy and environmental engineering",
+      "Biomedical and healthcare applications",
+      "Vision-based robotics and autonomous systems",
+      "AI-enabled precision agriculture and crop monitoring",
+      "AI applications in biomedical and healthcare systems",
+      "Photovoltaic systems and smart energy",
+      "Sustainable wastewater treatment and resource recovery"
+    ]
+  },
+  {
+    "name": "Dr. Nidhul K",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "nidhul.k@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/nidhul-k",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1691_b2d1b0cc5b.webp",
+    "photo": "/faculty/nidhul-k.webp",
+    "areas": [
+      "Submarine Hydrodynamics (Submerged plume dynamics) & Waste heat recovery",
+      "Submarine Thermal Signature Management & Stealth",
+      "Design of hydrogen micro-combustor for propulsion and Two-phase electronic component cooling (CFD)"
+    ]
+  },
+  {
+    "name": "Dr. Nikhil Pachauri",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "nikhil.pachauri@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/nikhil-pachauri",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1568_9385f41575.webp",
+    "photo": "/faculty/nikhil-pachauri.webp",
+    "areas": [
+      "Control System",
+      "Sensor and Transducer",
+      "Embedded Systems for Automation",
+      "Digital Signal Processing",
+      "Process Control",
+      "Physiological Control System",
+      "Biomedical Instrumentation",
+      "Energy Prediction and Optimization",
+      "Application of AI for Biofuels",
+      "Microgrids and Control"
+    ]
+  },
+  {
+    "name": "Dr. Niraj Kumar Dewangan",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "niraj.dewangan@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/niraj-kumar-dewangan",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1596_d478406a05.webp",
+    "photo": "/faculty/niraj-kumar-dewangan.webp",
+    "areas": []
+  },
+  {
+    "name": "Dr. Nitesh Kumar",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "nitesh.naik@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/nitesh-kumar",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0235_012acc0bb9.webp",
+    "photo": "/faculty/nitesh-kumar.webp",
+    "areas": [
+      "My areas of research interest include biomechanics and biomedical engineering",
+      "computational modelling and finite element analysis",
+      "cardiovascular mechanics and blood-flow modelling",
+      "medical image analysis and segmentation",
+      "and the mechanical behaviour of soft materials and biomaterials",
+      "My research focuses on biomechanics and biomedical engineering",
+      "including computational and finite element modelling",
+      "cardiovascular mechanics and blood flow"
+    ]
+  },
+  {
+    "name": "Dr. Pallavi M",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "pallavi.mit@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/pallavi-m",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1579_8870662530.webp",
+    "photo": "/faculty/pallavi-m.webp",
+    "areas": []
+  },
+  {
+    "name": "Dr. Pavan Hiremath",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "pavan.hiremath@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/pavan-hiremath",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1557_433db72e6d.webp",
+    "photo": "/faculty/pavan-hiremath.webp",
+    "areas": [
+      "Advanced Materials and Nanotechnology",
+      "Sustainable and Bio-Based Composites",
+      "Surface Engineering and Tribology",
+      "Artificial Intelligence and Machine Learning",
+      "Heat Treatment and Phase Transformation of Alloys",
+      "Sustainable Polymer Composites and Nanocomposites",
+      "Surface Modification and Advanced Material Characterization",
+      "Tribology",
+      "Wear and Surface Analysis",
+      "AI-Driven Materials Science and Intelligent Manufacturing"
+    ]
+  },
+  {
+    "name": "Dr. Pooja Nag",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "pooja.nag@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/pooja-nag",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0159_ed0378bb96.webp",
+    "photo": "/faculty/pooja-nag.webp",
+    "areas": [
+      "Biosensors",
+      "Point-of-care diagnostics",
+      "Sensor technologies for environmental monitoring and food safety"
+    ]
+  },
+  {
+    "name": "Dr. Pramod Balwantrao Salunkhe",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "pramod.salunkhe@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/pramod-balwantrao-salunkhe",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1400_15cdb7e1da.webp",
+    "photo": "/faculty/pramod-balwantrao-salunkhe.webp",
+    "areas": [
+      "Turbomachines",
+      "Thermal Energy Storage",
+      "Active and passive flow control of axial flow fans and compressors",
+      "Thermal management of Li-ion batteries for electric vehicles"
+    ]
+  },
+  {
+    "name": "Dr. Guruprasad T Shetty",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "guruprasad.shetty@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/guruprasad-t-shetty",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1626_0515db800f.webp",
+    "photo": "/faculty/guruprasad-t-shetty.webp",
+    "areas": [
+      "Computational and experimental mechanics",
+      "Constitutive Modeling and Finite Element Analysis of Polymers",
+      "Micromechanical testing and simulations",
+      "Multiscale modeling of composite materials"
+    ]
+  },
+  {
+    "name": "Dr. Gururaj Bolar",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "gururaj.bolar@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/gururaj-bolar",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0241_71b41585ed.webp",
+    "photo": "/faculty/gururaj-bolar.webp",
+    "areas": [
+      "Materials and Manufacturing",
+      "Sustainable Manufacturing",
+      "Advanced Machining Processes",
+      "Additive Manufacturing",
+      "Composite Materials",
+      "Metallic Biomaterials",
+      "Functional Coatings",
+      "Finite Element Modelling and Simulations",
+      "Soft Computing Methods",
+      "Physics-Based Modelling",
+      "Material Characterization"
+    ]
+  },
+  {
+    "name": "Dr Harisha SR",
+    "title": "Assistant Professor-Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "harisha.sr@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/harisha-sr",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0392_76700475b3.webp",
+    "photo": "/faculty/harisha-sr.webp",
+    "areas": []
+  },
+  {
+    "name": "Dr. Jamaluddin Hindi",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "jamaluddin.hindi@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/jamaluddin-hindi",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/FCS_4154_306eb60112.webp",
+    "photo": "/faculty/jamaluddin-hindi.webp",
+    "areas": [
+      "Composite materials"
+    ]
+  },
+  {
+    "name": "Dr. Jayakrishnan Radhakrishnan",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "jayakrishnan.r@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/jayakrishnan-radhakrishnan",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0373_29a156683d.webp",
+    "photo": "/faculty/jayakrishnan-radhakrishnan.webp",
+    "areas": [
+      "Aerodynamics",
+      "CFD",
+      "Wind energy",
+      "wind turbine"
+    ]
+  },
+  {
+    "name": "Dr Jayashish Kumar Pandey",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "jayashish.pandey@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/jayashish-kumar-pandey",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1670_9452dbf912.webp",
+    "photo": "/faculty/jayashish-kumar-pandey.webp",
+    "areas": []
+  },
+  {
+    "name": "Dr. Jayashree P K",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "jayashree.pk@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/jayashree-p-k",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_0068_8e9e1f6ed6.webp",
+    "photo": "/faculty/jayashree-p-k.webp",
+    "areas": [
+      "Materials Engineering",
+      "Welding of Composites",
+      "TIG Welding"
+    ]
+  },
+  {
+    "name": "Dr. Jeane Marina D'Souza",
+    "title": "Assistant Professor - Selection Grade",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "jeane.dsouza@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/jeane-marina-dsouza",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1665_325af25f8a.webp",
+    "photo": "/faculty/jeane-marina-dsouza.webp",
+    "areas": [
+      "Soft Robotics",
+      "Robotics",
+      "Soft Robotic Grippers",
+      "Multi-Agent Systems",
+      "Autonomous Robotic Systems and Navigation"
+    ]
+  },
+  {
+    "name": "Dr. Karthik B M",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "karthik.bm@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/karthik-b-m",
+    "photoUrl": null,
+    "photo": null,
+    "areas": [
+      "Materials & Manufacturing Engineering. Focus on non-linear material response",
+      "microstructural evolution",
+      "failure mechanics",
+      "and constitutive property analysis under thermal/mechanical stress",
+      "Materials & Manufacturing Engineering"
+    ]
+  },
+  {
+    "name": "Dr. Kiran Dasari",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "kiran.dasari@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/kiran-dasari",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1650_eba7d15d19.webp",
+    "photo": "/faculty/kiran-dasari.webp",
+    "areas": [
+      "Earth and Planetary Observations",
+      "IOT",
+      "Antennas",
+      "Signal Processing",
+      "Remote Sensing",
+      "Radar remote sensing"
+    ]
+  },
+  {
+    "name": "Dr. Krishnananda Rao P",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "pk.rao@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/krishnananda-rao",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1259_8b269949f1.webp",
+    "photo": "/faculty/krishnananda-rao.webp",
+    "areas": [
+      "Industrial Engineering and management",
+      "Group technology",
+      "Cellular manufacturing systems"
+    ]
+  },
+  {
+    "name": "Dr. Kulmani Mehar",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "kulmani.mehar@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/kulmani-mehar",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1657_c36266bc30.webp",
+    "photo": "/faculty/kulmani-mehar.webp",
+    "areas": [
+      "Composite Materials",
+      "FEM",
+      "Structural Analysis",
+      "Machine Learning",
+      "Optimization",
+      "Energy",
+      "Sustainability",
+      "Composite Materials (Theoretical and Experimental)",
+      "Nonlinear Structural Analysis (Vibration",
+      "Bending",
+      "Buckling)"
+    ]
+  },
+  {
+    "name": "Dr. Chandrakantha Bekal",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "chandrakantha.bekal@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/chandrakantha-bekal",
+    "photoUrl": null,
+    "photo": null,
+    "areas": [
+      "Fluid Dynamics",
+      "Thermodynamics",
+      "Quantum Engineering",
+      "Computation Fluid Dynamics",
+      "Microfluids"
+    ]
+  },
+  {
+    "name": "Dr. Dattaguru Vinayak Kamath",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "dv.kamath@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/d-v-kamath-pre",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1272_0aa9b00326.webp",
+    "photo": "/faculty/d-v-kamath-pre.webp",
+    "areas": [
+      "Circuits and Systems",
+      "Analog and Digital Circuits"
+    ]
+  },
+  {
+    "name": "Dr. Dayananda K Pai",
+    "title": "Senior Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "dayanand.pai@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/dayananda-pai-k",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1253_c21ad88e87.webp",
+    "photo": "/faculty/dayananda-pai-k.webp",
+    "areas": [
+      "Composite Materials",
+      "Vibrations",
+      "Optimisation"
+    ]
+  },
+  {
+    "name": "Dr. Deepak D",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "deepak.d@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/deepak-d",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_2427_082021b411.webp",
+    "photo": "/faculty/deepak-d.webp",
+    "areas": [
+      "Manufacturing engineering",
+      "simulation and modelling",
+      "materials engineering",
+      "industrial automation",
+      "soft robotics",
+      "Abrasive water jet machining",
+      "wire electrical discharge machining",
+      "computational simulation",
+      "composite materials",
+      "soft pneumatic actuators",
+      "electrical contact design",
+      "machine learning applications"
+    ]
+  },
+  {
+    "name": "Dr. Dinesha P",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "dinesha.p@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/dinesha-p",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1411_a5760943ce.webp",
+    "photo": "/faculty/dinesha-p.webp",
+    "areas": [
+      "Biomass waste-to-energy conversion",
+      "Carbon capture technologies",
+      "Life cycle assessment",
+      "Biomass waste management",
+      "Green energy technologies"
+    ]
+  },
+  {
+    "name": "Dr. Dolfred Vijay Fernandes",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "dolfred.fernandes@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/dolfred-vijay-fernandes",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1239_8e9facbb15.webp",
+    "photo": "/faculty/dolfred-vijay-fernandes.webp",
+    "areas": [
+      "Microfluidics",
+      "Electrokinetics",
+      "Low cost sensing",
+      "Electrohydrodynamics",
+      "Triboelectric Nanogenerators"
+    ]
+  },
+  {
+    "name": "Dr. G Divya Deepak",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "divya.deepak@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/g-divya-deepak",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1522_a8356abb49.webp",
+    "photo": "/faculty/g-divya-deepak.webp",
+    "areas": [
+      "Artificial Intelligence",
+      "Machine Learning and Deep Learning for Engineering Applications",
+      "Image Processing",
+      "Computer Vision and Deep Learning-Based Intelligent Systems",
+      "Cold Plasma Technology and Plasma Engineering",
+      "Predictive Modelling",
+      "Data-Driven Engineering and Intelligent Process Monitoring",
+      "Cold Plasma-Assisted Development and Surface Engineering of Bioimplants"
+    ]
+  },
+  {
+    "name": "Dr. Gajanan Anne",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "gajanan.anne@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/gajanan-anne",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1514_12fb52ecf3.webp",
+    "photo": "/faculty/gajanan-anne.webp",
+    "areas": [
+      "Materials and Manufacturing Science",
+      "Development of Implant Materials and Lightweight Composites"
+    ]
+  },
+  {
+    "name": "Dr Ganesha A",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "ganesha.a@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/ganesha-a",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1375_729284b7da.webp",
+    "photo": "/faculty/ganesha-a.webp",
+    "areas": []
+  },
+  {
+    "name": "Dr. Girish H",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "h.girish@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/girish-h",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1285_c08efee5f7.webp",
+    "photo": "/faculty/girish-h.webp",
+    "areas": [
+      "Tribology and Bio-Tribology",
+      "Machine Design",
+      "Rotor Dynamics",
+      "Smart Bearing Technologies",
+      "Nanotechnology in Lubrication",
+      "Biomedical Engineering",
+      "Smart and Adjustable Hydrodynamic Bearings",
+      "Water-Lubricated Bearings",
+      "Nanolubricants",
+      "Contact Lens Friction and Ocular Bio-Tribology",
+      "Catheter Flow Analysis",
+      "Nanobubble Technology",
+      "Experimental Mechanics"
+    ]
+  },
+  {
+    "name": "Dr. Gowri Shankar M C",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "gowri.shankarmc@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/gowrishankar-m-c",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1418_66fc7c86d5.webp",
+    "photo": "/faculty/gowrishankar-m-c.webp",
+    "areas": [
+      "Material Science",
+      "Heat treatment",
+      "Composite Materials",
+      "Manufacturing"
+    ]
+  },
+  {
+    "name": "Dr. Anupam Kumar",
+    "title": "Assistant Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "anupam.kumar@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/anupam-kumar",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_0211_c92cecaf8b.webp",
+    "photo": "/faculty/anupam-kumar.webp",
+    "areas": [
+      "Power Electronics",
+      "Electrical Drives",
+      "Electrical Energy Systems",
+      "Dual Active Bridge Converter",
+      "DC Microgrid",
+      "Custom Power Devices",
+      "Storage devices for EV"
+    ]
+  },
+  {
+    "name": "Dr. Aruna Prabhu",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "aruna.prabhu@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/aruna-prabhu",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1470_81d7b799fe.webp",
+    "photo": "/faculty/aruna-prabhu.webp",
+    "areas": [
+      "Manufacturing systems",
+      "Production planning and scheduling",
+      "Operations management",
+      "Manufacturing and material Science"
+    ]
+  },
+  {
+    "name": "Dr. Arunachala U Chandavar",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "arun.chandavar@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/arunachala-u-chandavar",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1167_20f6128f77.webp",
+    "photo": "/faculty/arunachala-u-chandavar.webp",
+    "areas": [
+      "# Solar thermal engineering",
+      "# Design of heat exchangers",
+      "# Natural circulation loops",
+      "# Thermal hydraulics of Micro Modular Reactor",
+      "# Stability analysis of natural circulation loop",
+      "# Thermal management of electronic devices"
+    ]
+  },
+  {
+    "name": "Dr. Arunkumar H S",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "arunkumar.hs@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/arunkumar-hs",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/DSC_1381_18c787dc9e.webp",
+    "photo": "/faculty/arunkumar-hs.webp",
+    "areas": [
+      "Solar thermal system",
+      "Thermal engineering",
+      "Heat transfer",
+      "Renewable energy sources",
+      "Computational fluid dynamics",
+      "CFD",
+      "Natural circulation loop",
+      "Refrigeration and Air conditioning"
+    ]
+  },
+  {
+    "name": "Dr. Ashwin Kumar Devaraj",
+    "title": "Assistant Professor - Selection Grade",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "ashwin.devaraj@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/ashwin-kumar-devaraj",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1591_2a3045503f.webp",
+    "photo": "/faculty/ashwin-kumar-devaraj.webp",
+    "areas": [
+      "Biomechanics",
+      "Vibration",
+      "Explicit Dynamics",
+      "Biomechanics of  Knee joint",
+      "Vibrational analysis of Stiffened Composite Panels / Honeycomb Sandwich Structures",
+      "Impact analysis of Honeycomb Sandwich Structures",
+      "Buckling analysis of Stiffened Composite Panels"
+    ]
+  },
+  {
+    "name": "Dr. Balbir Singh",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "balbir.s@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/balbir-singh",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0354_0bd9ed62d3.webp",
+    "photo": "/faculty/balbir-singh.webp",
+    "areas": [
+      "Nature-inspired engineering",
+      "space debris and space traffic management",
+      "small satellites",
+      "space sustainability",
+      "AI/ML",
+      "HPC and quantum computing applications in Aerospace",
+      "circular space economy",
+      "CFD",
+      "biomaterials",
+      "and turbulence",
+      "Bio-inspired Robotics",
+      "natural materials in Aerospace"
+    ]
+  },
+  {
+    "name": "Dr Amar Murthy A",
+    "title": "Assistant Professor-Selection Grade",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "amar.murthy@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/amar-murthy-a",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_2299_79456b38cc.webp",
+    "photo": "/faculty/amar-murthy-a.webp",
+    "areas": []
+  },
+  {
+    "name": "Dr. Ananda Hegde",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "ananda.hegde@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/ananda-hegde",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0126_dd938ff59f.webp",
+    "photo": "/faculty/ananda-hegde.webp",
+    "areas": [
+      "Materials Engineering",
+      "Austempered Ductile Iron",
+      "Aluminum matrix composites",
+      "Heat Treatment of Steel"
+    ]
+  },
+  {
+    "name": "CDr(Dr) Anil Rana",
+    "title": "Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "anil.rana@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/cdrdr-anil-rana",
+    "photoUrl": null,
+    "photo": null,
+    "areas": []
+  },
+  {
+    "name": "Dr. Ankur Jaiswal",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "ankur.jaiswal@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/ankur-jaiswal",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKF_1537_5a7f50a349.webp",
+    "photo": "/faculty/ankur-jaiswal.webp",
+    "areas": [
+      "Mechanisms",
+      "Robotics",
+      "Optimization",
+      "Mechanical Design and Simulation",
+      "AI in Biomedical & Engineering Applications",
+      "High Entropy Alloys"
+    ]
+  },
+  {
+    "name": "Dr. Anoop Kanjirakat Baby",
+    "title": "Associate Professor - Research",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "anoop.kanjirakat@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/dr-anoop-kanjirakat-baby",
+    "photoUrl": "https://mahe-ci-edu-prod-media-ep-eha8cxagb0awagaa.a01.azurefd.net/app/uploads/SKP_0253_e0d674d116.webp",
+    "photo": "/faculty/dr-anoop-kanjirakat-baby.webp",
+    "areas": [
+      "Heat transfer",
+      "fluid dynamics",
+      "Experimental heat transfer and fluid flow",
+      "computational fluid dynamics",
+      "micro-fluidics",
+      "multiphase flows"
+    ]
+  },
+  {
+    "name": "Dr. Anand Pai",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "anand.pai@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/dr-anand-pai",
+    "photoUrl": null,
+    "photo": null,
+    "areas": [
+      "Composite Materials",
+      "Finite Element Analysis",
+      "Impact Dynamics"
+    ]
+  },
+  {
+    "name": "Dr. Navya Thirumaleshwar Hegde",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "navya.hegde@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/dr-navya-thirumaleshwar-hegde",
+    "photoUrl": null,
+    "photo": null,
+    "areas": [
+      "Aerospace electronics",
+      "avionics",
+      "unmanned aerial vehicles (UAVs)",
+      "flight control systems",
+      "and emerging aerospace technologies",
+      "Flight dynamics and control of UAVs",
+      "modelling and simulation of aerospace systems",
+      "autonomous flight control",
+      "and the application of advanced control techniques to aircraft and UAVs"
+    ]
+  },
+  {
+    "name": "Dr. Nitin Ralph Pochont",
+    "title": "Assistant Professor- Research",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "nitin.pochont@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/dr-nitin-ralph-pochont",
+    "photoUrl": null,
+    "photo": null,
+    "areas": [
+      "Renewable Energy Technologies",
+      "Automobile Engineering",
+      "Green Building Design",
+      "Solar energy assessment and modelling",
+      "Vehicle-integrated photovoltaics",
+      "Vehicle dynamics and Drive cycle design",
+      "Green hydrogen technology"
+    ]
+  },
+  {
+    "name": "Dr. Ranjan Kumar Ghadai",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "ranjan.ghadai@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/dr-ranjan-kumar-ghadai",
+    "photoUrl": null,
+    "photo": null,
+    "areas": [
+      "Advanced Materials",
+      "Surface Engineering",
+      "Tribology",
+      "Advanced Manufacturing",
+      "Process Optimisation",
+      "Decision Making",
+      "High-Entropy Alloy Coatings",
+      "Multilayer Thin Films",
+      "Tribological Performance Evaluation",
+      "AI/ML-Based Process Optimisation",
+      "MCDM and Metaheuristic Optimisation of Engineering Processes"
+    ]
+  },
+  {
+    "name": "Dr. Vinyas",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "vinyas.shetty@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/dr-vinyas",
+    "photoUrl": null,
+    "photo": null,
+    "areas": [
+      "Computational Biomechanics",
+      "Development of Virtual Twin",
+      "Product Design",
+      "Development of Virtual Twin of Natural and Engineering Systems"
+    ]
+  },
+  {
+    "name": "Dr. Vishwanatha H M",
+    "title": "Associate Professor",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "vishwanatha.hm@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/dr-vishwanatha-h-m",
+    "photoUrl": null,
+    "photo": null,
+    "areas": [
+      "Additive manufacturing",
+      "3D Printing",
+      "Composites",
+      "Advanced materials processing"
+    ]
+  },
+  {
+    "name": "Dr. Kanak Kalita",
+    "title": "Associate Professor - Research",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "kanak.kalita@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/dr-kanak-kalita",
+    "photoUrl": null,
+    "photo": null,
+    "areas": [
+      "Computational Mechanics",
+      "Composite Structures",
+      "Artificial Intelligence",
+      "Machine Learning",
+      "Metaheuristic Optimization",
+      "Advanced Manufacturing",
+      "Multi-Criteria Decision-Making and Operations Research",
+      "AI/ML Applications in Manufacturing",
+      "Additive Manufacturing",
+      "3D-Printed Composite Materials",
+      "Data-Driven Engineering",
+      "Sustainable Manufacturing and Intelligent Decision Support Systems"
+    ]
+  },
+  {
+    "name": "Dr. Pushpendra Kumar Shukla",
+    "title": "Assistant Professor- Research",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "pushpendra.shukla@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/dr-pushpendra-kumar-shukla",
+    "photoUrl": null,
+    "photo": null,
+    "areas": [
+      "Renewable Energy",
+      "Solar Thermal Systems",
+      "Thermal Energy Storage",
+      "Phase Change Materials (PCM)",
+      "Thermal Management",
+      "Solar Thermal Energy Storage and Space Heating",
+      "Thermal Management of EV Batteries and Electronics",
+      "AI-Assisted Heat Transfer Enhancement",
+      "Nanofibres"
+    ]
+  },
+  {
+    "name": "Dr. Umesh Kumar Yadav",
+    "title": "Assistant Professor- Research",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "umesh.yadav@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/dr-umesh-kumar-yadav",
+    "photoUrl": null,
+    "photo": null,
+    "areas": [
+      "System identification and control",
+      "Approximation and Optimization",
+      "Vision based control",
+      "Systematic learning approaches",
+      "Robotic control design",
+      "and Applications of artificial intelligence and machine learning",
+      "Control design",
+      "Optimization",
+      "Mathematical Modeling",
+      "AIML applications"
+    ]
+  },
+  {
+    "name": "Mr. Kamlesh Kumar",
+    "title": "Assistant Professor - Senior Scale",
+    "department": "School of Mechanical Engineering - MIT, Manipal",
+    "email": "kamlesh.kumar@manipal.edu",
+    "profileUrl": "https://www.manipal.edu/faculty/mr-kamlesh-kumar",
+    "photoUrl": null,
+    "photo": null,
+    "areas": [
+      "Advanced Signal Processing",
+      "Non-stationary signal processing",
+      "Neurological Disorder",
+      "BCI",
+      "Machine Learning (ML) and Deep Learning (DL)",
+      "Navigation",
+      "Guidance and Control",
+      "Avionics",
+      "Flight Dynamics",
+      "Modelling and Simulation",
+      "UAV/MAV/Drone",
+      "Flight Controls",
+      "Embedded Systems",
+      "Drone",
+      "Algorithms",
+      "Test Rig Design"
+    ]
+  }
+]
