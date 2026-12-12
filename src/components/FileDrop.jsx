@@ -3,12 +3,17 @@ import './FileDrop.css';
 import { checkPastedLink, driveUploadAvailable, preloadGoogle, uploadToDrive } from '../lib/drive.js';
 
 /**
- * Drawing / CAD file for a request. Drop or pick a file and it goes to the
+ * File for a request (drawing, robot program, circuit, ...). Drop or pick a file and it goes to the
  * student's own Google Drive as a view-only public link, or paste a link.
  *
  * value: { url, name } | null. onChange(value). onBusyChange(bool) while uploading.
+ * what: how the file is described in the hint. accept: file picker filter
+ * (a hint only; the student can still pick any file or paste any link).
  */
-export default function FileDrop({ value, onChange, onBusyChange, hintEmail, label = 'Drawing or CAD file', optional = true }) {
+export default function FileDrop({
+  value, onChange, onBusyChange, hintEmail, label = 'Drawing or CAD file',
+  what = 'drawing, CAD or STL file', accept, optional = true,
+}) {
   const inputRef = useRef(null);
   const [over, setOver] = useState(false);
   const [stage, setStage] = useState(null); // signin | upload | share
@@ -67,8 +72,8 @@ export default function FileDrop({ value, onChange, onBusyChange, hintEmail, lab
       <span>{label}{optional ? <em className="filedrop-opt"> (optional)</em> : null}</span>
       <small>
         {driveUploadAvailable
-          ? 'Drop your drawing, CAD or STL file here. It is saved in your own Google Drive, in a folder called MIT Facilities uploads, and only a view link is sent with the request.'
-          : 'Paste a Google Drive link to your drawing, CAD or STL file. Set sharing to "Anyone with the link".'}
+          ? `Drop your ${what} here. It is saved in your own Google Drive, in a folder called MIT Facilities uploads, and only a view link is sent with the request.`
+          : `Paste a Google Drive link to your ${what}. Set sharing to "Anyone with the link".`}
       </small>
 
       {value?.url && mode === 'drop' ? (
@@ -97,6 +102,7 @@ export default function FileDrop({ value, onChange, onBusyChange, hintEmail, lab
               <input
                 ref={inputRef}
                 type="file"
+                accept={accept}
                 hidden
                 onChange={(e) => handleFile(e.target.files?.[0])}
               />

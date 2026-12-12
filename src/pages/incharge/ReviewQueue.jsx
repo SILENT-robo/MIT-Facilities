@@ -1,6 +1,7 @@
 import StatusLamp, { toneOf } from '../../components/StatusLamp.jsx';
 import FileLink from '../../components/FileLink.jsx';
 import { fmtDate, fmtDateTime } from '../../lib/format.js';
+import { requestProfile } from '../../lib/requestProfiles.js';
 
 export default function ReviewQueue({ requests, noShows = new Map(), limit = 2, waitingFaculty = 0, onReview }) {
   const coming = waitingFaculty > 0 && (
@@ -25,6 +26,7 @@ export default function ReviewQueue({ requests, noShows = new Map(), limit = 2, 
 
 export function RequestCard({ r, onReview, actionLabel = 'Review', noShows = 0, limit = 2 }) {
   const s = r.student || {};
+  const prof = requestProfile(r.machine);
   return (
     <article className={`job ${toneOf(r.status)}`}>
       <div className="ic-job-body">
@@ -43,12 +45,12 @@ export function RequestCard({ r, onReview, actionLabel = 'Review', noShows = 0, 
           <div><dt>Student</dt><dd>{s.full_name || 'Name not given'}{s.reg_no ? `, ${s.reg_no}` : ''}{s.department ? `, ${s.department}` : ''}</dd></div>
           <div><dt>Email</dt><dd>{s.email ? <a href={`mailto:${s.email}`}>{s.email}</a> : 'Not given'}</dd></div>
           <div><dt>Machine</dt><dd>{r.machine ? `${r.machine.code} ${r.machine.name}` : 'Unknown'}</dd></div>
-          <div><dt>Material</dt><dd>{r.material || 'Not given'}</dd></div>
-          <div><dt>Quantity</dt><dd>{r.quantity ?? 'Not given'}</dd></div>
+          <div><dt>{prof.detail.label}</dt><dd>{r.material || 'Not given'}</dd></div>
+          <div><dt>{prof.quantity.label}</dt><dd>{r.quantity ?? 'Not given'}</dd></div>
           <div><dt>File</dt><dd><FileLink r={r} fallback="None attached" /></dd></div>
           <div><dt>Faculty guide</dt><dd>{r.guide?.full_name || r.faculty_guide || 'Not given'}</dd></div>
           <div><dt>Preferred date</dt><dd>{r.preferred_date ? fmtDate(r.preferred_date) : 'Any day'}</dd></div>
-          <div><dt>Estimated time</dt><dd>{r.est_hours ? `${r.est_hours} h` : 'Not given'}</dd></div>
+          <div><dt>{prof.hoursLabel}</dt><dd>{r.est_hours ? `${r.est_hours} h` : 'Not given'}</dd></div>
           <div><dt>Sent</dt><dd>{fmtDateTime(r.created_at)}</dd></div>
         </dl>
         {r.faculty_reviewed_at && (

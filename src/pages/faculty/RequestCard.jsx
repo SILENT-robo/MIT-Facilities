@@ -1,9 +1,11 @@
 import StatusLamp, { toneOf } from '../../components/StatusLamp.jsx';
 import FileLink from '../../components/FileLink.jsx';
 import { fmtDate, fmtDateTime, fmtSlot } from '../../lib/format.js';
+import { requestProfile } from '../../lib/requestProfiles.js';
 
 export default function RequestCard({ r, onReview }) {
   const s = r.student || {};
+  const prof = requestProfile(r.machine);
   return (
     <article className={`job ${toneOf(r.status)}`}>
       <div className="fa-job-body">
@@ -15,11 +17,11 @@ export default function RequestCard({ r, onReview }) {
         <dl className="fa-facts">
           <div><dt>Student</dt><dd>{s.full_name || 'Name not given'}{s.reg_no ? `, ${s.reg_no}` : ''}{s.department ? `, ${s.department}` : ''}</dd></div>
           <div><dt>Machine</dt><dd>{r.machine ? `${r.machine.code} ${r.machine.name}` : 'Unknown'}</dd></div>
-          <div><dt>Material</dt><dd>{r.material || 'Not given'}</dd></div>
-          <div><dt>Quantity</dt><dd>{r.quantity ?? 'Not given'}</dd></div>
+          <div><dt>{prof.detail.label}</dt><dd>{r.material || 'Not given'}</dd></div>
+          <div><dt>{prof.quantity.label}</dt><dd>{r.quantity ?? 'Not given'}</dd></div>
           <div><dt>File</dt><dd><FileLink r={r} fallback="None attached" /></dd></div>
           <div><dt>Preferred date</dt><dd>{r.preferred_date ? fmtDate(r.preferred_date) : 'Any day'}</dd></div>
-          <div><dt>Estimated time</dt><dd>{r.est_hours ? `${r.est_hours} h` : 'Not given'}</dd></div>
+          <div><dt>{prof.hoursLabel}</dt><dd>{r.est_hours ? `${r.est_hours} h` : 'Not given'}</dd></div>
           <div><dt>Submitted</dt><dd>{fmtDateTime(r.created_at)}</dd></div>
           {r.scheduled_start && <div><dt>Scheduled slot</dt><dd>{fmtSlot(r.scheduled_start, r.scheduled_end)}</dd></div>}
         </dl>

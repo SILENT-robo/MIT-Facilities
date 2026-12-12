@@ -47,7 +47,7 @@ export default function JobCard({ job, variant, now, busy, showDate, onStart, on
         )}
         {late && (
           <p className="op-late-flag" role="note">
-            Due to start at {fmtTime(job.scheduled_start)}. Start it when the student and material are at the machine.
+            Due to start at {fmtTime(job.scheduled_start)}. Start it when the student is at the machine and ready.
           </p>
         )}
 

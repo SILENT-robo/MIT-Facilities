@@ -18,7 +18,7 @@
 .ic-facts div { min-width: 0; }
 .ic-facts dt { color: var(--ink-soft); font-size: var(--t-xs); }
 .ic-facts dd { margin: 0; overflow-wrap: anywhere; }
-.ic-purpose { font-size: var(--t-sm); margin: var(--space-3) 0 0; }
+.ic-purpose { font-size: var(--t-sm); margin: var(--space-3) 0 0; white-space: pre-line; }
 .ic-purpose span { color: var(--ink-soft); margin-right: var(--space-1); }
 
 /* Review dialog */

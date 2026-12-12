@@ -10,6 +10,7 @@ import {
 } from '../../lib/availability.js';
 import { REQUEST_STATUS, fmtDateTime, todayISO } from '../../lib/format.js';
 import { istTime, toISO } from './time.js';
+import { requestProfile } from '../../lib/requestProfiles.js';
 
 const VIEWS = [
   { id: 'month', label: 'Month' },
@@ -364,6 +365,7 @@ function Detail({ d, machine }) {
     return <p>This booking is on {machine?.code || 'a machine'} from {slotText(slot)}. Details of the request are not available.</p>;
   }
   const s = req.student || {};
+  const prof = requestProfile(req.machine || machine);
   return (
     <>
       <p className="ic-dialog-sub"><StatusLamp status={req.status} /></p>
@@ -374,8 +376,8 @@ function Detail({ d, machine }) {
         <div><dt>Student</dt><dd>{s.full_name || 'Name not given'}{s.reg_no ? `, ${s.reg_no}` : ''}</dd></div>
         <div><dt>Operator</dt><dd>{req.operator?.full_name || 'Not assigned'}</dd></div>
         <div><dt>Faculty guide</dt><dd>{req.guide?.full_name || req.faculty_guide || 'Not given'}</dd></div>
-        <div><dt>Material</dt><dd>{req.material || 'Not given'}</dd></div>
-        <div><dt>Quantity</dt><dd>{req.quantity ?? 'Not given'}</dd></div>
+        <div><dt>{prof.detail.label}</dt><dd>{req.material || 'Not given'}</dd></div>
+        <div><dt>{prof.quantity.label}</dt><dd>{req.quantity ?? 'Not given'}</dd></div>
         <div><dt>Sent</dt><dd>{fmtDateTime(req.created_at)}</dd></div>
       </dl>
       {req.purpose && <p className="ic-purpose"><span>Purpose</span> {req.purpose}</p>}
