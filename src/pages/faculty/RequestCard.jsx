@@ -1,4 +1,5 @@
 import StatusLamp, { toneOf } from '../../components/StatusLamp.jsx';
+import FileLink from '../../components/FileLink.jsx';
 import { fmtDate, fmtDateTime, fmtSlot } from '../../lib/format.js';
 
 export default function RequestCard({ r, onReview }) {
@@ -16,6 +17,7 @@ export default function RequestCard({ r, onReview }) {
           <div><dt>Machine</dt><dd>{r.machine ? `${r.machine.code} ${r.machine.name}` : 'Unknown'}</dd></div>
           <div><dt>Material</dt><dd>{r.material || 'Not given'}</dd></div>
           <div><dt>Quantity</dt><dd>{r.quantity ?? 'Not given'}</dd></div>
+          <div><dt>File</dt><dd><FileLink r={r} fallback="None attached" /></dd></div>
           <div><dt>Preferred date</dt><dd>{r.preferred_date ? fmtDate(r.preferred_date) : 'Any day'}</dd></div>
           <div><dt>Estimated time</dt><dd>{r.est_hours ? `${r.est_hours} h` : 'Not given'}</dd></div>
           <div><dt>Submitted</dt><dd>{fmtDateTime(r.created_at)}</dd></div>

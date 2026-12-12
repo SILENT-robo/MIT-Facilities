@@ -4,6 +4,8 @@ import { fmtDate, fmtSlot, todayISO } from '../../lib/format.js';
 import StatusLamp, { toneOf } from '../../components/StatusLamp.jsx';
 import Notice from '../../components/Notice.jsx';
 import Dialog from '../../components/Dialog.jsx';
+import FileDrop from '../../components/FileDrop.jsx';
+import FileLink from '../../components/FileLink.jsx';
 
 const FINISHED = ['completed', 'rejected', 'cancelled', 'no_show'];
 const CANCELLABLE = ['faculty_review', 'pending_approval', 'changes_requested', 'scheduled'];
@@ -103,6 +105,7 @@ function RequestCard({ r, onCancel, onResubmit }) {
           {guideName && <span>Guide {guideName}</span>}
           {r.quantity && <span>Quantity {r.quantity}</span>}
         </div>
+        {r.file_url && <p className="st-slot-line"><strong>File:</strong> <FileLink r={r} /></p>}
         {scheduled && (
           <p className="st-slot-line">
             <strong>Machine time:</strong> {fmtSlot(r.scheduled_start, r.scheduled_end)}
@@ -165,12 +168,16 @@ function ResubmitDialog({ request, onClose, onDone }) {
   const [error, setError] = useState(null);
   const minDate = todayISO();
   const prefDefault = request.preferred_date && request.preferred_date >= minDate ? request.preferred_date : '';
+  const initialFile = request.file_url ? { url: request.file_url, name: request.file_name } : null;
+  const [file, setFile] = useState(initialFile);
+  const [uploading, setUploading] = useState(false);
 
   async function onSubmit(e) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const preferredDate = f.get('preferredDate');
     if (preferredDate && preferredDate < minDate) { setError('Your preferred date is in the past. Pick today or a later date.'); return; }
+    if (uploading) { setError('Wait for your file to finish uploading.'); return; }
     setBusy(true); setError(null);
     try {
       await resubmitRequest(request.id, {
@@ -178,6 +185,7 @@ function ResubmitDialog({ request, onClose, onDone }) {
         material: f.get('material'),
         preferredDate,
         estHours: f.get('estHours'),
+        file: file?.url === initialFile?.url ? undefined : file,
       });
       onDone(`Request ${request.ref_code} sent back to the workshop in-charge.`);
     } catch (err) {
@@ -199,6 +207,7 @@ function ResubmitDialog({ request, onClose, onDone }) {
         <label className="field"><span>Material</span>
           <input name="material" defaultValue={request.material || ''} />
         </label>
+        <FileDrop value={file} onChange={setFile} onBusyChange={setUploading} />
         <div className="field-row">
           <label className="field"><span>Preferred date</span>
             <input name="preferredDate" type="date" min={minDate} defaultValue={prefDefault} />
@@ -208,7 +217,7 @@ function ResubmitDialog({ request, onClose, onDone }) {
           </label>
         </div>
         <div className="btn-row">
-          <button className="btn btn-primary" disabled={busy}>{busy ? 'Sending' : 'Resubmit request'}</button>
+          <button className="btn btn-primary" disabled={busy || uploading}>{busy ? 'Sending' : 'Resubmit request'}</button>
           <button type="button" className="btn btn-quiet" onClick={onClose}>Close without changes</button>
         </div>
       </form>

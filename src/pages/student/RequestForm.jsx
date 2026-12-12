@@ -5,10 +5,11 @@ import { useLiveQuery } from '../../hooks/useLiveQuery.js';
 import MachinePlate from '../../components/MachinePlate.jsx';
 import Notice from '../../components/Notice.jsx';
 import MachineSchedule from './MachineSchedule.jsx';
+import FileDrop from '../../components/FileDrop.jsx';
 
 const isDown = (m) => m.status === 'maintenance' || m.status === 'out_of_service';
 
-export default function RequestForm({ onSent, missingDetails }) {
+export default function RequestForm({ onSent, missingDetails, studentEmail }) {
   const { data: machines, loading, error: loadError } = useLiveQuery(listMachines, ['machines']);
   const [selectedId, setSelectedId] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -16,6 +17,9 @@ export default function RequestForm({ onSent, missingDetails }) {
   const [sent, setSent] = useState(null);
   const [prefDate, setPrefDate] = useState('');
   const [prefLevel, setPrefLevel] = useState(null);
+  const [file, setFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [formKey, setFormKey] = useState(0);
   const formRef = useRef(null);
   const { data: faculty, loading: facLoading, error: facError } = useLiveQuery(listFaculty, ['profiles']);
   const noFaculty = !facLoading && !facError && (faculty || []).length === 0;
@@ -29,6 +33,7 @@ export default function RequestForm({ onSent, missingDetails }) {
     setSent(null); setError(null);
     setSelectedId((cur) => (cur === m.id ? null : m.id));
     setPrefDate('');
+    setFile(null);
     // Bring the form into view on small screens once a machine is picked.
     requestAnimationFrame(() => formRef.current?.scrollIntoView({ block: 'start' }));
   }
@@ -41,6 +46,7 @@ export default function RequestForm({ onSent, missingDetails }) {
     const preferredDate = f.get('preferredDate');
     const guideId = f.get('guideId');
     if (!guideId) { setError('Choose your faculty guide before sending your request.'); return; }
+    if (uploading) { setError('Wait for your file to finish uploading, then press Send request.'); return; }
     if (preferredDate && preferredDate < todayISO()) {
       setError('Your preferred date is in the past. Pick today or a later date.'); return;
     }
@@ -55,12 +61,16 @@ export default function RequestForm({ onSent, missingDetails }) {
         guideId,
         preferredDate,
         estHours: f.get('estHours'),
+        fileUrl: file?.url,
+        fileName: file?.name,
       });
       const g = (faculty || []).find((x) => x.id === guideId);
       setSent({ ref: row?.ref_code, guide: g?.full_name || g?.email, machine: `${selected.code} ${selected.name}` });
       form.reset();
       setSelectedId(null);
       setPrefDate('');
+      setFile(null);
+      setFormKey((k) => k + 1);
       onSent?.();
     } catch (err) {
       setError(`Your request was not sent: ${err.message}. Fix this and press Send request again.`);
@@ -107,7 +117,7 @@ export default function RequestForm({ onSent, missingDetails }) {
         {selected && !selectedDown && (
           <div className="st-compose">
             <MachineSchedule machine={selected} selectedDate={prefDate} onSelectDate={setPrefDate} onLevel={setPrefLevel} />
-            <form className="panel st-form" onSubmit={onSubmit} aria-labelledby="st-form-h">
+            <form key={formKey} className="panel st-form" onSubmit={onSubmit} aria-labelledby="st-form-h">
               <h3 id="st-form-h">Request time on {selected.code} {selected.name}</h3>
               {missingDetails && (
                 <Notice kind="info">Add your registration number in Complete your details above so the in-charge knows whose job this is.</Notice>
@@ -121,6 +131,7 @@ export default function RequestForm({ onSent, missingDetails }) {
                 <small>Describe the part, sizes and tolerances. Mention if you will bring a drawing.</small>
                 <textarea name="purpose" required />
               </label>
+              <FileDrop value={file} onChange={setFile} onBusyChange={setUploading} hintEmail={studentEmail} />
               <div className="field-row">
                 <label className="field"><span>Material</span>
                   <input name="material" placeholder="e.g. Mild steel bar, 40 mm" />
@@ -152,7 +163,7 @@ export default function RequestForm({ onSent, missingDetails }) {
                 <Notice kind="info">{selected.code} is busy on that day. A green day is more likely to get a slot sooner. You can still send this date.</Notice>
               )}
               <div className="btn-row">
-                <button className="btn btn-primary" disabled={busy || noFaculty || !!facError}>{busy ? 'Sending' : 'Send request'}</button>
+                <button className="btn btn-primary" disabled={busy || uploading || noFaculty || !!facError}>{busy ? 'Sending' : uploading ? 'Uploading file' : 'Send request'}</button>
                 <button type="button" className="btn btn-quiet" onClick={() => { setSelectedId(null); setError(null); }}>Choose a different machine</button>
               </div>
             </form>

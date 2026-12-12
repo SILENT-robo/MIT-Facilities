@@ -64,7 +64,7 @@ function StudentHome({ profile, refreshProfile }) {
 
       <HowItWorks />
 
-      <RequestForm onSent={requests.reload} missingDetails={missingDetails} />
+      <RequestForm onSent={requests.reload} missingDetails={missingDetails} studentEmail={profile.email} />
 
       <MyRequests data={requests.data} error={requests.error} loading={requests.loading} reload={requests.reload} />
     </div>
