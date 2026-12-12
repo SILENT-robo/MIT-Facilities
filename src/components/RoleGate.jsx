@@ -4,9 +4,9 @@ import AuthPanel from './AuthPanel.jsx';
  * Shows the sign-in form until someone with one of `roles` is signed in.
  * Renders children(profile) once they are.
  */
-export default function RoleGate({ session, profile, roles, heading, intro, allowSignUp, children }) {
+export default function RoleGate({ session, profile, roles, heading, intro, allowSignUp, emailPlaceholder, children }) {
   if (session === undefined) return <p className="loading">Loading</p>;
-  if (!session) return <AuthPanel heading={heading} intro={intro} allowSignUp={allowSignUp} />;
+  if (!session) return <AuthPanel heading={heading} intro={intro} allowSignUp={allowSignUp} emailPlaceholder={emailPlaceholder} />;
   if (!profile) return <p className="loading">Loading your profile</p>;
   if (!roles.includes(profile.role)) {
     return (

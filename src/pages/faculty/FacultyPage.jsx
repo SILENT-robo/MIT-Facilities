@@ -35,7 +35,8 @@ export default function FacultyPage({ session, profile }) {
       <RoleGate
         session={session} profile={profile} roles={['faculty']}
         heading="Faculty guide"
-        intro="Sign in with your faculty account to review requests from the students you guide. Faculty accounts are set up by the workshop in-charge."
+        intro="Sign in to review requests from the students you guide. School of Mechanical Engineering faculty can create an account with their @manipal.edu email and get faculty access automatically. Others can ask the workshop in-charge."
+        allowSignUp emailPlaceholder="you@manipal.edu"
       >
         {(me) => <Desk me={me} />}
       </RoleGate>

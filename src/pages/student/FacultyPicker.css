@@ -1,0 +1,46 @@
+/* ---------- Faculty guide picker (student request form) ---------- */
+.fp { position: relative; display: grid; gap: var(--space-2); }
+.fp-search { width: 100%; }
+.fp-selected {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) var(--space-3); border: 1.5px solid var(--orange); border-radius: var(--radius-sm);
+  background: #fdf1e8; font-size: var(--t-sm);
+}
+.fp-selected small { color: var(--ink-soft); margin-left: var(--space-1); overflow-wrap: anywhere; }
+.fp-selected .btn-link {
+  background: none; border: 0; padding: 4px; color: var(--orange-deep); font: inherit; font-weight: 600;
+  text-decoration: underline; cursor: pointer; flex: none;
+}
+
+/* Five rows tall; the rest scroll. */
+.fp-list {
+  --fp-row: 56px;
+  list-style: none; margin: 0; padding: 0; max-height: calc(var(--fp-row) * 5 + 2px); overflow-y: auto;
+  border: 1px solid var(--steel-400); border-radius: var(--radius-sm); background: var(--paper);
+  overscroll-behavior: contain;
+}
+.fp-row {
+  min-height: var(--fp-row); box-sizing: border-box; padding: 6px var(--space-3);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); align-content: center;
+  border-bottom: 1px solid var(--steel-200); cursor: pointer; font-size: var(--t-sm);
+}
+.fp-row:last-child { border-bottom: 0; }
+.fp-row.is-active { background: var(--steel-100); }
+.fp-row.is-picked { background: #fdf1e8; box-shadow: inset 3px 0 0 var(--orange); }
+.fp-row.is-off { cursor: not-allowed; color: var(--ink-soft); }
+.fp-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-email { grid-column: 1; color: var(--orange-deep); font-size: var(--t-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-row.is-off .fp-email { color: var(--ink-soft); }
+.fp-meta { grid-column: 2; grid-row: 1 / span 2; align-self: center; text-align: right; font-size: var(--t-xs); color: var(--ink-soft); max-width: 14rem; }
+.fp-meta em { font-style: normal; color: var(--lamp-warn); }
+.fp-count, .fp-empty { margin: 0; font-size: var(--t-xs); color: var(--ink-soft); }
+.fp-empty { padding: var(--space-4) 0; font-size: var(--t-sm); }
+
+/* Profile card sits beside the hovered row when there's room, below it otherwise. */
+.fp-card { position: absolute; z-index: 40; }
+.fp-card-side { left: calc(100% + 12px); top: max(0px, calc(var(--fp-top) - 40px)); }
+.fp-card-inside { left: auto; right: 12px; top: max(0px, calc(var(--fp-top) - 40px)); }
+.fp-card-below { left: 0; top: var(--fp-bottom); width: min(360px, 100%); }
+@media (max-width: 560px) {
+  .fp-meta { display: none; }
+}

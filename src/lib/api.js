@@ -75,13 +75,13 @@ export async function listRequests({ statuses, operatorId, studentId, guideId, l
   if (limit) q = q.limit(limit);
   return unwrap(await q);
 }
-/** r.guideId = the faculty guide's profile id (from listFaculty). Starts at faculty_review. */
+/** r.guideEmail = the guide picked from the faculty directory; r.guideId = their profile id if they have an account. Starts at faculty_review. */
 export async function submitRequest(r) {
   return unwrap(await supabase.rpc('submit_request', {
-    p_machine_id: r.machineId, p_guide_id: r.guideId, p_title: r.title, p_purpose: r.purpose,
+    p_machine_id: r.machineId, p_guide_id: r.guideId || null, p_title: r.title, p_purpose: r.purpose,
     p_material: r.material || null, p_quantity: r.quantity ? Number(r.quantity) : null,
     p_preferred_date: r.preferredDate || null, p_est_hours: r.estHours ? Number(r.estHours) : null,
-    p_file_url: r.fileUrl || null, p_file_name: r.fileName || null,
+    p_file_url: r.fileUrl || null, p_file_name: r.fileName || null, p_guide_email: r.guideEmail || null,
   }));
 }
 /** Faculty guide's decision. decision: 'approve' | 'changes' | 'reject' (note required for the last two). */

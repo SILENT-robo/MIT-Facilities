@@ -28,23 +28,3 @@
   .fd-row { grid-template-columns: 1fr; }
 }
 
-.fd-card {
-  position: absolute; z-index: 30; left: var(--space-2); top: calc(100% - 4px);
-  width: min(360px, calc(100vw - 32px)); background: var(--paper);
-  border: 1px solid var(--steel-200); border-top: 3px solid var(--orange); border-radius: var(--radius-md);
-  box-shadow: 0 12px 32px rgba(43, 37, 34, 0.18); padding: var(--space-4);
-  display: grid; gap: var(--space-3); font-size: var(--t-sm);
-}
-.fd-card-above { top: auto; bottom: calc(100% - 4px); }
-.fd-card-top { display: flex; gap: var(--space-3); align-items: center; }
-.fd-photo { width: 96px; height: 96px; flex: none; border-radius: var(--radius-md); object-fit: cover; object-position: top; background: var(--steel-100); }
-.fd-initials { display: grid; place-items: center; font-size: var(--t-xl); font-weight: 700; color: var(--steel-600); }
-.fd-card-id { display: grid; gap: 2px; min-width: 0; }
-.fd-card-id strong { font-size: var(--t-md); }
-.fd-card-id span { color: var(--ink-soft); }
-.fd-dept { font-size: var(--t-xs); }
-.fd-card-email { color: var(--orange-deep); overflow-wrap: anywhere; }
-.fd-areas > span { display: block; font-size: var(--t-xs); color: var(--ink-soft); margin-bottom: var(--space-1); }
-.fd-areas ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.fd-areas li { background: var(--steel-100); border: 1px solid var(--steel-200); border-radius: 999px; padding: 2px 8px; font-size: var(--t-xs); }
-.fd-profile { font-weight: 600; color: var(--laterite); }
