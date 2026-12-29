@@ -161,6 +161,12 @@ test('old rows that break the new limits do not block anything after the upgrade
   } finally { await old.close(); }
 });
 
+test('request numbers keep working past 9,999', async () => {
+  await d.pg.exec("select setval('public.request_ref_seq', 9998)");
+  assert.equal((await submit(stu, m1)).ref_code, 'MS-9999');
+  assert.equal((await submit(stu, m2)).ref_code, 'MS-10000');
+});
+
 test('a retried request is not saved twice', async () => {
   const key = { p_client_key: '11111111-1111-4111-8111-111111111111' };
   const first = await submit(stu, m1, key);

@@ -434,6 +434,14 @@ $$;
 -- =====================================================================
 alter table public.requests add column if not exists late_cancel boolean not null default false;
 
+-- MS-0001 ... MS-9999, MS-10000 and on. The old default cut numbers to four
+-- digits, so request 10,000 would have clashed with MS-1000.
+create or replace function public.next_request_ref()
+returns text language sql volatile security definer set search_path = '' as $$
+  select 'MS-' || lpad(n::text, greatest(4, length(n::text)), '0') from nextval('public.request_ref_seq') n
+$$;
+alter table public.requests alter column ref_code set default public.next_request_ref();
+
 -- Bring old rows within the limits first. A rule that an old row breaks would
 -- otherwise block every later change to that row, even finishing the job.
 update public.requests set title = left(title, 160), purpose = left(purpose, 5000), material = left(material, 500),
@@ -1092,7 +1100,7 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.is_faculty() then raise exception 'Only faculty can see the class list'; end if;
   return query select p.id, p.full_name, p.email, p.reg_no, p.department, p.class_name
-    from public.profiles p where p.role = 'student' order by p.full_name;
+    from public.profiles p where p.role = 'student' order by p.full_name, p.id;
 end $$;
 
 create or replace function public.save_class_grouping(
@@ -1198,7 +1206,7 @@ declare f record;
     'write_audit', 'audit_profile', 'audit_machine', 'audit_machine_operator', 'audit_request',
     'enforce_signup_email', 'sync_profile_email', 'link_faculty_requests',
     'profiles_faculty_sync', 'resolve_guide', 'guide_ok', 'guard_profile', 'check_request_input',
-    'release_jobs', 'release_guide', 'release_before_delete', 'lock_schedule', 'audit_rules', 'check_booking_limits', 'notify', 'notify_incharges', 'notify_request_change', 'notify_job_released',
+    'release_jobs', 'release_guide', 'release_before_delete', 'lock_schedule', 'next_request_ref', 'audit_rules', 'check_booking_limits', 'notify', 'notify_incharges', 'notify_request_change', 'notify_job_released',
     'guard_grouping', 'touch_updated_at'];
 begin
   for f in select p.oid::regprocedure as sig, p.proname from pg_proc p

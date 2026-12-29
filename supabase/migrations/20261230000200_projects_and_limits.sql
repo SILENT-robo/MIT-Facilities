@@ -394,9 +394,8 @@ $$;
 create or replace function public.my_projects()
 returns setof jsonb language sql stable security definer set search_path = '' as $$
   select public.project_summary(p) from public.projects p
-   where exists (select 1 from public.project_members m where m.project_id = p.id and m.student_id = (select auth.uid()))
-      or (p.guide_id = (select auth.uid()) and public.is_faculty())
-      or (p.status <> 'closed' and public.is_incharge())
+   where p.id in (select public.my_project_ids()
+                  union select id from public.projects where status <> 'closed' and (select public.is_incharge()))
    order by p.status = 'closed', p.created_at desc limit 500
 $$;
 create or replace function public.project_details(p_project_id uuid)
