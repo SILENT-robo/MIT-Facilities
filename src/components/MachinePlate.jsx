@@ -5,7 +5,7 @@ import { fmtDateTime } from '../lib/format.js';
  * The machine nameplate. Pass onSelect to make it a toggle button;
  * pass children to add controls in the foot.
  */
-export default function MachinePlate({ machine, onSelect, selected, children, showDescription = true, showNote = true }) {
+export default function MachinePlate({ machine, onSelect, selected, children, showDescription = true, showNote = true, now = new Date() }) {
   const down = machine.status === 'maintenance' || machine.status === 'out_of_service' || machine.active === false;
   const backBy = down && machine.active !== false && machine.down_until;
   const Tag = onSelect ? 'button' : 'article';
@@ -22,7 +22,7 @@ export default function MachinePlate({ machine, onSelect, selected, children, sh
         {showNote && machine.status !== 'available' && machine.status_note && <p className="plate-desc plate-note">{machine.status_note}</p>}
         {backBy && (
           <p className="plate-desc plate-note">
-            {new Date(backBy) > new Date() ? 'Back by' : 'Was due back by'} {fmtDateTime(backBy)}
+            {new Date(backBy) > now ? 'Back by' : 'Was due back by'} {fmtDateTime(backBy)}
           </p>
         )}
       </span>

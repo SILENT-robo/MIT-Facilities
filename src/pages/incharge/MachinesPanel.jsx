@@ -4,8 +4,9 @@ import Dialog from '../../components/Dialog.jsx';
 import MachinePlate from '../../components/MachinePlate.jsx';
 import Notice from '../../components/Notice.jsx';
 import {
-  addMachine, assignOperator, getMachineShopFacility, setMachineActive, setMachineStatus, unassignOperator,
+  addMachine, assignOperator, listRequests, setMachineActive, setMachineStatus, unassignOperator,
 } from '../../lib/api.js';
+import { useLiveQuery } from '../../hooks/useLiveQuery.js';
 import { MACHINE_STATUS } from '../../lib/format.js';
 import { backByISO, backByParts } from '../../components/slots.js';
 
@@ -13,15 +14,17 @@ import { backByISO, backByParts } from '../../components/slots.js';
 const CHOICES = ['available', 'maintenance', 'out_of_service'];
 const jobs = (n) => `${n} booked ${n === 1 ? 'job' : 'jobs'}`;
 
-export default function MachinesPanel({ machines, requests, operators, links, reload }) {
+export default function MachinesPanel({ machines, facilities, operators, links, reload }) {
   const [msg, setMsg] = useState(null);
+  // Only used to say how many jobs a change would send back.
+  const booked = useLiveQuery(() => listRequests({ statuses: ['scheduled'] }), ['requests']);
 
   // Throws on failure, so the error can be shown next to the button that was pressed.
   async function run(fn, success) {
     setMsg(null);
     const result = await fn();
     setMsg({ kind: 'success', text: typeof success === 'function' ? success(result) : success });
-    await reload();
+    await Promise.all([reload(), booked.reload()]);
   }
 
   return (
@@ -36,11 +39,11 @@ export default function MachinesPanel({ machines, requests, operators, links, re
       <div className="ic-machine-grid">
         {machines.map((m) => (
           <MachineCard key={`${m.id}:${m.status}:${m.status_note || ''}:${m.down_until || ''}`} m={m}
-            booked={requests.filter((r) => r.status === 'scheduled' && r.machine_id === m.id)}
+            booked={booked.data && booked.data.filter((r) => r.machine_id === m.id)}
             operators={operators} links={links} run={run} />
         ))}
       </div>
-      <AddMachine run={run} />
+      {facilities.length > 0 && <AddMachine run={run} facilities={facilities} />}
     </div>
   );
 }
@@ -84,8 +87,8 @@ function MachineCard({ m, booked, operators, links, run }) {
   // How many booked jobs the database will send back if this is saved as typed.
   let until = null;
   try { until = backByISO(backBy); } catch { /* the form says so when it is saved */ }
-  const affected = booked.filter((r) => !until || new Date(r.scheduled_start) < new Date(until)).length;
-  const effect = !affected ? `No booked jobs ${until ? 'before then ' : ''}are affected.`
+  const affected = (booked || []).filter((r) => !until || new Date(r.scheduled_start) < new Date(until)).length;
+  const effect = !booked ? 'Booked jobs in that time go back to the review list for a new slot.' : !affected ? `No booked jobs ${until ? 'before then ' : ''}are affected.`
     : `${jobs(affected)}${until ? ' before then' : ''} will go back to the review list for a new slot.${until ? '' : ' Add a time to keep the jobs booked after it.'}`;
 
   return (
@@ -160,7 +163,7 @@ function MachineCard({ m, booked, operators, links, run }) {
         <Dialog title={`Take ${label} out of service?`} onClose={() => { if (!busy) { setConfirming(false); setErr(null); } }}>
           <p>Students will no longer be able to request it, and nobody can be scheduled on it until you return it to service.</p>
           <p>
-            {booked.length
+            {!booked ? 'Any booked jobs lose their slots and go back to the review list. The students are told.' : booked.length
               ? `${jobs(booked.length)} will lose ${booked.length === 1 ? 'its slot and go' : 'their slots and go'} back to the review list. The students are told.`
               : 'It has no booked jobs, so no one loses a slot.'}
           </p>
@@ -180,7 +183,7 @@ function MachineCard({ m, booked, operators, links, run }) {
   );
 }
 
-function AddMachine({ run }) {
+function AddMachine({ run, facilities }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
 
@@ -193,12 +196,11 @@ function AddMachine({ run }) {
     setBusy(true); setErr(null);
     try {
       await run(async () => {
-        const facility = await getMachineShopFacility();
         await addMachine({
           code, name,
           category: f.get('category').trim() || null,
           description: f.get('description').trim() || null,
-          facility_id: facility.id,
+          facility_id: f.get('facility') || facilities[0].id,
         });
       }, `${code} ${name} was added.`);
       form.reset();
@@ -211,6 +213,13 @@ function AddMachine({ run }) {
       <h2 id="ic-add-machine">Add a machine</h2>
       <Notice kind="error">{err}</Notice>
       <form onSubmit={onSubmit}>
+        {facilities.length > 1 && (
+          <label className="field"><span>Facility</span>
+            <select name="facility" defaultValue={facilities[0].id}>
+              {facilities.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </select>
+          </label>
+        )}
         <div className="field-row">
           <label className="field"><span>Code</span>
             <input name="code" required maxLength={20} placeholder="L-07" />

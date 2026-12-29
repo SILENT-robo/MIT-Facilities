@@ -1,17 +1,20 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { signOut } from '../lib/api.js';
 import AuthPanel from './AuthPanel.jsx';
 import Notice from './Notice.jsx';
+import { FacultySetupContext, FacultySetupPanel } from './FacultySetup.jsx';
 
 /**
  * Shows the sign-in form until someone with one of `roles` is signed in.
  * Renders children(profile) once they are.
  */
 export default function RoleGate({ session, profile, roles, heading, intro, allowSignUp, emailPlaceholder, children }) {
+  const facultySetup = useContext(FacultySetupContext);
   if (session === undefined) return <p className="loading">Loading</p>;
   if (!session) return <AuthPanel heading={heading} intro={intro} allowSignUp={allowSignUp} emailPlaceholder={emailPlaceholder} />;
   if (!profile) return <p className="loading">Loading your profile</p>;
   if (!roles.includes(profile.role)) {
+    if (roles.includes('faculty') && facultySetup.step !== 'none') return <FacultySetupPanel />;
     return (
       <div className="empty">
         <h3>This page is for {roles.map(labelOf).join(' or ')} accounts</h3>

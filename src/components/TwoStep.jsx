@@ -56,8 +56,9 @@ function CodeForm({ label = '6-digit code', submitLabel, busyLabel = 'Checking',
  * Holds back a staff page until the session has passed two-step sign-in, for
  * people who have it turned on. Put it outside anything that loads data: until
  * then the database treats them as having no staff access.
+ * codeOnly: ask for the code if they use one, but do not make anyone set it up.
  */
-export function TwoStepGate({ children }) {
+export function TwoStepGate({ children, codeOnly = false }) {
   const [status, setStatus] = useState(null);
   const [error, setError] = useState(null);
   const [leaving, setLeaving] = useState(false);
@@ -120,7 +121,7 @@ export function TwoStepGate({ children }) {
   }
 
   // The workshop can require two-step sign-in for all staff.
-  if (!status.allowed) {
+  if (!status.allowed && !codeOnly) {
     return (
       <div className="ts-gate">
         <Notice kind="info">Staff accounts need two-step sign-in. Set it up here to carry on.</Notice>

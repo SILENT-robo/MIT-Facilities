@@ -39,7 +39,7 @@ export default function StaffPanel({ me, faculty = [], machines, operators, link
     try {
       await setStaffRole(o.email, 'student');
       setMsg({ where: o.role, kind: 'success', text: o.role === 'faculty'
-        ? `${o.full_name || o.email} is no longer a faculty member. Requests waiting for them went back to the students.`
+        ? `${o.full_name || o.email} is no longer a faculty member. Projects and requests waiting for them went back to the students.`
         : `${o.full_name || o.email} is no longer an operator and was unassigned from all machines. Any jobs booked with them are back on the review list.` });
       setRemoving(null);
       await reload();
@@ -155,7 +155,7 @@ export default function StaffPanel({ me, faculty = [], machines, operators, link
 
       <section className="panel ic-add" aria-labelledby="ic-reg-no">
         <h2 id="ic-reg-no">Correct a registration number</h2>
-        <p className="ic-muted">Students can set their number once. If it is wrong, check their ID card and correct it here.</p>
+        <p className="ic-muted">Students can set their number once, and teammates use it to add them to projects. If it is wrong, check their ID card and correct it here.</p>
         {noteFor('reg')}
         <form onSubmit={onFixRegNo} className="ic-inline">
           <label className="field"><span>Student's email</span>
@@ -175,7 +175,7 @@ export default function StaffPanel({ me, faculty = [], machines, operators, link
           {removing.role === 'faculty' ? (
             <p>
               {removing.full_name || removing.email} will go back to a student account and can no longer approve requests.
-              Requests waiting for them go back to the student to choose another guide.
+              Their projects need a new guide, and requests waiting for them go back to the students.
               They will not get faculty access back automatically. To undo this, add them again on this tab.
             </p>
           ) : (

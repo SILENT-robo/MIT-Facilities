@@ -421,6 +421,22 @@ language sql stable security definer set search_path = '' as $$
   ) q where q.until is not null and public.is_head()
 $$;
 
+-- In-charge: one row per no-show that still counts, so the queue can put those students later.
+create or replace function public.counted_no_shows()
+returns table (student_id uuid) language sql stable security definer set search_path = '' as $$
+  select r.student_id from public.requests r join public.profiles p on p.id = r.student_id
+   where r.status = 'no_show' and (select public.is_incharge())
+     and r.no_show_at > now() - make_interval(days => (select no_show_window_days from public.booking_rules))
+     and r.no_show_at > coalesce(p.no_show_cleared_at, '-infinity')
+   order by r.id
+$$;
+-- In-charge: hours the request's project (or student) already has in the week of p_at, across every facility.
+create or replace function public.booked_hours_that_week(p_request_id uuid, p_at timestamptz)
+returns numeric language sql stable security definer set search_path = '' as $$
+  select public.hours_in_week(r.project_id, r.student_id, p_at, r.id) from public.requests r
+   where r.id = p_request_id and public.manages_facility(r.facility_id)
+$$;
+
 -- =====================================================================
 -- 5. Requests belong to a project
 -- =====================================================================
@@ -841,7 +857,7 @@ do $$
 declare f record;
   v_signed_in text[] := array['get_booking_rules', 'update_booking_rules', 'is_project_member', 'my_project_ids', 'can_see_project',
     'create_project', 'add_project_member', 'remove_project_member', 'close_project', 'review_project', 'set_project_guide',
-    'lift_pause', 'my_projects', 'project_details', 'my_pause', 'list_pauses', 'submit_request', 'resubmit_request', 'my_slot_offers', 'respond_slot_offer'];
+    'lift_pause', 'my_projects', 'project_details', 'my_pause', 'list_pauses', 'counted_no_shows', 'booked_hours_that_week', 'submit_request', 'resubmit_request', 'my_slot_offers', 'respond_slot_offer'];
   v_internal text[] := array['audit_project', 'audit_project_member', 'add_member_by_reg_no', 'pause_until', 'hours_in_week',
     'project_summary', 'use_project_guide', 'confirm_project_on_approval', 'projects_follow_guide', 'check_booking_limits',
     'offer_slot', 'run_housekeeping', 'withdraw_offers', 'offer_freed_slot'];

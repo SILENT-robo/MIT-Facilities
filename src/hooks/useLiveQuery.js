@@ -2,14 +2,19 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase.js';
 
 const BURST_MS = 250; // Changes arriving this close together share one reload.
+const SPREAD_MS = 1000; // Each open page waits up to this much longer, so they do not all ask at the same instant.
 const POLL_MS = 60_000; // Safety net in case Realtime misses something.
 const STUCK_MS = 30_000; // A request this old no longer holds up background reloads.
 
 const sameDeps = (a, b) => a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
 
+/** 'machines' or { table, event, filter } as { table, event, filter }. */
+const toSource = (t) => (typeof t === 'string' ? { table: t, event: '*' } : { ...t, event: t.event || '*' });
+
 /**
  * Runs `fetcher` and re-runs it whenever any of `tables` changes in Supabase
- * Realtime. This is what keeps the student, in-charge and operator pages in
+ * Realtime. An entry is a table name, or { table, event?, filter? } to hear only
+ * about some rows, e.g. { table: 'requests', filter: `student_id=eq.${id}` }. This is what keeps the student, in-charge and operator pages in
  * step with each other. It also catches up after a dropped connection, when the
  * tab is opened again, and once a minute while the tab is visible.
  *
@@ -20,7 +25,9 @@ export function useLiveQuery(fetcher, tables, deps = []) {
   // The result remembers which deps it belongs to, so one user's rows are never shown to the next.
   const [result, setResult] = useState({ deps, data: null, error: null, loading: true });
   const fetchRef = useRef(fetcher);
-  fetchRef.current = fetcher;
+  fetchRef.current = { fetcher, deps };
+  const sources = tables.map(toSource);
+  const sourcesKey = JSON.stringify(sources.map((s) => [s.table, s.event, s.filter || '']));
   const loadRef = useRef(null);
 
   useEffect(() => {
@@ -34,9 +41,11 @@ export function useLiveQuery(fetcher, tables, deps = []) {
 
     // Requests are numbered so a slow old answer cannot replace a newer one.
     async function load() {
+      // The page may already have moved on to other deps, whose rows must not be stored under these.
+      if (!sameDeps(fetchRef.current.deps, deps)) return;
       const n = ++started;
       try {
-        const data = await fetchRef.current();
+        const data = await fetchRef.current.fetcher();
         if (!live || n < newestOk) return;
         newestOk = n;
         setResult((prev) => ({ deps, data, error: n > newestFailed ? null : prev.error, loading: false }));
@@ -60,10 +69,12 @@ export function useLiveQuery(fetcher, tables, deps = []) {
       if (queued) loadInBackground();
     }
 
-    function refreshSoon() {
+    function refreshIn(ms) {
       if (!live || burstTimer) return;
-      burstTimer = setTimeout(() => { burstTimer = null; loadInBackground(); }, BURST_MS);
+      burstTimer = setTimeout(() => { burstTimer = null; loadInBackground(); }, ms);
     }
+    // For news that reaches every open page at once.
+    const refreshSoon = () => refreshIn(BURST_MS + Math.random() * SPREAD_MS);
 
     loadRef.current = load;
     loadInBackground();
@@ -74,18 +85,22 @@ export function useLiveQuery(fetcher, tables, deps = []) {
     };
     if (!supabase) return stop;
 
-    const channel = supabase.channel(`live-${tables.join('-')}-${Math.random().toString(36).slice(2)}`);
-    tables.forEach((table) =>
-      channel.on('postgres_changes', { event: '*', schema: 'public', table }, refreshSoon));
-    let connectedOrFailed = false;
-    channel.subscribe((status) => {
-      // The first connection needs no reload. Later ones follow a drop, so changes may have been missed.
-      if (status === 'SUBSCRIBED' && connectedOrFailed) refreshSoon();
-      connectedOrFailed = true;
+    // One channel each: Supabase refuses a whole channel if live updates are off for one of its tables.
+    const channels = sources.map(({ table, event, filter }) => {
+      const name = ['live', table, event, filter, Math.random().toString(36).slice(2)].filter(Boolean).join('-');
+      const channel = supabase.channel(name);
+      channel.on('postgres_changes', { event, schema: 'public', table, ...(filter ? { filter } : {}) }, refreshSoon);
+      let connectedOrFailed = false;
+      channel.subscribe((status) => {
+        // The first connection needs no reload. Later ones follow a drop, so changes may have been missed.
+        if (status === 'SUBSCRIBED' && connectedOrFailed) refreshSoon();
+        connectedOrFailed = true;
+      });
+      return channel;
     });
 
     const isVisible = () => document.visibilityState === 'visible';
-    const onVisible = () => { if (isVisible()) refreshSoon(); };
+    const onVisible = () => { if (isVisible()) refreshIn(BURST_MS); };
     window.addEventListener('online', refreshSoon);
     document.addEventListener('visibilitychange', onVisible);
     const poll = setInterval(onVisible, POLL_MS);
@@ -95,10 +110,10 @@ export function useLiveQuery(fetcher, tables, deps = []) {
       clearInterval(poll);
       window.removeEventListener('online', refreshSoon);
       document.removeEventListener('visibilitychange', onVisible);
-      supabase.removeChannel(channel);
+      channels.forEach((c) => supabase.removeChannel(c));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [...deps, sourcesKey]);
 
   const reload = useCallback(() => loadRef.current?.() ?? Promise.resolve(), []);
 

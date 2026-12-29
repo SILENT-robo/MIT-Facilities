@@ -1,22 +1,19 @@
 import StatusLamp, { toneOf } from '../../components/StatusLamp.jsx';
 import { fmtTime } from '../../lib/format.js';
+import { useBookingRules } from '../../hooks/useBookingRules.js';
 import JobDetails from './JobDetails.jsx';
 import { isDown, slotLabel } from '../../components/slots.js';
 import { fmtWeekday, fmtDuration, istDay } from './time.js';
 
-// The database checks the same limits (booking_rules).
-const EARLY_START_MS = 30 * 6e4;
-const NO_SHOW_GRACE_MS = 15 * 6e4;
-
 /** Why a scheduled job cannot be started yet, or null. */
-function whyNotStart(start, machine, now) {
+function whyNotStart(start, machine, now, earlyMinutes) {
   if (machine && (machine.active === false || isDown(machine))) {
     return `${machine.code} is marked as down. Mark it available under My machines first, or ask the in-charge.`;
   }
-  if (start && start - now > EARLY_START_MS) {
-    const from = new Date(start - EARLY_START_MS);
+  if (start && start - now > earlyMinutes * 6e4) {
+    const from = new Date(start - earlyMinutes * 6e4);
     const day = istDay(from) === istDay(now) ? '' : ` on ${fmtWeekday(from)}`;
-    return `You can start this from ${fmtTime(from)}${day}, 30 minutes before its slot.`;
+    return `You can start this from ${fmtTime(from)}${day}${earlyMinutes ? `, ${fmtDuration(earlyMinutes * 6e4)} before its slot` : ''}.`;
   }
   return null;
 }
@@ -27,11 +24,12 @@ function whyNotStart(start, machine, now) {
  * machine: the live machine row, for its status. locked: another job is being saved.
  */
 export default function JobCard({ job, variant, machine: live, now, busy, locked, showDate, onStart, onComplete, onStop, onNoShow }) {
+  const rules = useBookingRules();
   const start = job.scheduled_start && new Date(job.scheduled_start);
   const late = variant === 'next' && start && start <= now;
   const machine = job.machine;
-  const cannotStart = variant === 'next' ? whyNotStart(start, live, now) : null;
-  const canNoShow = late && onNoShow && now - start >= NO_SHOW_GRACE_MS;
+  const cannotStart = variant === 'next' ? whyNotStart(start, live, now, rules.early_start_minutes) : null;
+  const canNoShow = late && onNoShow && now - start >= rules.no_show_grace_minutes * 6e4;
   const crossesMidnight = start && istDay(job.scheduled_start) !== istDay(job.scheduled_end);
 
   return (

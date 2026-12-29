@@ -169,6 +169,8 @@ export async function uploadToDrive(file, { hintEmail, onProgress, onStage } = {
   };
 }
 
+const DRIVE_HOST = /^(drive|docs)\.google\.com$/;
+
 /** Light check for a pasted link. Any https link is accepted; Drive links get a friendlier label. */
 export function checkPastedLink(raw) {
   const v = (raw || '').trim();
@@ -177,6 +179,11 @@ export function checkPastedLink(raw) {
   try { u = new URL(v); } catch { return { ok: false, error: 'That does not look like a link. Copy the full address starting with https://' }; }
   if (u.protocol !== 'https:') return { ok: false, error: 'The link must start with https://' };
   if (u.username || u.password) return { ok: false, error: 'That link has a username or password in it. Paste a plain share link instead' };
-  const isDrive = /(^|\.)drive\.google\.com$|(^|\.)docs\.google\.com$/.test(u.hostname);
-  return { ok: true, url: u.toString(), isDrive };
+  const url = u.toString();
+  // The database applies the same two checks when the request is sent.
+  if (url.length > 2000) return { ok: false, error: 'That link is too long. Use the short share link from Google Drive' };
+  if (!/^https:\/\/[a-z0-9][a-z0-9.-]*\.[a-z0-9-]*[a-z0-9](:\d{1,5})?([/?#][^\s\\]*)?$/i.test(url)) {
+    return { ok: false, error: 'That does not look like a full link. Copy the whole address again' };
+  }
+  return { ok: true, url, host: u.host, isDrive: DRIVE_HOST.test(u.hostname) };
 }

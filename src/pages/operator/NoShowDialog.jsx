@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import Dialog from '../../components/Dialog.jsx';
 import Notice from '../../components/Notice.jsx';
+import { useBookingRules } from '../../hooks/useBookingRules.js';
 
 /** Confirms that the student did not turn up, since it counts against them. */
 export default function NoShowDialog({ job, onClose, onConfirm }) {
+  const rules = useBookingRules();
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -18,7 +20,7 @@ export default function NoShowDialog({ job, onClose, onConfirm }) {
   return (
     <Dialog title={`Mark ${job.ref_code} as a no-show?`} onClose={() => !busy && onClose()}>
       <p className="op-dialog-lead">
-        {job.student?.full_name || 'The student'} did not come for {job.title}. Their slot is freed, they and their faculty guide are told, and it counts against them.
+        {job.student?.full_name || 'The student'} did not come for {job.title}. Their slot is freed, they and their faculty guide are told, and it counts against them. After {rules.no_show_limit} no-shows within {rules.no_show_window_days} days they cannot send new requests for {rules.no_show_pause_days} days.
       </p>
       <form onSubmit={submit}>
         <label className="field">

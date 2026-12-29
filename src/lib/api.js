@@ -233,11 +233,13 @@ export async function listRequests({ statuses, operatorId, studentId, guideId, s
     return q;
   }, limit);
 }
-/** Student ids, one per no-show since `since` (ISO time). In-charge only sees them all. */
-export async function listNoShowStudents(since) {
-  const rows = await everyPage(() => supabase.from('requests').select('student_id')
-    .eq('status', 'no_show').gte('no_show_at', since).order('id'));
-  return rows.map((r) => r.student_id);
+/** In-charge: student ids, one per no-show that still counts (inside the window and not lifted). */
+export async function listNoShowStudents() {
+  return (await everyPage(() => supabase.rpc('counted_no_shows'))).map((r) => r.student_id);
+}
+/** In-charge: hours the request's project already has in the week of `at` (ISO time), across every facility. */
+export async function getWeekHours(requestId, at) {
+  return Number(unwrap(await supabase.rpc('booked_hours_that_week', { p_request_id: requestId, p_at: at })) || 0);
 }
 /**
  * Send a request on one of the student's projects; the guide comes from the project.

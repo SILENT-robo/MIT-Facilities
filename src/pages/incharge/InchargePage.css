@@ -185,3 +185,42 @@
 .ic-noshow.is-penalised { color: var(--lamp-stop); }
 .ic-slot-act { display: flex; gap: var(--space-2); justify-content: flex-end; flex-wrap: wrap; }
 @media (max-width: 860px) { .ic-slot-act { justify-content: flex-start; } }
+
+/* Overdue jobs at the top of the schedule */
+.ic-overdue-note { margin: var(--space-2) 0; }
+.ic-late-note { color: var(--lamp-stop); font-weight: 600; }
+
+/* Project behind a request, in the review dialog */
+.ic-project { border: 1px solid var(--steel-200); border-radius: var(--radius-sm); padding: var(--space-3); margin-bottom: var(--space-4); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ic-project h3 { font-size: var(--t-md); margin-bottom: var(--space-1); }
+.ic-project p { margin: 0 0 var(--space-2); }
+.ic-project > :last-child { margin-bottom: 0; }
+.ic-project summary { cursor: pointer; font-weight: 600; padding: var(--space-1) 0; }
+.ic-project ul { margin: 0 0 var(--space-2); padding-left: var(--space-4); }
+.ic-project li { margin-bottom: var(--space-1); }
+.ic-reject-note { display: block; color: var(--ink-soft); white-space: pre-line; }
+.ic-unsafe { color: var(--lamp-stop); font-weight: 600; }
+.ic-week-hours { font-size: var(--t-sm); margin: 0 0 var(--space-4); }
+.ic-week-hours.is-over { color: var(--lamp-stop); font-weight: 600; }
+
+/* Rules */
+.ic-paused { margin-bottom: var(--space-6); }
+.ic-rule-group { border: 0; padding: 0; margin: 0 0 var(--space-5); min-width: 0; }
+.ic-rule-group legend { font-weight: 700; font-size: var(--t-lg); font-variation-settings: 'wdth' 80; padding: 0; margin-bottom: var(--space-2); }
+.ic-rule { display: grid; grid-template-columns: minmax(180px, 1fr) 13rem minmax(0, 2fr); gap: var(--space-1) var(--space-4); align-items: center; padding: var(--space-3) 0; border-top: 1px solid var(--steel-200); font-size: var(--t-sm); }
+.ic-rule label { font-weight: 600; }
+.ic-rule small { color: var(--ink-soft); font-size: var(--t-xs); }
+.ic-rule-input { display: flex; align-items: center; gap: var(--space-2); }
+.ic-rule-input input { width: 6rem; min-height: 38px; padding: var(--space-1) var(--space-2); border: 1.5px solid var(--steel-400); border-radius: var(--radius-sm); background: var(--paper); }
+.ic-rule-input input[aria-invalid='true'] { border-color: var(--lamp-stop); }
+.ic-rule-problem { color: var(--lamp-stop); }
+@media (max-width: 720px) { .ic-rule { grid-template-columns: 1fr; } }
+
+/* Activity log */
+.ic-act-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.ic-act-head h2 { margin: 0; }
+.ic-act-day { margin-bottom: var(--space-4); }
+.ic-act-day h3 { font-size: var(--t-md); border-bottom: 1px solid var(--ink); padding-bottom: var(--space-1); margin-bottom: 0; }
+.ic-act-day ol { list-style: none; margin: 0; padding: 0; font-size: var(--t-sm); }
+.ic-act-day li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--steel-200); overflow-wrap: anywhere; }
+.ic-act-day time { color: var(--ink-soft); font-variant-numeric: tabular-nums; }

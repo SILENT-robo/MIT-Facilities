@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import RoleGate from '../../components/RoleGate.jsx';
 import { TwoStepGate, TwoStepSettings } from '../../components/TwoStep.jsx';
 import Notice from '../../components/Notice.jsx';
+import { useNow } from '../../hooks/useNow.js';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
-import { listRequests, listMachines, listMachineOperators, operatorUpdateJob, setMachineStatus, markNoShow } from '../../lib/api.js';
+import { listRecentlyFinished, listRequests, listMachines, listMachineOperators, operatorUpdateJob, setMachineStatus, markNoShow } from '../../lib/api.js';
 import { MACHINE_STATUS } from '../../lib/format.js';
 import JobCard from './JobCard.jsx';
 import JobQueue from './JobQueue.jsx';
@@ -29,7 +30,14 @@ export default function OperatorPage({ session, profile }) {
   );
 }
 
-const JOB_STATUSES = ['scheduled', 'in_progress', 'completed'];
+const DONE_SHOWN = 10;
+async function loadJobs(operatorId) {
+  const [active, finished] = await Promise.all([
+    listRequests({ operatorId, statuses: ['scheduled', 'in_progress'] }),
+    listRecentlyFinished({ operatorId, statuses: ['completed'], limit: DONE_SHOWN }),
+  ]);
+  return [...active, ...finished];
+}
 
 function OperatorDesk({ profile }) {
   const now = useNow(30000);
@@ -41,8 +49,8 @@ function OperatorDesk({ profile }) {
   const [noShowing, setNoShowing] = useState(null);
 
   const jobsQ = useLiveQuery(
-    () => listRequests({ operatorId: profile.id, statuses: JOB_STATUSES }),
-    ['requests'],
+    () => loadJobs(profile.id),
+    [{ table: 'requests', filter: `operator_id=eq.${profile.id}` }],
     [profile.id],
   );
   const machinesQ = useLiveQuery(
@@ -65,7 +73,7 @@ function OperatorDesk({ profile }) {
   const done = jobs
     .filter((j) => j.status === 'completed')
     .sort((a, b) => new Date(b.completed_at || 0) - new Date(a.completed_at || 0))
-    .slice(0, 10);
+    .slice(0, DONE_SHOWN);
   const lateCount = upNext.filter((j) => j.scheduled_start && new Date(j.scheduled_start) <= now).length;
 
   async function startJob(job) {
@@ -194,14 +202,4 @@ function summary(loading, running, next, late) {
   let s = `${parts.join(' and ')}.`;
   if (late) s += ` ${late} ${late === 1 ? 'is' : 'are'} past the start time.`;
   return s;
-}
-
-/** Current time, refreshed on an interval so late flags and run times stay current. */
-function useNow(ms) {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), ms);
-    return () => clearInterval(t);
-  }, [ms]);
-  return now;
 }
