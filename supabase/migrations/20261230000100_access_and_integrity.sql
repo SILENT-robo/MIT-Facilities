@@ -770,6 +770,7 @@ end $$;
 -- Limits the in-charge can knowingly step over with p_override.
 -- Blank means "use the general hours".
 alter table public.facilities
+  add column if not exists kind text not null default 'workshop',   -- 'workshop' | 'lab' | 'printing' | 'room'
   add column if not exists open_time time,
   add column if not exists close_time time,
   add column if not exists closed_weekdays integer[];

@@ -195,7 +195,7 @@ export async function getMachineShopFacility() {
 const REQUEST_FIELDS = `id, ref_code, status, title, purpose, material, quantity, faculty_guide, file_url, file_name,
   preferred_date, est_hours, incharge_note, no_show_at, operator_note, faculty_note, faculty_reviewed_at, guide_id, guide_email, late_cancel, safety_confirmed, project_id, created_at, updated_at, reviewed_at,
   scheduled_start, scheduled_end, started_at, completed_at, machine_id, operator_id, student_id,
-  machine:machines(id, code, name, category),
+  machine:machines(id, code, name, category, needs_operator, facility:facilities(id, name, kind)),
   project:projects(id, title, status, deadline),
   student:profiles!requests_student_id_fkey(id, full_name, email, reg_no, department, class_name),
   operator:profiles!requests_operator_id_fkey(id, full_name, email),
@@ -269,11 +269,11 @@ export async function cancelRequest(id) {
  * guideEmail is only for requests from before projects (no project_id) whose guide has gone.
  * On a project, name the new guide with setProjectGuide first.
  */
-export async function resubmitRequest(id, { purpose, material, preferredDate, estHours, file, guideEmail }) {
+export async function resubmitRequest(id, { purpose, material, quantity, preferredDate, estHours, file, guideEmail }) {
   return unwrap(await supabase.rpc('resubmit_request', {
     p_request_id: id, p_purpose: purpose, p_material: material || null,
     p_preferred_date: preferredDate || null, p_est_hours: estHours ? Number(estHours) : null,
-    p_file_url: file === undefined ? null : (file?.url || ''), p_file_name: file?.name || null, p_guide_email: guideEmail || null,
+    p_file_url: file === undefined ? null : (file?.url || ''), p_file_name: file?.name || null, p_guide_email: guideEmail || null, p_quantity: quantity ? Number(quantity) : null,
   }));
 }
 /** In-charge: change the guide of a request that is waiting for faculty. On a project this changes the whole project's guide. */

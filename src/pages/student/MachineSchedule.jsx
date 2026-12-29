@@ -12,7 +12,7 @@ const fmtKey = (k, opts) => keyToDate(k).toLocaleDateString('en-IN', { timeZone:
 const hoursText = (h) => `${Number.isInteger(h) ? h : h.toFixed(1)} h`;
 const SHORT = { free: 'Free', medium: 'Filling', busy: 'Busy', closed: 'Closed' };
 
-/** Month slot picker for one machine. No names, just times. */
+/** Month slot picker for one machine or room. No names, just times. rules: with the facility's own hours already in. */
 export default function MachineSchedule({ machine, rules, selectedDate, onSelectDate, onLevel }) {
   const today = todayISO();
   const span = Math.min(rules.booking_horizon_days, MAX_SPAN);
@@ -44,7 +44,7 @@ export default function MachineSchedule({ machine, rules, selectedDate, onSelect
 
   return (
     <section className="panel st-schedule" aria-labelledby="st-sched-h">
-      <h3 id="st-sched-h">Pick a day on {machine.code}</h3>
+      <h3 id="st-sched-h">Pick a day for {machine.code}</h3>
       <p className="st-schedule-intro">The next {span} days. Green days are mostly free, yellow days are filling up and red days are busy. Choose a day to use it as your preferred date.</p>
       {error && (
         <p className="st-muted">

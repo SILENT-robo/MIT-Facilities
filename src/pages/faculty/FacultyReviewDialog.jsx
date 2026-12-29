@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import Dialog from '../../components/Dialog.jsx';
 import SeenNotice from '../student/SeenNotice.jsx';
-import { requestProfile } from '../../lib/requestProfiles.js';
 import ProjectContext from './ProjectContext.jsx';
 import { facultyReviewRequest } from '../../lib/api.js';
 
@@ -11,7 +10,7 @@ const DECISIONS = [
   { id: 'reject', label: 'Reject request' },
 ];
 
-export default function FacultyReviewDialog({ request: r, project, rules, onClose, onDone }) {
+export default function FacultyReviewDialog({ request: r, place, project, rules, onClose, onDone }) {
   const [decision, setDecision] = useState('approve');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,7 +24,7 @@ export default function FacultyReviewDialog({ request: r, project, rules, onClos
     setBusy(true);
     try {
       await facultyReviewRequest(r.id, { decision, note: note.trim() });
-      onDone(decision === 'approve' ? `${r.ref_code} sent to the workshop in-charge.`
+      onDone(decision === 'approve' ? `${r.ref_code} sent to the ${place.room ? 'in-charge' : 'workshop in-charge'}.`
         : decision === 'changes' ? `${r.ref_code} went back to the student with your note.`
           : `${r.ref_code} was rejected. The student can see your note.`);
     } catch (e2) {
@@ -42,9 +41,9 @@ export default function FacultyReviewDialog({ request: r, project, rules, onClos
     <Dialog title={`Review ${r.ref_code}`} onClose={() => !busy && onClose()}>
       <p className="fa-sub">
         {r.title}, from {r.student?.full_name || 'a student'}
-        {r.machine ? ` on ${r.machine.code} ${r.machine.name}` : ''}.
+        {r.machine ? ` ${place.room ? 'for' : 'on'} ${r.machine.code} ${r.machine.name}` : ''}.
       </p>
-      {requestProfile(r.machine).safety && (
+      {place.profile(r.machine).safety && (
         <p className="fa-sub">{r.safety_confirmed ? 'The student says they have done the safety induction for this lab.' : 'The student has not confirmed the safety induction for this lab.'}</p>
       )}
       <form onSubmit={submit} noValidate>

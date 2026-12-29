@@ -361,6 +361,7 @@ returns numeric language sql stable security definer set search_path = '' as $$
    where status in ('scheduled', 'in_progress', 'completed', 'no_show')
      and (case when p_project_id is not null then project_id = p_project_id else student_id = p_student_id and project_id is null end)
      and id is distinct from p_except
+     and facility_id not in (select id from public.facilities where kind = 'room')   -- rooms do not use up machine hours
      and date_trunc('week', scheduled_start at time zone 'Asia/Kolkata') = date_trunc('week', p_at at time zone 'Asia/Kolkata')
 $$;
 
@@ -434,7 +435,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_uid uuid := auth.uid();
   v_me public.profiles; v_rules public.booking_rules; v_project public.projects; v_guide record;
-  v_facility uuid; v_pause timestamptz; v_url text := nullif(trim(p_file_url), ''); v_row public.requests;
+  v_facility uuid; v_pause timestamptz; v_room boolean; v_url text := nullif(trim(p_file_url), ''); v_row public.requests;
   v_open public.request_status[] := array['faculty_review', 'pending_approval', 'changes_requested', 'scheduled', 'in_progress']::public.request_status[];
 begin
   perform public.lock_schedule(false);
@@ -466,12 +467,14 @@ begin
     raise exception 'New requests are paused until % because of missed slots. Speak to the workshop in-charge if this is wrong',
       to_char(v_pause at time zone 'Asia/Kolkata', 'DD Mon YYYY');
   end if;
+  v_room := exists (select 1 from public.machines m join public.facilities f on f.id = m.facility_id where m.id = p_machine_id and f.kind = 'room');
   if exists (select 1 from public.requests where machine_id = p_machine_id and status = any (v_open)
              and (project_id = v_project.id or student_id = v_uid)) then
     raise exception 'You or your team already have an open request for this machine';
   end if;
-  if (select count(distinct machine_id) from public.requests where project_id = v_project.id and status = any (v_open))
-     >= v_rules.max_open_machines then
+  if (select count(distinct machine_id) from public.requests where project_id = v_project.id and status = any (v_open)
+        and facility_id not in (select id from public.facilities where kind = 'room'))
+     >= v_rules.max_open_machines and not v_room then
     raise exception 'Your team already has open requests on % machines. Finish or cancel one first', v_rules.max_open_machines;
   end if;
   if (select count(*) from public.requests where student_id = v_uid and status = any (v_open)) >= v_rules.max_open_per_student then
@@ -513,9 +516,11 @@ create trigger requests_use_project_guide before update of status on public.requ
   execute function public.use_project_guide();
 
 -- resubmit_request checks the guide first, so give it the project's guide to check.
+-- p_quantity null keeps the quantity as it is.
+drop function if exists public.resubmit_request(uuid, text, text, date, numeric, text, text, text);
 create or replace function public.resubmit_request(
   p_request_id uuid, p_purpose text, p_material text, p_preferred_date date, p_est_hours numeric,
-  p_file_url text default null, p_file_name text default null, p_guide_email text default null
+  p_file_url text default null, p_file_name text default null, p_guide_email text default null, p_quantity integer default null
 ) returns public.requests
 language plpgsql security definer set search_path = '' as $$
 declare v_req public.requests; v_row public.requests; v_project public.projects; v_guide record;
@@ -523,7 +528,7 @@ begin
   perform public.lock_schedule(false);
   select * into v_req from public.requests where id = p_request_id and student_id = auth.uid() for update;
   if not found or v_req.status <> 'changes_requested' then raise exception 'This request is not waiting for changes'; end if;
-  perform public.check_request_input(p_purpose, p_material, null, p_preferred_date, p_est_hours, p_file_url);
+  perform public.check_request_input(p_purpose, p_material, p_quantity, p_preferred_date, p_est_hours, p_file_url);
   if v_req.project_id is not null then
     select * into v_project from public.projects where id = v_req.project_id;
     if not public.guide_ok(v_project.guide_id, v_project.guide_email) then raise exception 'This project needs a new faculty guide first'; end if;
@@ -536,6 +541,7 @@ begin
   update public.requests
      set purpose = coalesce(nullif(trim(p_purpose), ''), purpose),
          material = nullif(trim(p_material), ''),
+         quantity = coalesce(p_quantity, quantity),
          preferred_date = p_preferred_date, est_hours = p_est_hours,
          file_url = case when p_file_url is null then file_url else nullif(trim(p_file_url), '') end,
          file_name = case when p_file_url is null then file_name
@@ -624,7 +630,8 @@ begin
   perform public.check_opening_hours(p_request.facility_id, p_start, p_end);
   v_total := public.hours_in_week(p_request.project_id, p_request.student_id, p_start, p_request.id)
              + extract(epoch from (p_end - p_start)) / 3600;
-  if v_total > v_rules.weekly_hours then
+  if v_total > v_rules.weekly_hours
+     and not exists (select 1 from public.facilities where id = p_request.facility_id and kind = 'room') then
     raise exception 'That would take this % to % hours that week, and the limit is %. Tick "Allow outside normal limits" if you mean it',
       case when p_request.project_id is null then 'student' else 'project' end,
       trim_scale(round(v_total, 1)), trim_scale(v_rules.weekly_hours);
@@ -834,7 +841,7 @@ do $$
 declare f record;
   v_signed_in text[] := array['get_booking_rules', 'update_booking_rules', 'is_project_member', 'my_project_ids', 'can_see_project',
     'create_project', 'add_project_member', 'remove_project_member', 'close_project', 'review_project', 'set_project_guide',
-    'lift_pause', 'my_projects', 'project_details', 'my_pause', 'list_pauses', 'submit_request', 'my_slot_offers', 'respond_slot_offer'];
+    'lift_pause', 'my_projects', 'project_details', 'my_pause', 'list_pauses', 'submit_request', 'resubmit_request', 'my_slot_offers', 'respond_slot_offer'];
   v_internal text[] := array['audit_project', 'audit_project_member', 'add_member_by_reg_no', 'pause_until', 'hours_in_week',
     'project_summary', 'use_project_guide', 'confirm_project_on_approval', 'projects_follow_guide', 'check_booking_limits',
     'offer_slot', 'run_housekeeping', 'withdraw_offers', 'offer_freed_slot'];

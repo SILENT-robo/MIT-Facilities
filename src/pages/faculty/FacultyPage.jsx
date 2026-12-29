@@ -8,6 +8,7 @@ import { todayISO } from '../../lib/format.js';
 import { useBookingRules } from '../../hooks/useBookingRules.js';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
 import SeenNotice from '../student/SeenNotice.jsx';
+import { usePlaces } from '../student/places.js';
 import { useGrowingList } from '../student/useGrowingList.js';
 import FacultyProjects from './FacultyProjects.jsx';
 import RequestCard from './RequestCard.jsx';
@@ -62,6 +63,7 @@ export default function FacultyPage({ session, profile }) {
 
 function Desk({ me }) {
   const rules = useBookingRules();
+  const places = usePlaces(); // only for wording: whether a request is for a room
   const guided = { table: 'requests', filter: `guide_id=eq.${me.id}` };
   const open = useLiveQuery(() => listRequests({ guideId: me.id, statuses: OPEN }), [guided], [me.id]);
   const history = useGrowingList((limit) => listRequests({ guideId: me.id, statuses: HISTORY, limit }), HISTORY_STEP, [guided], [me.id]);
@@ -112,14 +114,14 @@ function Desk({ me }) {
       <div id="fa-panel" role="tabpanel" aria-labelledby={`fa-tab-${tab}`}>
         {tab === 'groups' ? <ClassGroups me={me} />
           : tab === 'directory' ? <FacultyDirectory />
-          : tab === 'projects' ? <FacultyProjects projects={projects.data} loading={projects.loading} rules={rules} reload={reload} />
+          : tab === 'projects' ? <FacultyProjects projects={projects.data} loading={projects.loading} rules={rules} isRoom={(id) => places.of(id).room} reload={reload} />
           : tab === 'signin' ? <TwoStepSettings heading="Your sign-in" />
           : tab === 'usage' ? <FacultyUsage me={me} guided={guided} />
           : !data ? (loading && <p className="loading">Loading</p>)
           : rows.length === 0 ? (
             <div className="empty"><h3>{current.empty[0]}</h3><p>{current.empty[1]}</p></div>
           ) : rows.map((r) => (
-            <RequestCard key={r.id} r={r} project={projectOf(r)} rules={rules} onReview={tab === 'waiting' ? setReviewing : null} />
+            <RequestCard key={r.id} r={r} place={places.of(r.machine_id)} project={projectOf(r)} rules={rules} onReview={tab === 'waiting' ? setReviewing : null} />
           ))}
         {current.history && history.hasMore && (
           <div className="fa-more">
@@ -130,7 +132,7 @@ function Desk({ me }) {
       </div>
 
       {reviewing && (
-        <FacultyReviewDialog request={reviewing} project={projectOf(reviewing)} rules={rules} onClose={closeReview}
+        <FacultyReviewDialog request={reviewing} place={places.of(reviewing.machine_id)} project={projectOf(reviewing)} rules={rules} onClose={closeReview}
           onDone={(text) => { setReviewing(null); setDone({ text }); reload(); }} />
       )}
     </div>

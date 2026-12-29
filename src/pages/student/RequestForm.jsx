@@ -1,25 +1,30 @@
 import { useRef, useState } from 'react';
-import { listMachines, submitRequest } from '../../lib/api.js';
+import { submitRequest } from '../../lib/api.js';
 import { fmtDate, todayISO } from '../../lib/format.js';
-import { addDays } from '../../lib/availability.js';
-import { useLiveQuery } from '../../hooks/useLiveQuery.js';
+import { addDays, rulesAt } from '../../lib/availability.js';
 import MachinePlate from '../../components/MachinePlate.jsx';
 import Notice from '../../components/Notice.jsx';
 import MachineSchedule from './MachineSchedule.jsx';
 import FileDrop from '../../components/FileDrop.jsx';
 import SeenNotice from './SeenNotice.jsx';
-import { isPaused, lostConnection, machinesInUse, sendProblem } from './projects.js';
-import { requestProfile } from '../../lib/requestProfiles.js';
+import FacilityChoice, { FacilityRules } from './FacilityChoice.jsx';
+import { isPaused, lostConnection, machinesInUse, placeWord, sendProblem } from './projects.js';
 import { isDown } from '../../components/slots.js';
+
+// The facility stays chosen for as long as the browser tab is open.
+const FACILITY_KEY = 'mit-facility';
+const remembered = () => { try { return sessionStorage.getItem(FACILITY_KEY); } catch { return null; } };
+const remember = (id) => { try { sessionStorage.setItem(FACILITY_KEY, id); } catch { /* only a convenience */ } };
 
 /**
  * projects: the student's projects, null until loaded. ownOpen: their open requests on any project.
  * onSent runs after every try, so a request that was saved without a reply shows up in the list.
  */
 export default function RequestForm({
-  onSent, missingDetails, studentEmail, rules, projects, projectsError, pausedUntil, ownOpen, onStartProject, onChooseGuide,
+  onSent, missingDetails, studentEmail, rules, places, projects, projectsError, pausedUntil, ownOpen, onStartProject, onChooseGuide,
 }) {
-  const { data: machines, loading, error: loadError } = useLiveQuery(listMachines, ['machines']);
+  const { machines, facilities, loading, error: loadError } = places;
+  const [facilityId, setFacilityId] = useState(remembered);
   const [selectedId, setSelectedId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -36,12 +41,20 @@ export default function RequestForm({
   const [safety, setSafety] = useState(false);
   const attempt = useRef(null); // { key, content } of the last try that did not succeed
 
-  const active = (machines || []).filter((m) => m.active !== false);
-  const groups = groupBy(active, (m) => m.category || 'Other machines');
+  const active = (machines || []).filter((m) => m.active !== false && places.of(m.id).facility?.active);
+  const open = facilities.filter((f) => active.some((m) => m.facility_id === f.id));
+  const choosing = open.length > 1;
+  const facility = choosing ? open.find((f) => f.id === facilityId) || null : open[0] || null;
+  const listed = active.filter((m) => m.facility_id === facility?.id);
+  const groups = groupBy(listed, (m) => m.category || (facility?.kind === 'room' ? 'Rooms' : 'Other machines'));
   // Looked up in the full list, so the form (and what was typed) stays if the machine goes down meanwhile.
   const selected = (machines || []).find((m) => m.id === selectedId) || null;
-  const selectedDown = selected && (selected.active === false || isDown(selected));
-  const prof = requestProfile(selected);
+  const place = places.of(selectedId); // the selected one's facility, which may not be the one being looked at above
+  const selectedDown = selected && (selected.active === false || isDown(selected) || !place.facility?.active);
+  const prof = place.profile(selected);
+  const noun = place.room ? 'room' : 'machine';
+  const incharge = place.room ? 'in-charge' : 'workshop in-charge';
+  const isRoom = (id) => places.of(id).room;
   const minDate = todayISO();
   const maxDate = addDays(minDate, rules.booking_horizon_days);
 
@@ -49,8 +62,13 @@ export default function RequestForm({
   const usable = openProjects.filter((p) => !p.needs_guide);
   // With only one to choose from, choose it. A project the student picked is never swapped for another.
   const project = projectId ? openProjects.find((p) => p.id === projectId) || null : usable.length === 1 ? usable[0] : null;
-  const problem = selected && sendProblem({ project, machine: selected, ownOpen, pausedUntil, rules });
+  const problem = selected && sendProblem({ project, machine: selected, ownOpen, pausedUntil, rules, isRoom });
   const fail = (text) => setError({ kind: 'error', text });
+
+  function chooseFacility(f) {
+    setFacilityId(f.id);
+    remember(f.id);
+  }
 
   function choose(m) {
     if (busy) return;
@@ -72,7 +90,7 @@ export default function RequestForm({
     if (missingDetails) {
       fail('Save your registration number under Complete your details at the top of this page, then press Send request again. What you typed here is kept.'); return;
     }
-    if (selectedDown) { fail(`${selected.code} ${selected.name} is not taking requests right now. Choose another machine above. What you typed is kept.`); return; }
+    if (selectedDown) { fail(`${selected.code} ${selected.name} is not taking requests right now. Choose another ${noun} above. What you typed is kept.`); return; }
     if (!projects) { fail('Your projects have not loaded yet. Wait a moment, then press Send request again. What you typed is kept.'); return; }
     if (!project) { fail(openProjects.length ? 'Choose a project before sending your request.' : 'Start a project before sending your request. What you typed is kept.'); return; }
     if (project.needs_guide) { fail(`${project.title} needs a new faculty guide before it can send requests.`); return; }
@@ -128,7 +146,7 @@ export default function RequestForm({
       <div className="section-head">
         <div>
           <h2 id="st-new-h">New request</h2>
-          <p>Choose the machine or lab station you need. The form below changes to fit it. Anything under maintenance or out of service cannot take new requests right now.</p>
+          <p>Choose the machine{open.some((f) => f.kind === 'room') ? ', lab station or room' : ' or lab station'} you need. The form below changes to fit it. Anything under maintenance or out of service cannot take new requests right now.</p>
         </div>
       </div>
 
@@ -142,10 +160,12 @@ export default function RequestForm({
       {loading && <p className="loading">Loading machines</p>}
       {!loading && !loadError && active.length === 0 && (
         <div className="empty">
-          <h3>No machines are listed yet</h3>
-          <p>The workshop in-charge has not added any machines. Check back later or write to the workshop.</p>
+          <h3>Nothing can be booked right now</h3>
+          <p>No facility is open for requests at the moment. Check back later or write to the workshop.</p>
         </div>
       )}
+
+      {choosing && <FacilityChoice facilities={open} chosen={facility} rules={rules} onChoose={chooseFacility} disabled={busy} />}
 
       {Object.entries(groups).map(([cat, list]) => (
         <div key={cat} className="st-group">
@@ -163,14 +183,15 @@ export default function RequestForm({
       <div ref={formRef} className="st-form-anchor">
         {selected && (
           <div className="st-compose">
-            <MachineSchedule machine={selected} rules={rules} selectedDate={prefDate} onSelectDate={setPrefDate} onLevel={setPrefLevel} />
+            <MachineSchedule machine={selected} rules={rulesAt(rules, place.facility)} selectedDate={prefDate} onSelectDate={setPrefDate} onLevel={setPrefLevel} />
             <form key={formKey} className="panel st-form" onSubmit={onSubmit} aria-labelledby="st-form-h">
-              <h3 id="st-form-h">Request time on {selected.code} {selected.name}</h3>
+              <h3 id="st-form-h">{place.room ? 'Book' : 'Request time on'} {selected.code} {selected.name}</h3>
+              {choosing && place.facility && <p className="st-muted">At {place.facility.name}{place.facility.location_text ? `, ${place.facility.location_text}` : ''}.</p>}
               {missingDetails && (
-                <Notice kind="info">Save your registration number under Complete your details above before you send this. The in-charge needs it to know whose job it is.</Notice>
+                <Notice kind="info">Save your registration number under Complete your details above before you send this. The in-charge needs it to know who is asking.</Notice>
               )}
               {selectedDown && (
-                <Notice kind="info">{selected.code} {selected.name} has just stopped taking requests. Choose another machine above. What you typed is kept.</Notice>
+                <Notice kind="info">{selected.code} {selected.name} has just stopped taking requests. Choose another {noun} above. What you typed is kept.</Notice>
               )}
 
               {openProjects.length > 0 ? (
@@ -180,7 +201,7 @@ export default function RequestForm({
                     {openProjects.map((p) => <option key={p.id} value={p.id}>{p.title}{p.needs_guide ? ' (needs a new guide)' : ''}</option>)}
                   </select>
                   {project && !project.needs_guide && (
-                    <small>{project.guide_name || project.guide_email} approves the request first, then it goes to the workshop in-charge. Your team has open requests on {machinesInUse(project)} of {rules.max_open_machines} machines and {Number(project.hours_this_week)} of {Number(rules.weekly_hours)} hours booked this week.</small>
+                    <small>{project.guide_name || project.guide_email} approves the request first, then it goes to the {incharge}. Your team has open requests for {machinesInUse(project)} of {rules.max_open_machines} {placeWord(rules.max_open_machines, place.room || project.open_requests.some((r) => isRoom(r.machine_id)))} and {Number(project.hours_this_week)} of {Number(rules.weekly_hours)} hours booked this week.</small>
                   )}
                 </label>
               ) : projects ? (
@@ -193,7 +214,7 @@ export default function RequestForm({
               )}
               {problem && !project?.needs_guide && <Notice kind="info">{problem}</Notice>}
 
-              <label className="field"><span>Job title</span>
+              <label className="field"><span>{prof.titleLabel || 'Job title'}</span>
                 <input name="title" required maxLength={120} placeholder={prof.titlePlaceholder} />
               </label>
               <label className="field"><span>{prof.purposeLabel}</span>
@@ -203,8 +224,9 @@ export default function RequestForm({
               <FileDrop value={file} onChange={setFile} onBusyChange={setUploading} onInvalidChange={setFileInvalid} hintEmail={studentEmail}
                 label={prof.file.label} what={prof.file.what} accept={prof.file.accept} />
               <div className="field-row">
-                <label className="field"><span>{prof.detail.label}</span>
-                  <input name="material" maxLength={500} placeholder={prof.detail.placeholder} />
+                {/* Hidden, not removed, for a room: what was typed is still there if they go back to a machine. */}
+                <label className="field" style={prof.detail ? undefined : { display: 'none' }}><span>{prof.detail?.label}</span>
+                  <input name="material" maxLength={500} placeholder={prof.detail?.placeholder} disabled={!prof.detail} />
                 </label>
                 <label className="field"><span>{prof.quantity.label}</span>
                   <input name="quantity" type="number" min="1" max={prof.quantity.max} step="1" inputMode="numeric" defaultValue="1" />
@@ -228,18 +250,22 @@ export default function RequestForm({
               {prefLevel === 'busy' && prefDate && (
                 <Notice kind="info">{selected.code} is busy on that day. A green day is more likely to get a slot sooner. You can still send this date.</Notice>
               )}
+              {prefLevel === 'closed' && prefDate && (
+                <Notice kind="info">{place.facility?.name || selected.code} is closed on that day. Choose another date, or send it and let the in-charge suggest one.</Notice>
+              )}
+              {choosing && <FacilityRules facility={place.facility} />}
               <SeenNotice note={error} />
               {fileInvalid && <p className="st-hint" role="status">Fix or clear the file link above to send your request.</p>}
               <div className="btn-row">
                 <button className="btn btn-primary" disabled={busy || uploading || fileInvalid || selectedDown}>{busy ? 'Sending' : uploading ? 'Uploading file' : 'Send request'}</button>
-                <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => listRef.current?.scrollIntoView({ block: 'start' })}>Choose a different machine</button>
+                <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => listRef.current?.scrollIntoView({ block: 'start' })}>Choose a different {noun}</button>
               </div>
             </form>
           </div>
         )}
         <SeenNotice note={sent} onDismiss={() => setSent(null)} />
-        {!selected && !loading && active.length > 0 && !sent && (
-          <p className="st-hint">Select a machine to open the request form and see when it is already booked.</p>
+        {!selected && !loading && listed.length > 0 && !sent && (
+          <p className="st-hint">Select a {facility.kind === 'room' ? 'room' : 'machine'} to open the request form and see when it is already booked.</p>
         )}
       </div>
     </section>

@@ -103,3 +103,17 @@
 .st-offer p { margin: 0 0 var(--space-2); }
 .st-offer .notice { margin-bottom: var(--space-3); }
 .st-more { margin-top: var(--space-4); }
+
+/* Facilities */
+.st-facs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: var(--space-3); }
+.st-fac {
+  display: grid; align-content: start; gap: var(--space-1); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: var(--ink);
+  background: var(--paper); border: 1.5px solid var(--steel-400); border-radius: var(--radius-sm); cursor: pointer; overflow-wrap: anywhere;
+}
+.st-fac:hover { background: var(--steel-100); }
+.st-fac[aria-pressed='true'] { border-color: var(--orange); background: #fdf1e8; }
+.st-fac span { font-size: var(--t-sm); color: var(--ink-soft); }
+.st-fac-about { margin: var(--space-3) 0 0; }
+.st-rules { margin: var(--space-3) 0 var(--space-4); padding: var(--space-3) var(--space-4); background: var(--steel-100); border-radius: var(--radius-sm); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.st-rules p { margin: var(--space-1) 0 0; white-space: pre-line; }
+.st-rules summary { cursor: pointer; font-weight: 600; }

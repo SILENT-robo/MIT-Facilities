@@ -9,6 +9,7 @@ import MyProjects from './MyProjects.jsx';
 import RequestForm from './RequestForm.jsx';
 import MyRequests from './MyRequests.jsx';
 import MyGroups from './MyGroups.jsx';
+import { usePlaces } from './places.js';
 import { OPEN_STATUSES } from './projects.js';
 import './StudentPage.css';
 
@@ -34,6 +35,9 @@ async function loadProjects() {
 
 function StudentHome({ profile, refreshProfile }) {
   const rules = useBookingRules();
+  const places = usePlaces();
+  const isRoom = (machineId) => places.of(machineId).room;
+  const roomsOpen = places.facilities.some((f) => f.active && f.kind === 'room');
   const ownRequests = { table: 'requests', filter: `student_id=eq.${profile.id}` };
   const active = useLiveQuery(
     () => listRequests({ studentId: profile.id, statuses: OPEN_STATUSES }), [ownRequests], [profile.id]);
@@ -89,16 +93,16 @@ function StudentHome({ profile, refreshProfile }) {
 
       <MyGroups profileId={profile.id} />
 
-      <HowItWorks />
+      <HowItWorks rooms={roomsOpen} />
 
-      <MyProjects profile={profile} rules={rules} projects={projects} error={mine.error} loading={mine.loading} reload={reload} ownOpen={ownOpen}
+      <MyProjects profile={profile} rules={rules} isRoom={isRoom} projects={projects} error={mine.error} loading={mine.loading} reload={reload} ownOpen={ownOpen}
         starting={starting} setStarting={setStarting} guideFor={guideFor} setGuideFor={setGuideFor} />
 
-      <RequestForm onSent={reload} missingDetails={missingDetails} studentEmail={profile.email} rules={rules}
+      <RequestForm onSent={reload} missingDetails={missingDetails} studentEmail={profile.email} rules={rules} places={places}
         projects={projects} projectsError={mine.error} pausedUntil={mine.data?.pausedUntil} ownOpen={ownOpen}
         onStartProject={startProject} onChooseGuide={chooseGuide} />
 
-      <MyRequests studentId={profile.id} active={active} rules={rules} projects={projects} reload={reload} onChooseGuide={chooseGuide} />
+      <MyRequests studentId={profile.id} active={active} rules={rules} places={places} projects={projects} reload={reload} onChooseGuide={chooseGuide} />
     </div>
   );
 }

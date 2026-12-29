@@ -7,9 +7,10 @@ import './ProjectCard.css';
 /**
  * One project with its team, limits and requests. Used by the student and the guide.
  * onRemove(member): shows a Remove button on everyone except the student who started it.
+ * isRoom(machineId): whether a request is for a room, for the wording.
  * notice: anything urgent, above the details. children: buttons at the foot.
  */
-export default function ProjectCard({ p, rules, forGuide = false, onRemove, notice, children }) {
+export default function ProjectCard({ p, rules, forGuide = false, isRoom = () => false, onRemove, notice, children }) {
   const status = projectStatus(p, forGuide);
   const closed = p.status === 'closed';
   return (
@@ -32,7 +33,7 @@ export default function ProjectCard({ p, rules, forGuide = false, onRemove, noti
         {p.guide_note && <p className="job-note"><strong>{forGuide ? 'Your note:' : 'Guide\'s note:'}</strong> {p.guide_note}</p>}
 
         <dl className="pj-facts">
-          {!closed && <div><dt>Machines with open requests</dt><dd>{machinesInUse(p)} of {rules.max_open_machines}</dd></div>}
+          {!closed && <div><dt>{p.open_requests.some((r) => isRoom(r.machine_id)) ? 'Machines and rooms' : 'Machines'} with open requests</dt><dd>{machinesInUse(p)} of {rules.max_open_machines}</dd></div>}
           {!closed && <div><dt>Hours booked this week</dt><dd>{Number(p.hours_this_week)} of {Number(rules.weekly_hours)}</dd></div>}
           <div><dt>Hours booked in total</dt><dd>{Number(p.hours_total)}</dd></div>
           {p.no_shows > 0 && <div><dt>Missed slots</dt><dd>{p.no_shows}</dd></div>}

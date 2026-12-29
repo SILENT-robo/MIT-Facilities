@@ -6,7 +6,7 @@ import SeenNotice from '../student/SeenNotice.jsx';
 import { plural, WAITING_STATUSES } from '../student/projects.js';
 
 /** Projects this professor guides: the ones to confirm first, then active, then closed. */
-export default function FacultyProjects({ projects, loading, rules, reload }) {
+export default function FacultyProjects({ projects, loading, rules, isRoom, reload }) {
   const [note, setNote] = useState(null);
   const [asking, setAsking] = useState(null); // { kind: 'decline' | 'close' | 'remove', id, member }
   const [confirming, setConfirming] = useState(null); // project id
@@ -37,7 +37,7 @@ export default function FacultyProjects({ projects, loading, rules, reload }) {
   }
 
   const card = (p) => (
-    <ProjectCard key={p.id} p={p} rules={rules} forGuide onRemove={(m) => ask('remove', p.id, m)}>
+    <ProjectCard key={p.id} p={p} rules={rules} isRoom={isRoom} forGuide onRemove={(m) => ask('remove', p.id, m)}>
       <div className="btn-row">
         {p.status === 'pending' ? (
           <>

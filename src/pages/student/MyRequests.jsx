@@ -9,7 +9,6 @@ import Notice from '../../components/Notice.jsx';
 import Dialog from '../../components/Dialog.jsx';
 import FileDrop from '../../components/FileDrop.jsx';
 import FileLink from '../../components/FileLink.jsx';
-import { requestProfile } from '../../lib/requestProfiles.js';
 import FacultyPicker from './FacultyPicker.jsx';
 import SeenNotice from './SeenNotice.jsx';
 import { useGrowingList } from './useGrowingList.js';
@@ -21,7 +20,7 @@ const FINISHED_STEP = 50;
 const slotStarted = (r) => r.status === 'scheduled' && r.scheduled_start && new Date(r.scheduled_start) <= new Date();
 
 /** active: the live query for open requests, shared with the rest of the page. reload() refreshes those and the projects. */
-export default function MyRequests({ studentId, active: activeQuery, rules, projects, reload: reloadPage, onChooseGuide }) {
+export default function MyRequests({ studentId, active: activeQuery, rules, places, projects, reload: reloadPage, onChooseGuide }) {
   const ownRequests = { table: 'requests', filter: `student_id=eq.${studentId}` };
   const finishedQuery = useGrowingList(
     (limit) => listRequests({ studentId, statuses: FINISHED, limit }), FINISHED_STEP, [ownRequests], [studentId]);
@@ -68,7 +67,7 @@ export default function MyRequests({ studentId, active: activeQuery, rules, proj
         tab === 'active' ? (
           <div className="empty">
             <h3>You have no open requests</h3>
-            <p>Choose a machine under New request and send the details of the part you need. It will show up here while it is reviewed and made.</p>
+            <p>Choose what you need under New request and send the details. It will show up here while it is reviewed and scheduled.</p>
           </div>
         ) : (
           <div className="empty">
@@ -84,6 +83,7 @@ export default function MyRequests({ studentId, active: activeQuery, rules, proj
             key={r.id}
             r={r}
             rules={rules}
+            place={places.of(r.machine_id)}
             offer={offerFor(r)}
             project={projects?.find((p) => p.id === r.project_id)}
             onChooseGuide={onChooseGuide}
@@ -110,6 +110,7 @@ export default function MyRequests({ studentId, active: activeQuery, rules, proj
       {resubmitting && (
         <ResubmitDialog
           request={resubmitting}
+          place={places.of(resubmitting.machine_id)}
           rules={rules}
           onClose={closeResubmit}
           onDone={(msg) => { setResubmitting(null); setDone({ text: msg }); reload(); }}
@@ -122,7 +123,14 @@ export default function MyRequests({ studentId, active: activeQuery, rules, proj
 /** When a request that was sent back and left alone is cancelled by the portal. */
 const staleOn = (r, rules) => new Date(new Date(r.updated_at).getTime() + rules.stale_days * 864e5);
 
-function RequestCard({ r, rules, offer, project, onChooseGuide, onAnswered, onCancel, onResubmit }) {
+/** What to do once it is completed: a part to pick up, a lab session that is over, or a room booking. */
+function finishedText(r, { facility, room, profile }) {
+  if (room) return `This booking finished on ${fmtDate(r.completed_at)}.`;
+  if (profile(r.machine).key !== 'workshop') return `Finished ${fmtDate(r.completed_at)}. Your session is done.`;
+  return `Finished ${fmtDate(r.completed_at)}. Collect your part ${facility && facility.slug !== 'machine-shop' ? `at ${facility.name}${facility.location_text ? `, ${facility.location_text}` : ''}` : 'from the machine shop'}.`;
+}
+
+function RequestCard({ r, rules, place, offer, project, onChooseGuide, onAnswered, onCancel, onResubmit }) {
   const scheduled = r.scheduled_start && ['scheduled', 'in_progress', 'completed', 'no_show'].includes(r.status);
   const guideName = r.guide?.full_name || r.faculty_guide;
   const canCancel = CANCELLABLE.includes(r.status) && !slotStarted(r);
@@ -140,13 +148,14 @@ function RequestCard({ r, rules, offer, project, onChooseGuide, onAnswered, onCa
           <span>Sent {fmtDate(r.created_at)}</span>
           {r.preferred_date && <span>Preferred {fmtDate(r.preferred_date)}</span>}
           {guideName && <span>Guide {guideName}</span>}
-          {r.quantity && <span>{requestProfile(r.machine).quantity.label} {r.quantity}</span>}
+          {r.quantity && <span>{place.profile(r.machine).quantity.label} {r.quantity}</span>}
         </div>
         {r.file_url && <p className="st-slot-line"><strong>File:</strong> <FileLink r={r} /></p>}
         {scheduled && (
           <p className="st-slot-line">
-            <strong>Machine time:</strong> {slotLabel(r.scheduled_start, r.scheduled_end)}
+            <strong>{place.room ? 'Booked:' : 'Machine time:'}</strong> {slotLabel(r.scheduled_start, r.scheduled_end)}
             {operatorName ? `, with ${operatorName}` : r.operator_id ? ', operator assigned' : ''}
+            {!r.operator_id && !place.room && place.selfService && ['scheduled', 'in_progress'].includes(r.status) && '. No operator needed.'}
           </p>
         )}
         {offer && r.status === 'scheduled' && <SlotOffer key={offer.id} r={r} offer={offer} onAnswered={onAnswered} />}
@@ -157,13 +166,17 @@ function RequestCard({ r, rules, offer, project, onChooseGuide, onAnswered, onCa
           </p>
         )}
         {r.status === 'completed' && (
-          <p className="st-slot-line">Finished {fmtDate(r.completed_at)}. Collect your part from the machine shop.</p>
+          <p className="st-slot-line">{finishedText(r, place)}</p>
         )}
         {r.late_cancel && (
           <p className="st-slot-line"><strong>Cancelled late:</strong> too close to the start of the slot.</p>
         )}
         {slotStarted(r) && (
-          <p className="st-slot-line">Your slot has started. If you cannot come, speak to the operator or the workshop in-charge.</p>
+          <p className="st-slot-line">{r.operator_id
+            ? 'Your slot has started. If you cannot come, speak to the operator or the workshop in-charge.'
+            : new Date(r.scheduled_end) <= new Date()
+              ? 'Your slot is over. This moves to Finished on its own about a day later.'
+              : 'Your slot has started. If you cannot come, tell the in-charge.'}</p>
         )}
         {r.status === 'no_show' && (
           <p className="st-slot-line">Marked as a no-show on {fmtDate(r.no_show_at)}. After {rules.no_show_limit} missed slots within {rules.no_show_window_days} days, new requests are paused for {rules.no_show_pause_days} days, for you and for the project. Cancel early if you cannot make a slot.</p>
@@ -243,7 +256,7 @@ function CancelDialog({ request, rules, onClose, onDone }) {
     <Dialog title={`Cancel request ${request.ref_code}?`} onClose={() => !busy && onClose()}>
       <p>
         {request.title} will be withdrawn
-        {request.status === 'scheduled' ? ' and its booked machine time released' : ''}. You cannot undo this; you would need to send a new request.
+        {request.status === 'scheduled' ? ' and its booked time released' : ''}. You cannot undo this; you would need to send a new request.
       </p>
       {late && (
         <Notice kind="info">Your slot is less than {rules.late_cancel_hours} hours away, so this will be recorded as a late cancellation.</Notice>
@@ -257,7 +270,7 @@ function CancelDialog({ request, rules, onClose, onDone }) {
   );
 }
 
-function ResubmitDialog({ request, rules, onClose, onDone }) {
+function ResubmitDialog({ request, place, rules, onClose, onDone }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const minDate = todayISO();
@@ -272,7 +285,7 @@ function ResubmitDialog({ request, rules, onClose, onDone }) {
   const [file, setFile] = useState(initialFile);
   const [uploading, setUploading] = useState(false);
   const [fileInvalid, setFileInvalid] = useState(false);
-  const prof = requestProfile(request.machine);
+  const prof = place.profile(request.machine);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -285,6 +298,7 @@ function ResubmitDialog({ request, rules, onClose, onDone }) {
     setBusy(true); setError(null);
     try {
       await resubmitRequest(request.id, {
+        quantity: f.get('quantity'),
         purpose: f.get('purpose'),
         material: f.get('material'),
         preferredDate,
@@ -293,7 +307,7 @@ function ResubmitDialog({ request, rules, onClose, onDone }) {
         guideEmail: lostGuide ? guide.email : undefined,
       });
       const name = lostGuide ? guide.name : request.guide?.full_name || request.faculty_guide;
-      onDone(`Request ${request.ref_code} sent to ${name || 'your faculty guide'} for approval. After that it goes to the workshop in-charge.`);
+      onDone(`Request ${request.ref_code} sent to ${name || 'your faculty guide'} for approval. After that it goes to the ${place.room ? 'in-charge' : 'workshop in-charge'}.`);
     } catch (err) {
       fail(`It was not resubmitted: ${err.message}. Fix this and try again.`);
       setBusy(false);
@@ -313,8 +327,13 @@ function ResubmitDialog({ request, rules, onClose, onDone }) {
         <label className="field"><span>{prof.purposeLabel}</span>
           <textarea name="purpose" required maxLength={5000} defaultValue={request.purpose || ''} />
         </label>
-        <label className="field"><span>{prof.detail.label}</span>
-          <input name="material" maxLength={500} defaultValue={request.material || ''} placeholder={prof.detail.placeholder} />
+        {prof.detail && (
+          <label className="field"><span>{prof.detail.label}</span>
+            <input name="material" maxLength={500} defaultValue={request.material || ''} placeholder={prof.detail.placeholder} />
+          </label>
+        )}
+        <label className="field"><span>{prof.quantity.label}</span>
+          <input name="quantity" type="number" min="1" max={prof.quantity.max} step="1" inputMode="numeric" defaultValue={request.quantity ?? ''} />
         </label>
         <FileDrop value={file} onChange={setFile} onBusyChange={setUploading} onInvalidChange={setFileInvalid}
           label={prof.file.label} what={prof.file.what} accept={prof.file.accept} />
@@ -326,7 +345,7 @@ function ResubmitDialog({ request, rules, onClose, onDone }) {
             <input name="estHours" type="number" min="0.5" max="99" step="0.5" inputMode="decimal" defaultValue={request.est_hours ?? ''} />
           </label>
         </div>
-        <p className="st-muted">Your faculty guide approves the changes first, then the request goes to the workshop in-charge.</p>
+        <p className="st-muted">Your faculty guide approves the changes first, then the request goes to the {place.room ? 'in-charge' : 'workshop in-charge'}.</p>
         <SeenNotice note={error} />
         {fileInvalid && <p className="st-hint" role="status">Fix or clear the file link above to send this.</p>}
         <div className="btn-row">

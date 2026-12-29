@@ -80,6 +80,13 @@ test('rooms are booked without an operator and finish by themselves', async () =
   assert.equal((await d.rows("select 1 from public.notifications where title like 'Job completed%'")).length, 0);
 });
 
+test('room bookings do not use up the machine limits', async () => {
+  const [x, y, z] = await d.rows("select * from public.machines where active and code not like 'HALL%' order by sort_order limit 3");
+  await approved(x); await approved(y); await approved(hall);
+  await fails(approved(z), /open requests on 2 machines/);
+  assert.equal((await d.rpc(stu, 'my_projects'))[0].my_projects.open_requests.length, 3);
+});
+
 test('each facility keeps its own hours, and a closed one takes no requests', async () => {
   const r = await approved(hall);
   await d.rpc(lab, 'save_facility', { p_id: room.id, p_details: { name: 'Halls', open_time: '14:00', close_time: '20:00' } });

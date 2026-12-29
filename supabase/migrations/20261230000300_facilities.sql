@@ -2,7 +2,6 @@
 -- machines or rooms, and all of them share the same request and booking steps.
 
 alter table public.facilities
-  add column if not exists kind text not null default 'workshop',
   add column if not exists sort_order integer not null default 100;
 alter table public.facilities drop constraint if exists facilities_kind_ok;
 alter table public.facilities add constraint facilities_kind_ok check (kind in ('workshop', 'lab', 'printing', 'room'));

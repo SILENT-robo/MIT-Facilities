@@ -6,7 +6,8 @@ const STEPS = [
   { title: 'You collect your part or wrap up', body: 'Once it is marked completed, pick up your part from the machine shop. For lab sessions, completed means your session is done.' },
 ];
 
-export default function HowItWorks() {
+/** rooms: whether any open facility books out rooms, which need no operator. */
+export default function HowItWorks({ rooms = false }) {
   return (
     <section className="st-how" aria-labelledby="st-how-h">
       <h2 id="st-how-h" className="st-how-title">How it works</h2>
@@ -14,7 +15,7 @@ export default function HowItWorks() {
         {STEPS.map((s) => (
           <li key={s.title}>
             <strong>{s.title}</strong>
-            <span>{s.body}</span>
+            <span>{s.body}{rooms && s.title === 'An operator runs the job' ? ' Rooms are booked without an operator.' : ''}</span>
           </li>
         ))}
       </ol>

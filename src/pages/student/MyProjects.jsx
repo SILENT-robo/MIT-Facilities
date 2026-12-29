@@ -14,7 +14,7 @@ import { plural } from './projects.js';
  * The student's projects. The page holds `starting` and `guideFor` (a project id),
  * so the request form and the request list can open those steps too.
  */
-export default function MyProjects({ profile, rules, projects, error, loading, reload, ownOpen, starting, setStarting, guideFor, setGuideFor }) {
+export default function MyProjects({ profile, rules, isRoom, projects, error, loading, reload, ownOpen, starting, setStarting, guideFor, setGuideFor }) {
   const [done, setDone] = useState(null);
   const [asking, setAsking] = useState(null); // { kind: 'leave' | 'close' | 'remove', id, member }
 
@@ -58,7 +58,7 @@ export default function MyProjects({ profile, rules, projects, error, loading, r
       )}
 
       {open.map((p) => (
-        <OpenProject key={p.id} p={p} me={profile} rules={rules} ownOpen={ownOpen}
+        <OpenProject key={p.id} p={p} me={profile} rules={rules} isRoom={isRoom}
           onChooseGuide={() => { setDone(null); setGuideFor(p.id); }}
           onAsk={(kind, member) => { setDone(null); setAsking({ kind, id: p.id, member }); }}
           reload={reload} />
@@ -100,7 +100,7 @@ export default function MyProjects({ profile, rules, projects, error, loading, r
   );
 }
 
-function OpenProject({ p, me, rules, ownOpen, onChooseGuide, onAsk, reload }) {
+function OpenProject({ p, me, rules, isRoom, onChooseGuide, onAsk, reload }) {
   const creator = p.created_by === me.id;
   const starter = p.members.find((m) => m.is_creator);
   const notice = p.needs_guide ? (
@@ -113,7 +113,7 @@ function OpenProject({ p, me, rules, ownOpen, onChooseGuide, onAsk, reload }) {
   ) : null;
 
   return (
-    <ProjectCard p={p} rules={rules} notice={notice} onRemove={creator ? (m) => onAsk('remove', m) : null}>
+    <ProjectCard p={p} rules={rules} isRoom={isRoom} notice={notice} onRemove={creator ? (m) => onAsk('remove', m) : null}>
       {creator && (p.members.length < rules.max_project_members
         ? <AddTeammate p={p} reload={reload} />
         : <p className="pj-none">The team is full, with {plural(p.members.length, 'member')}.</p>)}
