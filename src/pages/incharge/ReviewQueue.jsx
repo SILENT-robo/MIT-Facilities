@@ -49,10 +49,10 @@ function RequestCard({ r, onReview, noShows, limit, days }) {
         <dl className="ic-facts">
           <div><dt>Student</dt><dd>{s.full_name || 'Name not given'}{s.reg_no ? `, ${s.reg_no}` : ''}{s.department ? `, ${s.department}` : ''}</dd></div>
           <div><dt>Project</dt><dd>{r.project?.title || 'Sent before projects'}</dd></div>
-          <div><dt>Safety rules</dt><dd>{r.safety_confirmed ? 'Confirmed' : <strong className="ic-unsafe">Not confirmed</strong>}</dd></div>
+          {prof.safety && <div><dt>Safety rules</dt><dd>{r.safety_confirmed ? 'Confirmed' : <strong className="ic-unsafe">Not confirmed</strong>}</dd></div>}
           <div><dt>Email</dt><dd>{s.email ? <a href={`mailto:${s.email}`}>{s.email}</a> : 'Not given'}</dd></div>
-          <div><dt>Machine</dt><dd>{r.machine ? `${r.machine.code} ${r.machine.name}` : 'Unknown'}</dd></div>
-          <div><dt>{prof.detail.label}</dt><dd>{r.material || 'Not given'}</dd></div>
+          <div><dt>{prof.key === 'room' ? 'Room' : 'Machine'}</dt><dd>{r.machine ? `${r.machine.code} ${r.machine.name}` : 'Unknown'}</dd></div>
+          {prof.detail && <div><dt>{prof.detail.label}</dt><dd>{r.material || 'Not given'}</dd></div>}
           <div><dt>{prof.quantity.label}</dt><dd>{r.quantity ?? 'Not given'}</dd></div>
           <div><dt>File</dt><dd><FileLink r={r} fallback="None attached" /></dd></div>
           <div><dt>Faculty guide</dt><dd>{r.guide?.full_name || r.faculty_guide || 'Not given'}</dd></div>

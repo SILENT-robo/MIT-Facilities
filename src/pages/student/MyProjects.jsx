@@ -3,12 +3,12 @@ import { addProjectMember, closeProject, listFaculty, removeProjectMember, setPr
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
 import Dialog from '../../components/Dialog.jsx';
 import Notice from '../../components/Notice.jsx';
-import ConfirmDialog from './ConfirmDialog.jsx';
+import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import FacultyPicker from './FacultyPicker.jsx';
-import ProjectCard from './ProjectCard.jsx';
-import SeenNotice from './SeenNotice.jsx';
+import ProjectCard from '../../components/ProjectCard.jsx';
+import SeenNotice from '../../components/SeenNotice.jsx';
 import StartProject from './StartProject.jsx';
-import { plural } from './projects.js';
+import { plural } from '../../lib/projects.js';
 
 /**
  * The student's projects. The page holds `starting` and `guideFor` (a project id),

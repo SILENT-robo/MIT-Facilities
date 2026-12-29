@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { closeProject, removeProjectMember, reviewProject } from '../../lib/api.js';
-import ConfirmDialog from '../student/ConfirmDialog.jsx';
-import ProjectCard from '../student/ProjectCard.jsx';
-import SeenNotice from '../student/SeenNotice.jsx';
-import { plural, WAITING_STATUSES } from '../student/projects.js';
+import ConfirmDialog from '../../components/ConfirmDialog.jsx';
+import ProjectCard from '../../components/ProjectCard.jsx';
+import SeenNotice from '../../components/SeenNotice.jsx';
+import { plural, WAITING_STATUSES } from '../../lib/projects.js';
 
 /** Projects this professor guides: the ones to confirm first, then active, then closed. */
 export default function FacultyProjects({ projects, loading, rules, isRoom, reload }) {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLiveQuery } from '../../hooks/useLiveQuery.js';
+import { useLiveQuery } from './useLiveQuery.js';
 
 /**
  * The newest rows of a long list, `step` at a time, kept live.

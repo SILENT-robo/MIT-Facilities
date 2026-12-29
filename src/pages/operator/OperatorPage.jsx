@@ -10,10 +10,8 @@ import JobCard from './JobCard.jsx';
 import JobQueue from './JobQueue.jsx';
 import MyMachines from './MyMachines.jsx';
 import DoneList from './DoneList.jsx';
-import CompleteDialog from './CompleteDialog.jsx';
+import { CompleteDialog, NoShowDialog, StopDialog } from '../../components/JobDialogs.jsx';
 import MachineStatusDialog from './MachineStatusDialog.jsx';
-import StopDialog from './StopDialog.jsx';
-import NoShowDialog from './NoShowDialog.jsx';
 import './OperatorPage.css';
 
 export default function OperatorPage({ session, profile }) {

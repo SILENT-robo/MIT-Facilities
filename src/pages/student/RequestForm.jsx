@@ -6,9 +6,9 @@ import MachinePlate from '../../components/MachinePlate.jsx';
 import Notice from '../../components/Notice.jsx';
 import MachineSchedule from './MachineSchedule.jsx';
 import FileDrop from '../../components/FileDrop.jsx';
-import SeenNotice from './SeenNotice.jsx';
+import SeenNotice from '../../components/SeenNotice.jsx';
 import FacilityChoice, { FacilityRules } from './FacilityChoice.jsx';
-import { isPaused, lostConnection, machinesInUse, placeWord, sendProblem } from './projects.js';
+import { isPaused, lostConnection, machinesInUse, placeWord, sendProblem } from '../../lib/projects.js';
 import { isDown } from '../../components/slots.js';
 
 // The facility stays chosen for as long as the browser tab is open.

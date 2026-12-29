@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import Notice from '../../components/Notice.jsx';
-import Dialog from '../../components/Dialog.jsx';
+import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
 import { listStudents, listMyGroupings, saveGrouping, publishGrouping, deleteGrouping } from '../../lib/api.js';
 import { fmtDate, fmtDateTime } from '../../lib/format.js';
@@ -247,13 +247,10 @@ export default function ClassGroups({ me }) {
       </section>
 
       {confirmPublish && (
-        <Dialog title="Publish and lock these groups?" onClose={() => setConfirmPublish(false)}>
+        <ConfirmDialog title="Publish and lock these groups?" tone="primary" confirmFirst confirmLabel="Publish and lock" busyLabel="Publishing"
+          cancelLabel="Keep editing" onClose={() => setConfirmPublish(false)} onConfirm={() => save(true)}>
           <p>Each student is told which group they are in. After publishing, the groups cannot be edited or deleted. To change them later, make a new set of groups.</p>
-          <div className="btn-row">
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => save(true)}>{busy ? 'Publishing' : 'Publish and lock'}</button>
-            <button type="button" className="btn btn-quiet" onClick={() => setConfirmPublish(false)}>Keep editing</button>
-          </div>
-        </Dialog>
+        </ConfirmDialog>
       )}
     </div>
   );

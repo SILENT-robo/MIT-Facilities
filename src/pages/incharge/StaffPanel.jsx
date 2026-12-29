@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import Dialog from '../../components/Dialog.jsx';
+import { useState } from 'react';
+import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import Notice from '../../components/Notice.jsx';
 import { TwoStepSettings } from '../../components/TwoStep.jsx';
 import { setStaffRole, setStudentRegNo } from '../../lib/api.js';
@@ -8,8 +8,6 @@ export default function StaffPanel({ me, faculty = [], machines, operators, link
   const [msg, setMsg] = useState(null); // { where, kind, text }, shown next to the form it belongs to
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(null);
-  const [removeErr, setRemoveErr] = useState(null);
-  const closeConfirm = useCallback(() => { setRemoving(null); setRemoveErr(null); }, []);
   const noteFor = (where) => msg?.where === where && <Notice kind={msg.kind} onDismiss={() => setMsg(null)}>{msg.text}</Notice>;
 
   const machinesOf = (id) => links
@@ -33,18 +31,16 @@ export default function StaffPanel({ me, faculty = [], machines, operators, link
     finally { setBusy(false); }
   }
 
+  /** Throws on failure, so the dialog shows it. */
   async function onRemove() {
     const o = removing;
-    setBusy(true); setMsg(null); setRemoveErr(null);
-    try {
-      await setStaffRole(o.email, 'student');
-      setMsg({ where: o.role, kind: 'success', text: o.role === 'faculty'
-        ? `${o.full_name || o.email} is no longer a faculty member. Projects and requests waiting for them went back to the students.`
-        : `${o.full_name || o.email} is no longer an operator and was unassigned from all machines. Any jobs booked with them are back on the review list.` });
-      setRemoving(null);
-      await reload();
-    } catch (err) { setRemoveErr(err.message); }
-    finally { setBusy(false); }
+    setMsg(null);
+    await setStaffRole(o.email, 'student');
+    setMsg({ where: o.role, kind: 'success', text: o.role === 'faculty'
+      ? `${o.full_name || o.email} is no longer a faculty member. Projects and requests waiting for them went back to the students.`
+      : `${o.full_name || o.email} is no longer an operator and was unassigned from all machines. Any jobs booked with them are back on the review list.` });
+    setRemoving(null);
+    await reload();
   }
 
   async function onFixRegNo(e) {
@@ -171,7 +167,9 @@ export default function StaffPanel({ me, faculty = [], machines, operators, link
       <TwoStepSettings heading="Your sign-in" />
 
       {removing && (
-        <Dialog title={removing.role === 'faculty' ? 'Remove faculty role' : 'Remove operator role'} onClose={() => !busy && closeConfirm()}>
+        <ConfirmDialog title={removing.role === 'faculty' ? 'Remove faculty role' : 'Remove operator role'} confirmFirst size="sm"
+          confirmLabel={removing.role === 'faculty' ? 'Remove faculty role' : 'Remove operator role'} busyLabel="Removing"
+          problem={(m) => m} onClose={() => setRemoving(null)} onConfirm={onRemove}>
           {removing.role === 'faculty' ? (
             <p>
               {removing.full_name || removing.email} will go back to a student account and can no longer approve requests.
@@ -184,14 +182,7 @@ export default function StaffPanel({ me, faculty = [], machines, operators, link
               Their booked jobs lose their slots and go back to the review list to be rescheduled.
             </p>
           )}
-          <Notice kind="error">{removeErr}</Notice>
-          <div className="btn-row">
-            <button type="button" className="btn btn-danger btn-sm" onClick={onRemove} disabled={busy}>
-              {busy ? 'Removing' : (removing.role === 'faculty' ? 'Remove faculty role' : 'Remove operator role')}
-            </button>
-            <button type="button" className="btn btn-quiet btn-sm" onClick={closeConfirm} disabled={busy}>Cancel</button>
-          </div>
-        </Dialog>
+        </ConfirmDialog>
       )}
     </div>
   );

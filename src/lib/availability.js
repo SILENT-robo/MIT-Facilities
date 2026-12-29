@@ -3,6 +3,7 @@
 import { parseRange } from './format.js';
 
 export const TZ = 'Asia/Kolkata';
+export const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 /** The usual workshop hours, IST, for when the booking rules are not at hand. */
 export const OPEN_HOUR = 9;
 export const CLOSE_HOUR = 17;
@@ -30,6 +31,14 @@ export function hoursText(rules) {
   const { open, close } = workshopHours(rules);
   const show = (h) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
   return `${show(open)} to ${show(close)}`;
+}
+
+/** '9:00 to 17:00, closed on Sunday', with the general hours where the facility has none of its own. */
+export function openText(rules, facility) {
+  const own = rulesAt(rules, facility);
+  const closed = [...workshopHours(own).closedDays].sort((a, b) => (a || 7) - (b || 7)).map((d) => DAYS[d]);
+  const list = closed.length > 1 ? `${closed.slice(0, -1).join(', ')} and ${closed.at(-1)}` : closed[0];
+  return `${hoursText(own)}${list ? `, closed on ${list}` : ', every day'}`;
 }
 
 /** Load bands. free < 40% booked, medium 40–75%, busy > 75%. */

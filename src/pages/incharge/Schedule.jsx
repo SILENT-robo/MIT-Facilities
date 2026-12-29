@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import Notice from '../../components/Notice.jsx';
 import StatusLamp, { toneOf } from '../../components/StatusLamp.jsx';
-import { slotLabel } from '../../components/slots.js';
+import { slotLabel, whyNotStart } from '../../components/slots.js';
 import { useBookingRules } from '../../hooks/useBookingRules.js';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
 import { useNow } from '../../hooks/useNow.js';
 import { countScheduledFrom, listRecentlyFinished, listRequests } from '../../lib/api.js';
 import { fmtDate, fmtDateTime, fmtTime, todayISO } from '../../lib/format.js';
+import { useReloadOn } from './useReloadOn.js';
 import { dayLabel, istDate, shiftDate, toISO } from './time.js';
 
 const RUNNING_OVER_MS = 36e5; // a job may run an hour past its end before it is flagged
@@ -20,12 +21,16 @@ function isOverdue(r, now) {
   return r.status === 'in_progress' && over > RUNNING_OVER_MS;
 }
 
-export default function Schedule({ onReschedule, onNoShow }) {
+/**
+ * onReschedule, onNoShow, onComplete and onStop open a dialog. onStart(job) starts it at once.
+ * startingId: the job being started, so nothing else is pressed meanwhile.
+ */
+export default function Schedule({ version, machines, startingId, onReschedule, onNoShow, onStart, onComplete, onStop }) {
   const now = useNow();
   const rules = useBookingRules();
   const today = todayISO();
   const horizon = shiftDate(today, 14);
-  const { data, error } = useLiveQuery(async () => {
+  const { data, error, reload } = useLiveQuery(async () => {
     const from = toISO(horizon, '00:00');
     const [scheduled, running, later] = await Promise.all([
       listRequests({ statuses: ['scheduled'], slotTo: from }), // no start date: old slots nobody dealt with must show
@@ -34,6 +39,7 @@ export default function Schedule({ onReschedule, onNoShow }) {
     ]);
     return { jobs: [...running, ...scheduled], later };
   }, ['requests'], [horizon]);
+  useReloadOn(version, reload);
 
   const jobs = [...(data?.jobs || [])].sort((a, b) => new Date(a.scheduled_start || 0) - new Date(b.scheduled_start || 0));
   const overdue = jobs.filter((r) => isOverdue(r, now));
@@ -46,7 +52,8 @@ export default function Schedule({ onReschedule, onNoShow }) {
   }
   const later = data?.later || 0;
   const row = (r, late) => (
-    <SlotRow key={r.id} r={r} late={late} now={now} graceMinutes={rules.no_show_grace_minutes} onReschedule={onReschedule} onNoShow={onNoShow} />
+    <SlotRow key={r.id} r={r} late={late} now={now} rules={rules} machine={machines.find((m) => m.id === r.machine_id)}
+      startingId={startingId} act={{ onReschedule, onNoShow, onStart, onComplete, onStop }} />
   );
 
   return (
@@ -61,7 +68,7 @@ export default function Schedule({ onReschedule, onNoShow }) {
       {data && !jobs.length && (
         <div className="empty">
           <h3>No jobs on the schedule</h3>
-          <p>Approve a request on the Requests to review tab to give it a machine slot.</p>
+          <p>Approve a request on the Requests to review tab to give it a slot.</p>
         </div>
       )}
 
@@ -85,14 +92,20 @@ export default function Schedule({ onReschedule, onNoShow }) {
   );
 }
 
-function SlotRow({ r, late, now, graceMinutes, onReschedule, onNoShow }) {
+function SlotRow({ r, late, now, rules, machine, startingId, act }) {
   const start = r.scheduled_start ? new Date(r.scheduled_start) : null;
-  const noShowFrom = start && new Date(start.getTime() + graceMinutes * 6e4);
+  const noShowFrom = start && new Date(start.getTime() + rules.no_show_grace_minutes * 6e4);
   const scheduled = r.status === 'scheduled';
+  const running = r.status === 'in_progress';
+  // Bookings without an operator are not started or stopped by anyone.
+  const cannotStart = scheduled && r.operator_id ? whyNotStart(start, machine, now, rules.early_start_minutes, 'Mark it available on the Machines tab first.') : null;
+  const canStart = scheduled && r.operator_id && !cannotStart;
+  const busy = Boolean(startingId);
   const operator = r.operator?.full_name || r.operator?.email;
   const sameDay = start && istDate(r.scheduled_start) === istDate(r.scheduled_end);
   let note = null;
-  if (late) note = scheduled ? 'Not started. Give it a new slot, or mark a no-show.' : `Still running. Ask ${operator || 'the operator'} to complete or stop it.`;
+  if (late) note = scheduled ? 'Not started. Start it now, give it a new slot, or mark a no-show.' : `Still running. Check with ${operator || 'the operator'}, then complete or stop it.`;
+  else if (scheduled && r.operator_id && start && start <= now && cannotStart) note = cannotStart;
   else if (scheduled && !r.operator_id && now >= new Date(r.scheduled_end)) note = 'Ended. It is marked complete by itself after a day.';
   else if (scheduled && start && start <= now && now < noShowFrom) note = `Can be marked as a no-show from ${fmtTime(noShowFrom)}.`;
   return (
@@ -112,9 +125,14 @@ function SlotRow({ r, late, now, graceMinutes, onReschedule, onNoShow }) {
       </span>
       <StatusLamp status={r.status} />
       <span className="ic-slot-act">
-        {scheduled && <button type="button" className="btn btn-sm" onClick={() => onReschedule(r)} aria-label={`Reschedule ${r.ref_code}`}>Reschedule</button>}
+        {canStart && (
+          <button type="button" className="btn btn-sm" onClick={() => act.onStart(r)} disabled={busy} aria-label={`Start ${r.ref_code}`}>{startingId === r.id ? 'Starting' : 'Start'}</button>
+        )}
+        {running && <button type="button" className="btn btn-sm" onClick={() => act.onComplete(r)} disabled={busy} aria-label={`Complete ${r.ref_code}`}>Complete</button>}
+        {running && <button type="button" className="btn btn-sm btn-danger" onClick={() => act.onStop(r)} disabled={busy} aria-label={`Stop ${r.ref_code}`}>Stop</button>}
+        {scheduled && <button type="button" className="btn btn-sm" disabled={busy} onClick={() => act.onReschedule(r)} aria-label={`Reschedule ${r.ref_code}`}>Reschedule</button>}
         {scheduled && noShowFrom && now >= noShowFrom && (
-          <button type="button" className="btn btn-sm btn-danger" onClick={() => onNoShow(r)} aria-label={`Mark ${r.ref_code} as a no-show`}>No-show</button>
+          <button type="button" className="btn btn-sm btn-danger" disabled={busy} onClick={() => act.onNoShow(r)} aria-label={`Mark ${r.ref_code} as a no-show`}>No-show</button>
         )}
       </span>
     </li>
@@ -140,7 +158,7 @@ function FinishedTable() {
     <div className="table-wrap">
       <table className="data-table">
         <thead>
-          <tr><th scope="col">Job</th><th scope="col">Machine</th><th scope="col">Student</th><th scope="col">Outcome</th><th scope="col">Updated</th></tr>
+          <tr><th scope="col">Job</th><th scope="col">Machine or room</th><th scope="col">Student</th><th scope="col">Outcome</th><th scope="col">Updated</th></tr>
         </thead>
         <tbody>
           {data.map((r) => (

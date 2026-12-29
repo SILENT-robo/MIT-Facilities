@@ -1,5 +1,5 @@
 // Wording and sums for projects, shared by the student and faculty pages.
-import { fmtDate } from '../../lib/format.js';
+import { fmtDate } from './format.js';
 
 /** Requests in these states count towards the limits. */
 export const OPEN_STATUSES = ['faculty_review', 'pending_approval', 'changes_requested', 'scheduled', 'in_progress'];

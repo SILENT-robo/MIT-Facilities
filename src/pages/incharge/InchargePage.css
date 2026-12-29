@@ -224,3 +224,13 @@
 .ic-act-day ol { list-style: none; margin: 0; padding: 0; font-size: var(--t-sm); }
 .ic-act-day li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--steel-200); overflow-wrap: anywhere; }
 .ic-act-day time { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+/* Facilities */
+.job.ic-facility { grid-template-columns: minmax(0, 1fr); }
+.ic-fac-people { margin-top: var(--space-4); }
+.ic-fac-people li > span { min-width: 0; overflow-wrap: anywhere; }
+.ic-fac-rules { margin-top: var(--space-3); font-size: var(--t-sm); }
+.ic-fac-rules summary { cursor: pointer; font-weight: 600; }
+.ic-days { border: 0; padding: 0; margin: 0 0 var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.ic-days legend { font-weight: 600; font-size: var(--t-sm); margin-bottom: var(--space-2); padding: 0; }
+.ic-switch { margin-bottom: var(--space-3); }

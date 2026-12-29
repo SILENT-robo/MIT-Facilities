@@ -4,8 +4,8 @@ import { todayISO } from '../../lib/format.js';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
 import Notice from '../../components/Notice.jsx';
 import FacultyPicker from './FacultyPicker.jsx';
-import SeenNotice from './SeenNotice.jsx';
-import { lostConnection, plural } from './projects.js';
+import SeenNotice from '../../components/SeenNotice.jsx';
+import { lostConnection, plural } from '../../lib/projects.js';
 
 const tidy = (s) => s.replace(/\s/g, '').toUpperCase();
 const REG_NO = /^[A-Z0-9/-]{4,20}$/; // the shape the database accepts

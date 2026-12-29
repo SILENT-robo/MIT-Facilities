@@ -11,14 +11,31 @@ const USUAL = {
   open_time: '09:00:00', close_time: '17:00:00', closed_weekdays: [0],
 };
 
+const STALE_MS = 5 * 60_000; // A tab opened again after this long asks for the limits once more.
+
 let current = USUAL;
 let loading = null;
+let loadedAt = 0; // 0 until the real rules have arrived
 const listeners = new Set();
 
 function publish(rules) {
+  loadedAt = Date.now();
   current = { ...USUAL, ...rules };
   listeners.forEach((fn) => fn(current));
 }
+
+function load() {
+  if (loading) return;
+  const before = loadedAt;
+  loading = getBookingRules()
+    // If the in-charge saved new rules meanwhile, those are newer than this answer.
+    .then((rules) => { if (loadedAt === before) publish(rules); })
+    .catch(() => { /* the numbers already shown stay */ })
+    .finally(() => { loading = null; });
+}
+const onVisible = () => {
+  if (document.visibilityState === 'visible' && Date.now() - loadedAt > STALE_MS) load();
+};
 
 /** Share the new rules with every open component after the in-charge changes them. */
 export const setBookingRules = publish;
@@ -26,12 +43,14 @@ export const setBookingRules = publish;
 export function useBookingRules() {
   const [rules, setRules] = useState(current);
   useEffect(() => {
+    if (!listeners.size) document.addEventListener('visibilitychange', onVisible);
     listeners.add(setRules);
     setRules(current);
-    if (!loading) {
-      loading = getBookingRules().then(publish).catch(() => { loading = null; });
-    }
-    return () => { listeners.delete(setRules); };
+    if (!loadedAt || Date.now() - loadedAt > STALE_MS) load();
+    return () => {
+      listeners.delete(setRules);
+      if (!listeners.size) document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
   return rules;
 }

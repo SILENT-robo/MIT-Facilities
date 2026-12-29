@@ -10,8 +10,9 @@ import Dialog from '../../components/Dialog.jsx';
 import FileDrop from '../../components/FileDrop.jsx';
 import FileLink from '../../components/FileLink.jsx';
 import FacultyPicker from './FacultyPicker.jsx';
-import SeenNotice from './SeenNotice.jsx';
-import { useGrowingList } from './useGrowingList.js';
+import ConfirmDialog from '../../components/ConfirmDialog.jsx';
+import SeenNotice from '../../components/SeenNotice.jsx';
+import { useGrowingList } from '../../hooks/useGrowingList.js';
 
 const FINISHED = ['completed', 'rejected', 'cancelled', 'no_show'];
 const CANCELLABLE = ['faculty_review', 'pending_approval', 'changes_requested', 'scheduled'];
@@ -238,22 +239,12 @@ function SlotOffer({ r, offer, onAnswered }) {
 }
 
 function CancelDialog({ request, rules, onClose, onDone }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
   const late = request.status === 'scheduled' && request.scheduled_start
     && new Date(request.scheduled_start) - Date.now() < rules.late_cancel_hours * 36e5;
-  async function confirm() {
-    setBusy(true); setError(null);
-    try {
-      await cancelRequest(request.id);
-      onDone(`Request ${request.ref_code} cancelled.`);
-    } catch (err) {
-      setError({ kind: 'error', text: `It was not cancelled: ${err.message}. Reload the page to see its latest status.` });
-      setBusy(false);
-    }
-  }
   return (
-    <Dialog title={`Cancel request ${request.ref_code}?`} onClose={() => !busy && onClose()}>
+    <ConfirmDialog title={`Cancel request ${request.ref_code}?`} confirmLabel="Cancel request" busyLabel="Cancelling" cancelLabel="Keep request"
+      problem={(m) => `It was not cancelled: ${m}. Reload the page to see its latest status.`} onClose={onClose}
+      onConfirm={async () => { await cancelRequest(request.id); onDone(`Request ${request.ref_code} cancelled.`); }}>
       <p>
         {request.title} will be withdrawn
         {request.status === 'scheduled' ? ' and its booked time released' : ''}. You cannot undo this; you would need to send a new request.
@@ -261,12 +252,7 @@ function CancelDialog({ request, rules, onClose, onDone }) {
       {late && (
         <Notice kind="info">Your slot is less than {rules.late_cancel_hours} hours away, so this will be recorded as a late cancellation.</Notice>
       )}
-      <SeenNotice note={error} />
-      <div className="btn-row">
-        <button type="button" className="btn btn-quiet" onClick={onClose} disabled={busy}>Keep request</button>
-        <button type="button" className="btn btn-danger" onClick={confirm} disabled={busy}>{busy ? 'Cancelling' : 'Cancel request'}</button>
-      </div>
-    </Dialog>
+    </ConfirmDialog>
   );
 }
 

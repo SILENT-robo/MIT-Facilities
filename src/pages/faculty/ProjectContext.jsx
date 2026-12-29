@@ -1,6 +1,6 @@
-import { OpenRequests, Rejections } from '../student/ProjectCard.jsx';
-import { projectStatus } from '../student/projects.js';
-import '../student/ProjectCard.css';
+import { OpenRequests, Rejections } from '../../components/ProjectCard.jsx';
+import { projectStatus } from '../../lib/projects.js';
+import '../../components/ProjectCard.css';
 
 /** What else is going on in the request's project, so the guide can decide without looking it up. */
 export default function ProjectContext({ r, project: p, rules }) {

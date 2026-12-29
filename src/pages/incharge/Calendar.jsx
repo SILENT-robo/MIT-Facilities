@@ -10,6 +10,7 @@ import {
   addDays, bookedHours, bookingsByMachineDay, dayKey, hoursText, isClosed, keyToDate, loadLevel, rulesAt, workshopHours,
 } from '../../lib/availability.js';
 import { REQUEST_STATUS, fmtDateTime, todayISO } from '../../lib/format.js';
+import { useReloadOn } from './useReloadOn.js';
 import { istTime, toISO } from './time.js';
 import { requestProfile } from '../../lib/requestProfiles.js';
 import { slotLabel } from '../../components/slots.js';
@@ -48,10 +49,15 @@ const daysBetween = (first, last) => {
   return out;
 };
 
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const slotText = (s) => `${istTime(s.start)} to ${istTime(s.end)}`;
 const levelLabel = (key, level) => (level === 'closed' ? 'Closed' : LOAD[level].label);
 
-export default function Calendar({ machines, facilities, onReschedule }) {
+export default function Calendar({ version, machines, facilities, onReschedule }) {
+  const rooms = facilities.filter((f) => f.kind === 'room').length;
+  // What the rows are called: this in-charge may run machines, rooms or both.
+  const words = !rooms ? { one: 'machine', many: 'machines' } : rooms === facilities.length ? { one: 'room', many: 'rooms' }
+    : { one: 'machine or room', many: 'machines and rooms' };
   const [view, setView] = useState('month');
   const [anchor, setAnchor] = useState(todayISO());
   const [category, setCategory] = useState('');
@@ -60,7 +66,7 @@ export default function Calendar({ machines, facilities, onReschedule }) {
   const today = todayISO();
 
   const { first, last } = useMemo(() => rangeOf(view, anchor), [view, anchor]);
-  const { data, error, loading } = useLiveQuery(async () => {
+  const { data, error, loading, reload } = useLiveQuery(async () => {
     const to = toISO(addDays(last, 1), '00:00');
     const [bookings, requests] = await Promise.all([
       listBookings({ from: toISO(first, '00:00'), to }),
@@ -68,6 +74,7 @@ export default function Calendar({ machines, facilities, onReschedule }) {
     ]);
     return { first, last, bookings, requests };
   }, ['bookings', 'requests'], [first, last]);
+  useReloadOn(version, reload);
   // Rows say which days they were asked for, so another month's can never be drawn on these.
   const shown = data?.first === first && data.last === last ? data : null;
   const rows = shown?.bookings;
@@ -125,7 +132,7 @@ export default function Calendar({ machines, facilities, onReschedule }) {
               <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => setView(v.id)}>{v.label}</button>
             ))}
           </div>
-          <label className="ic-cal-cat"><span>Machine category</span>
+          <label className="ic-cal-cat"><span>Category</span>
             <select value={category} onChange={(e) => setCategory(e.target.value)}>
               <option value="">All categories</option>
               {categories.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -134,7 +141,7 @@ export default function Calendar({ machines, facilities, onReschedule }) {
           {view !== 'month' && (
             <label className="ic-check">
               <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
-              Show all machines
+              Show all {words.many}
             </label>
           )}
         </div>
@@ -151,7 +158,7 @@ export default function Calendar({ machines, facilities, onReschedule }) {
         <span className="load-closed">Closed</span>
       </div>
       {view === 'month' && (
-        <p className="ic-muted ic-cal-note">Each day takes the colour of its busiest machine, measured against its opening hours (usually {hoursText(rules)}). Open a day to see every machine.</p>
+        <p className="ic-muted ic-cal-note">Each day takes the colour of its busiest {words.one}, measured against its opening hours (usually {hoursText(rules)}). Open a day to see all {words.many}.</p>
       )}
 
       {loading && !rows && <p className="loading" role="status">Loading the calendar</p>}
@@ -166,13 +173,13 @@ export default function Calendar({ machines, facilities, onReschedule }) {
           )}
           {view === 'week' && (
             <WeekView
-              first={first} today={today} machines={shownMachines} showAll={showAll}
+              first={first} today={today} machines={shownMachines} showAll={showAll} words={words}
               byMachineDay={byMachineDay} reqById={reqById} rulesOf={rulesOf} onDay={openDay}
             />
           )}
           {view === 'day' && (
             <DayView
-              dkey={anchor} machines={shownMachines} showAll={showAll}
+              dkey={anchor} machines={shownMachines} showAll={showAll} words={words}
               byMachineDay={byMachineDay} reqById={reqById} rulesOf={rulesOf} onOpen={setDetail}
             />
           )}
@@ -267,17 +274,17 @@ function rowsFor(machines, showAll, byMachineDay, keys) {
   return machines.filter((m) => showAll || keys.some((k) => byMachineDay[m.id]?.[k]?.length));
 }
 
-function WeekView({ first, today, machines, showAll, byMachineDay, reqById, rulesOf, onDay }) {
+function WeekView({ first, today, machines, showAll, words, byMachineDay, reqById, rulesOf, onDay }) {
   const days = daysBetween(first, addDays(first, 6));
   const rows = rowsFor(machines, showAll, byMachineDay, days);
-  if (!rows.length) return <div className="empty"><h3>Nothing booked this week</h3><p>Use Show all machines to see every machine, or go to another week.</p></div>;
+  if (!rows.length) return <div className="empty"><h3>Nothing booked this week</h3><p>Tick Show all {words.many} to see the empty ones too, or go to another week.</p></div>;
   return (
     <div className="ic-scroll">
       <table className="ic-week">
-        <caption className="sr-only">Machine bookings for the week</caption>
+        <caption className="sr-only">Bookings for the week</caption>
         <thead>
           <tr>
-            <th scope="col">Machine</th>
+            <th scope="col">{cap(words.one)}</th>
             {days.map((k) => (
               <th key={k} scope="col" className={k === today ? 'is-today' : ''}>
                 <button type="button" onClick={() => onDay(k)} aria-label={`Open ${fmtKey(k, { weekday: 'long', day: 'numeric', month: 'long' })}`}>
@@ -315,7 +322,7 @@ function WeekView({ first, today, machines, showAll, byMachineDay, reqById, rule
   );
 }
 
-function DayView({ dkey, machines, showAll, byMachineDay, reqById, rulesOf, onOpen }) {
+function DayView({ dkey, machines, showAll, words, byMachineDay, reqById, rulesOf, onOpen }) {
   const rows = rowsFor(machines, showAll, byMachineDay, [dkey]);
   // Workshop hours, stretched to fit anything booked outside them.
   const midnight = keyToDate(dkey).getTime();
@@ -332,12 +339,12 @@ function DayView({ dkey, machines, showAll, byMachineDay, reqById, rulesOf, onOp
     <>
       {machines.length > 0 && machines.every((m) => isClosed(dkey, rulesOf(m))) && <p className="ic-muted">Closed on this day of the week.</p>}
       {!rows.length ? (
-        <div className="empty"><h3>Nothing booked this day</h3><p>Use Show all machines to see every machine, or go to another day.</p></div>
+        <div className="empty"><h3>Nothing booked this day</h3><p>Tick Show all {words.many} to see the empty ones too, or go to another day.</p></div>
       ) : (
         <div className="ic-scroll">
           <div className="ic-tt" role="list" aria-label={`Timetable for ${fmtKey(dkey, { weekday: 'long', day: 'numeric', month: 'long' })}`}>
             <div className="ic-tt-row ic-tt-head" aria-hidden="true">
-              <div className="ic-tt-label">Machine</div>
+              <div className="ic-tt-label">{cap(words.one)}</div>
               <div className="ic-tt-track" style={columns}>
                 {hours.map((h) => <span key={h} className="ic-tt-hour">{`${String(h).padStart(2, '0')}:00`}</span>)}
               </div>
@@ -391,7 +398,7 @@ const statusText = (s) => REQUEST_STATUS[s]?.label || s;
 function Detail({ d, machine }) {
   const { req, slot } = d;
   if (!req) {
-    return <p>This booking is on {machine?.code || 'a machine'} from {slotText(slot)}. Details of the request are not available.</p>;
+    return <p>This booking is on {machine?.code || 'an unknown place'} from {slotText(slot)}. Details of the request are not available.</p>;
   }
   const s = req.student || {};
   const prof = requestProfile(req.machine || machine);
@@ -400,12 +407,12 @@ function Detail({ d, machine }) {
       <p className="ic-dialog-sub"><StatusLamp status={req.status} /></p>
       <dl className="ic-facts ic-detail">
         <div><dt>Job</dt><dd>{req.title}</dd></div>
-        <div><dt>Machine</dt><dd>{machine ? `${machine.code} ${machine.name}` : 'Unknown'}</dd></div>
+        <div><dt>{prof.key === 'room' ? 'Room' : 'Machine'}</dt><dd>{machine ? `${machine.code} ${machine.name}` : 'Unknown'}</dd></div>
         <div><dt>Time</dt><dd>{req.scheduled_start ? slotLabel(req.scheduled_start, req.scheduled_end) : `${dayKey(slot.start)} ${slotText(slot)}`}</dd></div>
         <div><dt>Student</dt><dd>{s.full_name || 'Name not given'}{s.reg_no ? `, ${s.reg_no}` : ''}</dd></div>
         <div><dt>Operator</dt><dd>{req.operator?.full_name || 'Not assigned'}</dd></div>
         <div><dt>Faculty guide</dt><dd>{req.guide?.full_name || req.faculty_guide || 'Not given'}</dd></div>
-        <div><dt>{prof.detail.label}</dt><dd>{req.material || 'Not given'}</dd></div>
+        {prof.detail && <div><dt>{prof.detail.label}</dt><dd>{req.material || 'Not given'}</dd></div>}
         <div><dt>{prof.quantity.label}</dt><dd>{req.quantity ?? 'Not given'}</dd></div>
         <div><dt>Sent</dt><dd>{fmtDateTime(req.created_at)}</dd></div>
       </dl>

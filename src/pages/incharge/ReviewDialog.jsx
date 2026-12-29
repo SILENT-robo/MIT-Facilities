@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import Dialog from '../../components/Dialog.jsx';
 import Notice from '../../components/Notice.jsx';
 import { useBookingRules } from '../../hooks/useBookingRules.js';
-import { listBookings, listCountedSlots, listRequests, reviewRequest } from '../../lib/api.js';
+import { getWeekHours, listBookings, listRequests, reviewRequest } from '../../lib/api.js';
 import { fmtDate, fmtDateTime, fmtTime, parseRange, todayISO } from '../../lib/format.js';
 import { hoursText, isClosed, rulesAt } from '../../lib/availability.js';
-import { isDown, slotLabel } from '../../components/slots.js';
+import { isDown, placeNoun, slotLabel } from '../../components/slots.js';
 import ProjectFacts from './ProjectFacts.jsx';
 import { addHours, istDate, istTime, shiftDate, toISO, weekOf } from './time.js';
 
@@ -20,8 +20,12 @@ const sameDay = (a, b) => istDate(a) === istDate(b);
 const round1 = (n) => Math.round(n * 10) / 10;
 const LONGEST_DAYS = 7; // a booking may start this long before the day shown
 
-export default function ReviewDialog({ request: r, reschedule, head, facilities, machines, operators, links, onClose, onDone }) {
+export default function ReviewDialog({ request: r, reschedule, facilities, machines, operators, links, onClose, onDone }) {
   const machine = machines.find((m) => m.id === r.machine_id);
+  const rules = useBookingRules();
+  const hours = rulesAt(rules, facilities.find((f) => f.id === machine?.facility_id));
+  const opens = hours.open_time.slice(0, 5);
+  const noun = placeNoun(r.machine);
   const needsOperator = machine?.needs_operator !== false; // rooms and self-service machines do not
   const [decision, setDecision] = useState('approve');
   const [operatorId, setOperatorId] = useState(() => {
@@ -33,8 +37,8 @@ export default function ReviewDialog({ request: r, reschedule, head, facilities,
   const today = todayISO();
   const [date, setDate] = useState(() => r.scheduled_start ? (istDate(r.scheduled_start) >= today ? istDate(r.scheduled_start) : today)
     : (r.preferred_date && r.preferred_date >= today ? r.preferred_date : today));
-  const [start, setStart] = useState(() => r.scheduled_start ? istTime(r.scheduled_start) : '09:00');
-  const [end, setEnd] = useState(() => r.scheduled_end ? istTime(r.scheduled_end) : addHours('09:00', r.est_hours || 2));
+  const [start, setStart] = useState(() => r.scheduled_start ? istTime(r.scheduled_start) : opens);
+  const [end, setEnd] = useState(() => r.scheduled_end ? istTime(r.scheduled_end) : addHours(opens, r.est_hours || 2));
   // A job already booked past midnight opens with its end date showing.
   const overnight = Boolean(r.scheduled_start && r.scheduled_end && !sameDay(r.scheduled_start, r.scheduled_end));
   const [override, setOverride] = useState(overnight);
@@ -95,24 +99,21 @@ export default function ReviewDialog({ request: r, reschedule, head, facilities,
   const blocked = hidden || (down && !backBy);
   const beforeBack = !blocked && backBy && startISO && new Date(startISO) < new Date(backBy);
 
-  const rules = useBookingRules();
-  const hours = rulesAt(rules, facilities.find((f) => f.id === machine?.facility_id));
   const outsideHours = startISO && endISO && (endDate !== date || isClosed(date, hours)
     || start < hours.open_time.slice(0, 5) || end > hours.close_time.slice(0, 5));
 
-  // Machine time already booked in the chosen week, counted the way the database counts it.
+  // Time already booked in the chosen week, from the function the database itself uses.
   const week = date ? weekOf(date) : null;
   const monday = week?.monday;
   const [used, setUsed] = useState(null); // { monday, hours } or { monday, error }
   useEffect(() => {
     if (decision !== 'approve' || !monday) return undefined;
     let live = true;
-    listCountedSlots({ projectId: r.project_id, studentId: r.student_id, from: toISO(monday, '00:00'), to: toISO(shiftDate(monday, 7), '00:00') })
-      .then((rows) => live && setUsed({ monday, hours: round1(rows.filter((q) => q.id !== r.id)
-        .reduce((t, q) => t + (new Date(q.scheduled_end) - new Date(q.scheduled_start)) / 36e5, 0)) }))
+    getWeekHours(r.id, toISO(monday, '12:00'))
+      .then((h) => live && setUsed({ monday, hours: h }))
       .catch((e) => live && setUsed({ monday, error: e.message }));
     return () => { live = false; };
-  }, [decision, monday, r.id, r.project_id, r.student_id]);
+  }, [decision, monday, r.id]);
   const weekUse = used?.monday === monday ? used : null;
   const slotHours = startISO && endISO ? Math.max(0, (new Date(endISO) - new Date(startISO)) / 36e5) : 0;
   const weekTotal = weekUse && !weekUse.error ? weekUse.hours + slotHours : null;
@@ -153,7 +154,7 @@ export default function ReviewDialog({ request: r, reschedule, head, facilities,
           : 'The end time must be after the start time. For a job that runs past midnight, tick "Allow outside normal limits" and choose an end date.');
       }
       if (new Date(startISO) < Date.now() - 5 * 6e4) return setErr('That start time has already passed. Choose a later one.');
-      if (beforeBack) return setErr(`This machine is down until ${fmtDateTime(backBy)}. Choose a time after that.`);
+      if (beforeBack) return setErr(`This ${noun} is down until ${fmtDateTime(backBy)}. Choose a time after that.`);
     } else if (!note.trim()) {
       return setErr('Add a note so the student knows what to do next.');
     }
@@ -179,7 +180,7 @@ export default function ReviewDialog({ request: r, reschedule, head, facilities,
   return (
     <Dialog title={`${reschedule ? 'Reschedule' : 'Review'} ${r.ref_code}`} onClose={() => !busy && onClose()}>
       <p className="ic-dialog-sub">
-        {r.title}, on {r.machine ? `${r.machine.code} ${r.machine.name}` : 'an unknown machine'}.
+        {r.title}, {noun === 'room' ? 'in' : 'on'} {r.machine ? `${r.machine.code} ${r.machine.name}` : `an unknown ${noun}`}.
         {r.est_hours ? ` Student estimates ${r.est_hours} h.` : ''}
         {r.preferred_date ? ` Preferred date ${fmtDate(r.preferred_date)}.` : ''}
       </p>
@@ -197,12 +198,12 @@ export default function ReviewDialog({ request: r, reschedule, head, facilities,
 
         {decision === 'approve' && (
           <>
-            {hidden && <Notice kind="info">This machine has been taken out of service, so it cannot be booked. Return it to service on the Machines tab, or ask for changes or reject the request.</Notice>}
+            {hidden && <Notice kind="info">This {noun} has been taken out of service, so it cannot be booked. Return it to service on the Machines tab, or ask for changes or reject the request.</Notice>}
             {!hidden && down && (
               <Notice kind="info">
                 {backBy
-                  ? `This machine is down and should be back by ${fmtDateTime(backBy)}. Choose a time after that.`
-                  : 'This machine is down with no back-by time, so it cannot be booked. Mark it available or add a back-by time on the Machines tab first.'}
+                  ? `This ${noun} is down and should be back by ${fmtDateTime(backBy)}. Choose a time after that.`
+                  : `This ${noun} is down with no back-by time, so it cannot be booked. Mark it available or add a back-by time on the Machines tab first.`}
               </Notice>
             )}
             <label className="field">
@@ -210,7 +211,7 @@ export default function ReviewDialog({ request: r, reschedule, head, facilities,
               <select value={operatorId} onChange={(e) => setOperatorId(e.target.value)} required={needsOperator}>
                 <option value="">{needsOperator ? 'Choose an operator' : 'No operator'}</option>
                 {assigned.length > 0 && (
-                  <optgroup label="Assigned to this machine">
+                  <optgroup label={`Assigned to this ${noun}`}>
                     {assigned.map((o) => <option key={o.id} value={o.id}>{o.full_name || o.email}</option>)}
                   </optgroup>
                 )}
@@ -221,7 +222,7 @@ export default function ReviewDialog({ request: r, reschedule, head, facilities,
                 )}
               </select>
               {needsOperator && !operators.length && <small>There are no operators yet. Add one on the Operators tab.</small>}
-              {needsOperator && operators.length > 0 && !assigned.length && <small>No operator is assigned to this machine yet, so all operators are listed.</small>}
+              {needsOperator && operators.length > 0 && !assigned.length && <small>No operator is assigned to this {noun} yet, so all operators are listed.</small>}
             </label>
             <div className="ic-slot">
               <label className="field"><span>Date</span>
@@ -252,18 +253,17 @@ export default function ReviewDialog({ request: r, reschedule, head, facilities,
                   {whose} has {weekUse.hours} of {Number(rules.weekly_hours)} hours booked in the week of {fmtDate(toISO(monday, '12:00'))}, not counting this job.
                   {slotHours > 0 && ` With this slot it comes to ${round1(weekTotal)}.`}
                   {overWeek && (override ? ' That is over the weekly limit, which you have allowed.' : ' That is over the weekly limit. Tick the box above if you mean it.')}
-                  {!head && ' Bookings at facilities you do not run are not in this number, but they do count.'}
                 </>
               )}
             </p>
-            {beforeBack && <p className="ic-clash" role="alert">The machine is not due back until {fmtDateTime(backBy)}.</p>}
+            {beforeBack && <p className="ic-clash" role="alert">The {noun} is not due back until {fmtDateTime(backBy)}.</p>}
             {operatorClash && (
               <p className="ic-clash ic-clash-op" role="alert">
                 {operatorName} already has {operatorClash.ref_code} at that time ({slotLabel(operatorClash.scheduled_start, operatorClash.scheduled_end)}). Choose another operator or time.
               </p>
             )}
             <div className="ic-day" aria-live="polite">
-              <h3>Already booked on this machine, {date ? fmtDate(toISO(date, '12:00')) : 'that day'}{date && lastDay !== date ? ` to ${fmtDate(toISO(lastDay, '12:00'))}` : ''}</h3>
+              <h3>Already booked {noun === 'room' ? 'in' : 'on'} this {noun}, {date ? fmtDate(toISO(date, '12:00')) : 'that day'}{date && lastDay !== date ? ` to ${fmtDate(toISO(lastDay, '12:00'))}` : ''}</h3>
               {date && !dayBookings && <p className="ic-muted">Checking bookings</p>}
               {dayBookings?.error && <p className="ic-muted">Could not load bookings: {dayBookings.error}</p>}
               {dayBookings?.list?.length === 0 && <p className="ic-muted">Nothing else booked.</p>}
@@ -277,7 +277,7 @@ export default function ReviewDialog({ request: r, reschedule, head, facilities,
                   ))}
                 </ul>
               )}
-              {clash && <p className="ic-clash" role="alert">Your slot overlaps a booking already on this machine. Pick another time.</p>}
+              {clash && <p className="ic-clash" role="alert">Your slot overlaps a booking already {noun === 'room' ? 'in this room' : 'on this machine'}. Pick another time.</p>}
             </div>
           </>
         )}

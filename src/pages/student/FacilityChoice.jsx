@@ -1,4 +1,4 @@
-import { openText } from './places.js';
+import { openText } from '../../lib/availability.js';
 
 /** Which facility to book from. Shown only when more than one is open. */
 export default function FacilityChoice({ facilities, chosen, rules, onChoose, disabled }) {

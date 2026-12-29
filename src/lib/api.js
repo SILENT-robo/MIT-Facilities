@@ -452,18 +452,6 @@ export async function countScheduledFrom(slotFrom) {
   return count || 0;
 }
 /**
- * Slots that count towards the weekly limit between two ISO times: a project's,
- * or one student's own for requests from before projects.
- */
-export async function listCountedSlots({ projectId, studentId, from, to }) {
-  return everyPage(() => {
-    const q = supabase.from('requests').select('id, scheduled_start, scheduled_end')
-      .in('status', ['scheduled', 'in_progress', 'completed', 'no_show'])
-      .gte('scheduled_start', from).lt('scheduled_start', to).order('id');
-    return projectId ? q.eq('project_id', projectId) : q.eq('student_id', studentId).is('project_id', null);
-  });
-}
-/**
  * Head in-charge: the activity log, newest first, `limit` at a time. Pass the last
  * row's id as beforeId for the next page. names maps the ids in the rows to text.
  */

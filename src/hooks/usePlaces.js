@@ -1,18 +1,7 @@
 import { useMemo } from 'react';
-import { listFacilities, listMachines } from '../../lib/api.js';
-import { useLiveQuery } from '../../hooks/useLiveQuery.js';
-import { hoursText, rulesAt, workshopHours } from '../../lib/availability.js';
-import { requestProfile, ROOM } from '../../lib/requestProfiles.js';
-
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-/** '9:00 to 17:00, closed on Sunday', with the general hours where the facility has none of its own. */
-export function openText(rules, facility) {
-  const own = rulesAt(rules, facility);
-  const closed = [...workshopHours(own).closedDays].sort((a, b) => (a || 7) - (b || 7)).map((d) => DAYS[d]);
-  const list = closed.length > 1 ? `${closed.slice(0, -1).join(', ')} and ${closed.at(-1)}` : closed[0];
-  return `${hoursText(own)}${list ? `, closed on ${list}` : ', every day'}`;
-}
+import { listFacilities, listMachines } from '../lib/api.js';
+import { useLiveQuery } from './useLiveQuery.js';
+import { requestProfile, ROOM } from '../lib/requestProfiles.js';
 
 async function load() {
   const [machines, facilities] = await Promise.all([listMachines(), listFacilities()]);

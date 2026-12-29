@@ -9,8 +9,8 @@ import MyProjects from './MyProjects.jsx';
 import RequestForm from './RequestForm.jsx';
 import MyRequests from './MyRequests.jsx';
 import MyGroups from './MyGroups.jsx';
-import { usePlaces } from './places.js';
-import { OPEN_STATUSES } from './projects.js';
+import { usePlaces } from '../../hooks/usePlaces.js';
+import { OPEN_STATUSES } from '../../lib/projects.js';
 import './StudentPage.css';
 
 export default function StudentPage({ session, profile, refreshProfile }) {

@@ -6,10 +6,10 @@ import { useBookingRules } from '../../hooks/useBookingRules.js';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
 import {
   amHeadIncharge, listFacilities, listFacilityIncharges, listFaculty, listMachineOperators, listMachines,
-  listNoShowStudents, listOperators, listRequests, markNoShow,
+  listNoShowStudents, listOperators, listRequests, markNoShow, operatorUpdateJob,
 } from '../../lib/api.js';
 import UsageLog from '../../components/UsageLog.jsx';
-import Dialog from '../../components/Dialog.jsx';
+import { CompleteDialog, NoShowDialog, StopDialog } from '../../components/JobDialogs.jsx';
 import { isDown } from '../../components/slots.js';
 import { todayISO } from '../../lib/format.js';
 import { shiftDate, toISO } from './time.js';
@@ -17,6 +17,7 @@ import ActivityLog from './ActivityLog.jsx';
 import ReviewQueue from './ReviewQueue.jsx';
 import ReviewDialog from './ReviewDialog.jsx';
 import RulesPanel from './RulesPanel.jsx';
+import FacilitiesPanel from './FacilitiesPanel.jsx';
 import Calendar from './Calendar.jsx';
 import Schedule from './Schedule.jsx';
 import MachinesPanel from './MachinesPanel.jsx';
@@ -48,17 +49,19 @@ async function loadSetup(meId) {
   const mine = new Set(incharges.filter((x) => x.profile_id === meId).map((x) => x.facility_id));
   const myFacilities = head ? facilities : facilities.filter((f) => mine.has(f.id));
   const ids = new Set(myFacilities.map((f) => f.id));
-  return { head, links, facilities: myFacilities, machines: machines.filter((m) => ids.has(m.facility_id)) };
+  return { head, links, incharges, facilities: myFacilities, machines: machines.filter((m) => ids.has(m.facility_id))
+    // Carried along so that rooms are worded as rooms.
+    .map((m) => ({ ...m, facility: myFacilities.find((f) => f.id === m.facility_id) })) };
 }
 async function loadPeople() {
   const [operators, faculty] = await Promise.all([listOperators(), listFaculty()]);
   return { operators, faculty };
 }
 /** What the queue and the line at the top need, and nothing else. */
-async function loadQueue(today, windowDays) {
+async function loadQueue(today) {
   const [open, noShowStudents, todays] = await Promise.all([
     listRequests({ statuses: ['pending_approval', 'faculty_review'] }),
-    listNoShowStudents(new Date(Date.now() - windowDays * 864e5).toISOString()),
+    listNoShowStudents(),
     listRequests({ statuses: ACTIVE, slotFrom: toISO(today, '00:00'), slotTo: toISO(shiftDate(today, 1), '00:00') }),
   ]);
   return { open, noShowStudents, jobsToday: todays.length };
@@ -70,6 +73,7 @@ const TABS = [
   { id: 'calendar', label: 'Calendar' },
   { id: 'schedule', label: 'Schedule' },
   { id: 'machines', label: 'Machines' },
+  { id: 'facilities', label: 'Facilities' },
   { id: 'operators', label: 'Operators', headOnly: true },
   { id: 'signin', label: 'Your sign-in', headOnly: false, notHead: true },
   { id: 'usage', label: 'Usage log' },
@@ -84,12 +88,13 @@ function Workbench({ me }) {
   const rules = useBookingRules();
   const today = todayISO();
   const setup = useLiveQuery(() => loadSetup(me.id), ['machines', 'machine_operators', 'facilities'], [me.id]);
-  const queue = useLiveQuery(() => loadQueue(today, rules.no_show_window_days), ['requests'], [today, rules.no_show_window_days]);
+  const queue = useLiveQuery(() => loadQueue(today), ['requests'], [today]);
   const people = useLiveQuery(loadPeople, ['profiles']);
   const data = setup.data && people.data ? { ...setup.data, ...people.data } : null;
   const error = setup.error || people.error || queue.error;
   const loading = (!data || !queue.data) && !error;
-  const reload = () => Promise.all([setup.reload(), people.reload(), queue.reload()]);
+  const [version, setVersion] = useState(0); // goes up after every change made here
+  const reload = () => { setVersion((n) => n + 1); return Promise.all([setup.reload(), people.reload(), queue.reload()]); };
 
   const machines = data?.machines || [];
   const open = queue.data?.open || [];
@@ -104,22 +109,26 @@ function Workbench({ me }) {
   const toReview = open
     .filter((r) => r.status === 'pending_approval')
     .sort((a, b) => (penalised(a) - penalised(b)) || (new Date(a.created_at) - new Date(b.created_at)));
-  const [noShowing, setNoShowing] = useState(null);
-  const [noShowBusy, setNoShowBusy] = useState(false);
-  const [noShowErr, setNoShowErr] = useState(null);
+  const [asking, setAsking] = useState(null); // { what: 'complete' | 'stop' | 'noShow', job }
+  const [startingId, setStartingId] = useState(null);
+  const [startErr, setStartErr] = useState(null);
 
-  async function confirmNoShow(e) {
-    e.preventDefault();
-    const note = new FormData(e.currentTarget).get('note');
-    setNoShowBusy(true); setNoShowErr(null);
+  async function startJob(job) {
+    setStartingId(job.id); setStartErr(null); setDone(null);
     try {
-      await markNoShow(noShowing.id, note);
-      setDone(`${noShowing.ref_code} marked as a no-show. The student and their faculty guide have been told.`);
-      setNoShowing(null);
-      reload();
-    } catch (err) { setNoShowErr(err.message); }
-    finally { setNoShowBusy(false); }
+      await operatorUpdateJob(job.id, 'start');
+      setDone(`${job.ref_code} started.`);
+      await reload();
+    } catch (e) { setStartErr(`Could not start ${job.ref_code}: ${e.message}`); }
+    finally { setStartingId(null); }
   }
+  // These throw on failure, and the dialog shows why.
+  const finish = (text) => { setAsking(null); setStartErr(null); setDone(text); reload(); };
+  const completeJob = async (job, note) => { await operatorUpdateJob(job.id, 'complete', note); finish(`${job.ref_code} marked complete. The student can see it is ready.`); };
+  const stopJob = async (job, note) => { await operatorUpdateJob(job.id, 'stop', note); finish(`${job.ref_code} stopped. It is back on the review list for a new slot.`); };
+  const noShow = async (job, note) => { await markNoShow(job.id, note); finish(`${job.ref_code} marked as a no-show. The student and their faculty guide have been told.`); };
+  const closeAsking = () => setAsking(null);
+
   const jobsToday = queue.data?.jobsToday || 0;
   // Machines hidden from students (a lab that is not open, say) are not down.
   const down = machines.filter((m) => m.active !== false && isDown(m)).length;
@@ -155,6 +164,7 @@ function Workbench({ me }) {
         <Notice kind="error">{data && queue.data ? `Could not refresh just now, so this may be out of date: ${error}` : `Could not load the workshop: ${error}. It will try again on its own in a minute.`}</Notice>
       )}
       <Notice onDismiss={() => setDone(null)}>{done}</Notice>
+      <Notice kind="error" onDismiss={() => setStartErr(null)}>{startErr}</Notice>
 
       <div className="tabs" role="tablist" aria-label="In-charge sections">
         {tabs.map((t) => (
@@ -176,44 +186,37 @@ function Workbench({ me }) {
               <ReviewQueue requests={toReview} noShows={noShows} waitingFaculty={waitingFaculty} faculty={data.faculty} onGuideChanged={(text) => { setDone(text); reload(); }} onReview={(r) => setReviewing({ request: r })} />
             )}
             {tab === 'calendar' && (
-              <Calendar machines={machines} facilities={data.facilities} onReschedule={reschedule} />
+              <Calendar version={version} machines={machines} facilities={data.facilities} onReschedule={reschedule} />
             )}
             {tab === 'schedule' && (
-              <Schedule onReschedule={reschedule} onNoShow={(r) => { setNoShowErr(null); setNoShowing(r); }} />
+              <Schedule version={version} machines={machines} startingId={startingId} onReschedule={reschedule} onStart={startJob}
+                onNoShow={(job) => setAsking({ what: 'noShow', job })} onComplete={(job) => setAsking({ what: 'complete', job })} onStop={(job) => setAsking({ what: 'stop', job })} />
             )}
             {tab === 'machines' && (
               <MachinesPanel machines={machines} facilities={data.facilities} operators={data.operators} links={data.links} reload={reload} />
+            )}
+            {tab === 'facilities' && (
+              <FacilitiesPanel me={me} head={data.head} facilities={data.facilities} incharges={data.incharges} machines={machines} reload={reload} />
             )}
             {tab === 'operators' && (
               <StaffPanel me={me} faculty={data.faculty} machines={machines} operators={data.operators} links={data.links} reload={reload} />
             )}
             {tab === 'signin' && <TwoStepSettings heading="Your sign-in" />}
-            {tab === 'usage' && <UsageTab scopeLabel={data.head ? 'all machines' : data.facilities.map((f) => f.name).join(', ')} />}
+            {tab === 'usage' && <UsageTab scopeLabel={data.head ? 'all facilities' : data.facilities.map((f) => f.name).join(', ')} />}
             {tab === 'rules' && <RulesPanel />}
             {tab === 'activity' && <ActivityLog />}
           </>
         )}
       </div>
 
-      {noShowing && (
-        <Dialog title={`Mark ${noShowing.ref_code} as a no-show?`} onClose={() => !noShowBusy && setNoShowing(null)}>
-          <p>{noShowing.student?.full_name || 'The student'} did not come for the slot. Their slot is freed, they and their faculty guide are told, and the no-show counts against them. After {rules.no_show_limit} no-shows within {rules.no_show_window_days} days, new requests are paused for {rules.no_show_pause_days} days and waiting ones go behind everyone else's.</p>
-          <Notice kind="error">{noShowErr}</Notice>
-          <form onSubmit={confirmNoShow}>
-            <label className="field"><span>Note (optional)</span><input name="note" maxLength={2000} placeholder="e.g. Waited 20 minutes, no reply on phone" /></label>
-            <div className="btn-row">
-              <button className="btn btn-danger" disabled={noShowBusy}>{noShowBusy ? 'Saving' : 'Mark as no-show'}</button>
-              <button type="button" className="btn btn-quiet" onClick={() => setNoShowing(null)} disabled={noShowBusy}>Cancel</button>
-            </div>
-          </form>
-        </Dialog>
-      )}
+      {asking?.what === 'complete' && <CompleteDialog size="sm" job={asking.job} onClose={closeAsking} onConfirm={completeJob} />}
+      {asking?.what === 'stop' && <StopDialog size="sm" job={asking.job} onClose={closeAsking} onConfirm={stopJob} />}
+      {asking?.what === 'noShow' && <NoShowDialog size="sm" job={asking.job} onClose={closeAsking} onConfirm={noShow} />}
 
       {reviewing && data && (
         <ReviewDialog
           request={reviewing.request}
           reschedule={!!reviewing.reschedule}
-          head={data.head}
           facilities={data.facilities}
           machines={machines}
           operators={data.operators}

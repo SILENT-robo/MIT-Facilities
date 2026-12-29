@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import Notice from '../../components/Notice.jsx';
+import Notice from './Notice.jsx';
 import './SeenNotice.css';
 
 /**

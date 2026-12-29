@@ -3,7 +3,7 @@ import Notice from '../../components/Notice.jsx';
 import { setBookingRules } from '../../hooks/useBookingRules.js';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
 import { getBookingRules, liftPause, listPauses, updateBookingRules } from '../../lib/api.js';
-import { hoursText } from '../../lib/availability.js';
+import { openText } from '../../lib/availability.js';
 import { fmtDate } from '../../lib/format.js';
 
 // min and max match the limits the database accepts.
@@ -31,7 +31,6 @@ const GROUPS = [
   ] },
 ];
 const ITEMS = GROUPS.flatMap((g) => g.items);
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 function problemWith(item, text) {
   const n = Number(text);
@@ -65,8 +64,6 @@ export default function RulesPanel() {
     } catch (err) { setMsg({ kind: 'error', text: `Nothing was saved. ${err.message}` }); }
     finally { setBusy(false); }
   }
-
-  const closed = (rules?.closed_weekdays || []).map((d) => DAYS[d]).filter(Boolean);
 
   return (
     <div className="ic-rules">
@@ -102,8 +99,8 @@ export default function RulesPanel() {
             </fieldset>
           ))}
           <p className="ic-muted">
-            The general opening hours are {hoursText(rules)}, {closed.length ? `closed on ${closed.join(' and ')}` : 'open every day'}.
-            {rules.require_staff_mfa ? ' Staff must use two-step sign-in.' : ''} These cannot be changed on this page. Ask the person who runs the portal.
+            The general opening hours are {openText(rules)}. A facility can have its own on the Facilities tab.
+            {rules.require_staff_mfa ? ' Staff must use two-step sign-in.' : ''} The general ones cannot be changed on this page. Ask the person who runs the portal.
           </p>
           {msg && <Notice kind={msg.kind} onDismiss={() => setMsg(null)}>{msg.text}</Notice>}
           <div className="btn-row">

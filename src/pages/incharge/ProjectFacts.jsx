@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import StatusLamp from '../../components/StatusLamp.jsx';
 import { slotLabel } from '../../components/slots.js';
+import { requestProfile } from '../../lib/requestProfiles.js';
 import { getProject } from '../../lib/api.js';
 import { fmtDate } from '../../lib/format.js';
 
@@ -20,7 +21,8 @@ export default function ProjectFacts({ request: r }) {
     return () => { live = false; };
   }, [r.project_id, attempt]);
 
-  const safety = (
+  // Only some machines come with safety rules to confirm.
+  const safety = requestProfile(r.machine).safety && (
     <p className={r.safety_confirmed ? 'ic-approved' : 'ic-unsafe'}>
       {r.safety_confirmed ? 'The student confirmed the safety rules.' : 'The student has not confirmed the safety rules on this request.'}
     </p>
@@ -46,7 +48,7 @@ export default function ProjectFacts({ request: r }) {
       <p className="ic-muted">
         {p.status === 'pending' ? 'Not confirmed by the guide yet. ' : p.status === 'closed' ? 'Closed. ' : ''}
         Guide {p.guide_name || p.guide_email || 'not set'}{p.deadline ? `, deadline ${fmtDate(p.deadline)}` : ''}.
-        {' '}{count(Number(p.hours_total), 'machine hour')} so far, {count(p.no_shows, 'no-show')}.
+        {' '}{count(Number(p.hours_total), 'hour')} booked so far, {count(p.no_shows, 'no-show')}.
       </p>
       {p.paused_until && <p className="ic-unsafe">New requests from this project are paused until {fmtDate(p.paused_until)}.</p>}
       {safety}

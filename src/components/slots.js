@@ -1,11 +1,40 @@
 // Wording and times for bookings, shared by the student, in-charge and operator pages.
-import { fmtDateTime, fmtSlot } from '../lib/format.js';
+import { fmtDateTime, fmtSlot, fmtTime } from '../lib/format.js';
 
 const dayOf = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
 /** A slot as text. Names both days when the job runs past midnight. */
 export const slotLabel = (start, end) => (start && end && dayOf(start) !== dayOf(end)
   ? `${fmtDateTime(start)} to ${fmtDateTime(end)}` : fmtSlot(start, end));
+
+/** 'room' or 'machine', from a machine row or a request's machine that carries its facility. */
+export const placeNoun = (machine) => (machine?.facility?.kind === 'room' ? 'room' : 'machine');
+
+/** Minutes between two dates as "1 h 20 min" or "35 min". */
+export function fmtDuration(ms) {
+  const mins = Math.max(0, Math.round(ms / 60000));
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+/** "Wed 9 Dec" */
+export const fmtWeekday = (d) =>
+  new Date(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+
+/**
+ * Why a scheduled job cannot be started yet, or null. machine is the live row.
+ * whereToFix: how this person marks a machine available. The database checks the same limits.
+ */
+export function whyNotStart(start, machine, now, earlyMinutes, whereToFix) {
+  if (machine && (machine.active === false || isDown(machine))) return `${machine.code} is marked as down. ${whereToFix}`;
+  if (start && start - now > earlyMinutes * 6e4) {
+    const from = new Date(start - earlyMinutes * 6e4);
+    const day = dayOf(from) === dayOf(now) ? '' : ` on ${fmtWeekday(from)}`;
+    return `You can start this from ${fmtTime(from)}${day}${earlyMinutes ? `, ${fmtDuration(earlyMinutes * 6e4)} before its slot` : ''}.`;
+  }
+  return null;
+}
 
 export const isDown = (m) => m?.status === 'maintenance' || m?.status === 'out_of_service';
 

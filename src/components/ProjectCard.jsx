@@ -1,7 +1,7 @@
-import Notice from '../../components/Notice.jsx';
-import { slotLabel } from '../../components/slots.js';
-import { fmtDate, REQUEST_STATUS } from '../../lib/format.js';
-import { isPaused, machinesInUse, projectStatus } from './projects.js';
+import Notice from './Notice.jsx';
+import { slotLabel } from './slots.js';
+import { fmtDate, REQUEST_STATUS } from '../lib/format.js';
+import { isPaused, machinesInUse, projectStatus } from '../lib/projects.js';
 import './ProjectCard.css';
 
 /**

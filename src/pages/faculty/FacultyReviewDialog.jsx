@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Dialog from '../../components/Dialog.jsx';
-import SeenNotice from '../student/SeenNotice.jsx';
+import SeenNotice from '../../components/SeenNotice.jsx';
 import ProjectContext from './ProjectContext.jsx';
 import { facultyReviewRequest } from '../../lib/api.js';
 
