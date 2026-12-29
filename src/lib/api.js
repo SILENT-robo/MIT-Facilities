@@ -4,8 +4,16 @@
 import { supabase } from './supabase.js';
 import { forgetGoogle } from './drive.js';
 
+/** What to show for an error that did not come from our own rules. */
+function readable(message) {
+  const m = String(message || '');
+  if (!m) return 'Something went wrong talking to the database';
+  if (/JWT expired|invalid JWT|session_not_found/i.test(m)) return 'Your sign-in has run out. Reload the page and sign in again';
+  if (/^\s*</.test(m) || /bad gateway|gateway time-?out|service unavailable/i.test(m)) return 'The server is busy right now. Wait a minute and try again';
+  return m;
+}
 function unwrap({ data, error }) {
-  if (error) throw new Error(error.message || 'Something went wrong talking to the database');
+  if (error) throw new Error(readable(error.message));
   return data;
 }
 
@@ -26,7 +34,8 @@ export async function signupEmailAllowed(email) {
 export async function signOut() {
   // The next person on this computer must not upload into this person's Drive.
   forgetGoogle();
-  return unwrap(await supabase.auth.signOut());
+  // This device only: signing out in the lab should not sign out their phone.
+  return unwrap(await supabase.auth.signOut({ scope: 'local' }));
 }
 /**
  * Sign out, falling back to this device only when the server cannot be reached.
@@ -131,9 +140,10 @@ export async function listMachines() {
 /** Booked time on machines, without personal details. Readable by anyone. */
 export async function listBookings({ from, to } = {}) {
   // Always ask for a range: the full history only grows.
-  let q = supabase.from('bookings').select('id, machine_id, request_id, during');
-  if (from && to) q = q.overlaps('during', `[${from},${to})`);
-  return unwrap(await q.limit(PAGE));
+  return everyPage(() => {
+    const q = supabase.from('bookings').select('id, machine_id, request_id, during').order('id');
+    return from && to ? q.overlaps('during', `[${from},${to})`) : q;
+  });
 }
 /**
  * until: ISO time the machine should be back, or null if not known. Marking a

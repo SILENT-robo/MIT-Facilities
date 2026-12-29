@@ -54,7 +54,7 @@ export default function FacilitiesPanel({ me, head, facilities, incharges, machi
 
       {ask?.what === 'open' && (
         <ConfirmDialog title={`Open ${f.name} to students?`} tone="primary" confirmFirst size="sm" confirmLabel="Open to students" busyLabel="Opening" onClose={close}
-          onConfirm={async () => { await saveFacility(f.id, { ...detailsOf(f), active: true }); await finish(`${f.name} is open. Students can send requests now.`); }}>
+          onConfirm={async () => { await saveFacility(f.id, { name: f.name, active: true }); await finish(`${f.name} is open. Students can send requests now.`); }}>
           {!places && (
             <Notice kind="info">{f.kind === 'room' ? 'It has no rooms' : 'It has no machines'} that can be booked yet, so students would find nothing to choose. Add {f.kind === 'room' ? 'a room' : 'a machine'} on the Machines tab first.</Notice>
           )}
@@ -63,7 +63,7 @@ export default function FacilitiesPanel({ me, head, facilities, incharges, machi
       )}
       {ask?.what === 'close' && (
         <ConfirmDialog title={`Close ${f.name} to students?`} confirmFirst size="sm" confirmLabel="Close to students" busyLabel="Closing" onClose={close}
-          onConfirm={async () => { await saveFacility(f.id, { ...detailsOf(f), active: false }); await finish(`${f.name} is closed to students. Bookings already made still stand.`); }}>
+          onConfirm={async () => { await saveFacility(f.id, { name: f.name, active: false }); await finish(`${f.name} is closed to students. Bookings already made still stand.`); }}>
           <p>Students will not be able to send new requests here. Requests already sent and slots already booked stay as they are, and you can open it again at any time.</p>
         </ConfirmDialog>
       )}
@@ -169,7 +169,7 @@ function FacilityForm({ f, rules, onClose, onDone }) {
     if (v.closed_weekdays?.length === 7) { fail('It cannot be closed every day. Close it to students instead.'); return; }
     setBusy(true); setError(null);
     try {
-      const row = await saveFacility(f?.id, v);
+      const row = await saveFacility(f?.id, f ? changesTo(f, v) : v);
       await onDone(f ? `${row.name} is saved.` : `${row.name} is added and closed to students. Add its ${v.kind === 'room' ? 'rooms' : 'machines'} on the Machines tab, then open it here.`);
     } catch (err) { fail(`It was not saved. ${err.message}`); setBusy(false); }
   }
@@ -214,4 +214,13 @@ function FacilityForm({ f, rules, onClose, onDone }) {
       </form>
     </Dialog>
   );
+}
+
+/** Only what was changed here, so saving an old page does not undo someone else's edit. Opening hours go as a pair. */
+function changesTo(f, v) {
+  const was = detailsOf(f);
+  const out = { name: v.name };
+  for (const k of Object.keys(v)) if (JSON.stringify(v[k]) !== JSON.stringify(was[k])) out[k] = v[k];
+  if ('open_time' in out || 'close_time' in out) { out.open_time = v.open_time; out.close_time = v.close_time; }
+  return out;
 }

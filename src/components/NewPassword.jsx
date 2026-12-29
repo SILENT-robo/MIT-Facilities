@@ -13,12 +13,26 @@ export const MIN_PASSWORD = 10;
  * onDone(becameFaculty) once the password is saved. onCancel: optional way back.
  */
 export default function NewPassword({ email, onDone, onCancel }) {
+  // null while checking. 'begin' comes before the code step below, because it clears
+  // any authenticator app that someone else may have put on a professor's account.
+  const [faculty, setFaculty] = useState(null);
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    (async () => {
+      try { setFaculty((await claimFacultyAccess('check')) === 'password' && (await claimFacultyAccess('begin')) === 'password'); }
+      // If the check cannot run, still let them change the password. The Faculty page offers the rest later.
+      catch { setFaculty(false); }
+    })();
+  }, []);
+  if (faculty === null) return <p className="loading">Loading</p>;
   return (
     <section className="panel auth-new" aria-labelledby="new-pw-h">
       <h1 id="new-pw-h">Choose a new password</h1>
       <p>For your account {email}.</p>
       {/* With two-step sign-in on, the password can only be changed after the code. */}
-      <TwoStepGate codeOnly><PasswordForm email={email} onDone={onDone} onCancel={onCancel} /></TwoStepGate>
+      <TwoStepGate codeOnly><PasswordForm email={email} faculty={faculty} onDone={onDone} onCancel={onCancel} /></TwoStepGate>
     </section>
   );
 }
@@ -29,7 +43,7 @@ const NOT_FINISHED = {
   none: 'Your password is saved, but this address can no longer be set up as a faculty account. Ask the workshop in-charge to add you.',
 };
 
-function PasswordForm({ email, onDone, onCancel }) {
+function PasswordForm({ email, faculty, onDone, onCancel }) {
   const [one, setOne] = useState('');
   const [two, setTwo] = useState('');
   const [show, setShow] = useState(false);
@@ -62,9 +76,6 @@ function PasswordForm({ email, onDone, onCancel }) {
     if (one.length < MIN_PASSWORD) { setError(`Use at least ${MIN_PASSWORD} characters.`); return; }
     if (one !== two) { setError('The two passwords are not the same. Type them again.'); return; }
     run(async () => {
-      // If the check cannot run, still let them change the password. The Faculty page offers the rest later.
-      let faculty = false;
-      try { faculty = (await claimFacultyAccess('check')) === 'password' && (await claimFacultyAccess('begin')) === 'password'; } catch { /* as above */ }
       await setPassword(one);
       if (faculty) await finish();
       else await onDone(false);

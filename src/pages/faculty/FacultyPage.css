@@ -23,7 +23,7 @@
 .fa-notices { margin-bottom: var(--space-4); }
 
 /* ---------- Class groups ---------- */
-.fa-groups { display: grid; gap: var(--space-5); }
+.fa-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
 .fa-groups h2 { font-size: var(--t-xl); margin: 0 0 var(--space-3); }
 .fa-maker { border-left: 4px solid var(--orange); }
 .fa-mode { border: 0; padding: 0; margin: 0 0 var(--space-4); }

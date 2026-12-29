@@ -411,15 +411,18 @@ end $$;
 -- =====================================================================
 -- 4. What a project is using. One shape for the student, the guide and the in-charge.
 -- =====================================================================
+-- Two halves rather than one "or", so each can use its index.
 create or replace function public.hours_in_week(p_project_id uuid, p_student_id uuid, p_at timestamptz, p_except uuid)
 returns numeric language sql stable security definer set search_path = '' as $$
-  select coalesce(sum(extract(epoch from (scheduled_end - scheduled_start)) / 3600), 0)::numeric(7, 1)
-    from public.requests
-   where status in ('scheduled', 'in_progress', 'completed', 'no_show')
-     and (case when p_project_id is not null then project_id = p_project_id else student_id = p_student_id end)
-     and id is distinct from p_except
-     and facility_id not in (select id from public.facilities where kind = 'room')   -- rooms do not use up machine hours
-     and date_trunc('week', scheduled_start at time zone 'Asia/Kolkata') = date_trunc('week', p_at at time zone 'Asia/Kolkata')
+  select coalesce(sum(extract(epoch from (q.scheduled_end - q.scheduled_start)) / 3600), 0)::numeric(7, 1) from (
+    select id, facility_id, status, scheduled_start, scheduled_end from public.requests where project_id = p_project_id
+    union all
+    select id, facility_id, status, scheduled_start, scheduled_end from public.requests
+     where p_project_id is null and student_id = p_student_id) q
+   where q.status in ('scheduled', 'in_progress', 'completed', 'no_show')
+     and q.id is distinct from p_except
+     and q.facility_id not in (select id from public.facilities where kind = 'room')   -- rooms do not use up machine hours
+     and date_trunc('week', q.scheduled_start at time zone 'Asia/Kolkata') = date_trunc('week', p_at at time zone 'Asia/Kolkata')
 $$;
 
 -- What each person may see of a project's requests: the team and the guide all of

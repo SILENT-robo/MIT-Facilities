@@ -101,7 +101,7 @@
   .ic-slot .field:first-child { grid-column: 1 / -1; }
   .ic-machine-status { grid-template-columns: 1fr; }
   .ic-machine-grid { grid-template-columns: 1fr; }
-  .ic .job { grid-template-columns: 1fr; padding: var(--space-3) var(--space-4); }
+  .ic .job { grid-template-columns: minmax(0, 1fr); padding: var(--space-3) var(--space-4); }
   .ic-cell-act { white-space: normal; }
 }
 

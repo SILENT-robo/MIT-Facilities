@@ -91,7 +91,7 @@ test('a guide cannot be swapped while the old one can still decide', async () =>
 });
 
 test('only college addresses can sign up', async () => {
-  for (const bad of ['a@gmail.com', 'a@manipal.edu.evil.com', 'a@evil.com@manipal.edu', 'a@sub.manipal.edu', '@manipal.edu', ' a@manipal.edu x']) {
+  for (const bad of ['a@gmail.com', 'a@manipal.edu.evil.com', 'a@evil.com@manipal.edu', 'a@sub.manipal.edu', '@manipal.edu', ' a@manipal.edu x', 'a+1@manipal.edu']) {
     await fails(d.person(bad), /college email/);
   }
   assert.ok((await d.person('New.Person@Manipal.edu')).id);
@@ -104,9 +104,13 @@ test('a professor claims faculty access with a mailbox link and a new password',
   const claim = (step, opts) => d.rpc(u, 'claim_faculty_access', { p_step: step }, opts).then((r) => r[0].claim_faculty_access);
   assert.equal(await roleOf(u), 'student');
   const stranger = await session(); const mailbox = await session();
+  await d.pg.query("insert into auth.mfa_factors (user_id, status) values ($1, 'verified')", [u.id]);
   assert.equal(await claim('finish', { session: stranger, amr: 'password' }), 'email_link');
   assert.equal(await claim('finish', { session: mailbox, amr: 'otp' }), 'password');
   assert.equal(await claim('begin', { session: mailbox, amr: 'otp' }), 'password');
+  assert.notEqual((await d.one('select encrypted_password p from auth.users where id = $1', [u.id])).p, 'first', 'the old password is gone');
+  assert.equal((await d.rows('select 1 from auth.mfa_factors where user_id = $1', [u.id])).length, 0);
+  assert.equal(await claim('finish', { session: stranger, amr: 'otp' }), 'email_link', 'other devices are out already');
   assert.equal(await claim('finish', { session: mailbox, amr: 'otp' }), 'password', 'the password has not changed yet');
   await d.pg.query("update auth.users set encrypted_password = 'second' where id = $1", [u.id]);
   assert.equal(await claim('finish', { session: mailbox, amr: 'otp' }), 'done');
@@ -128,6 +132,21 @@ test('a removed professor cannot claim access again', async () => {
   await role(PROF, 'student');
   const s = (await d.one('insert into auth.sessions (user_id) values ($1) returning id', [prof.id])).id;
   assert.equal((await d.rpc(prof, 'claim_faculty_access', {}, { session: s, amr: 'otp' }))[0].claim_faculty_access, 'none');
+});
+
+test('a professor cannot be turned into an operator by accident', async () => {
+  await fails(role(PROF, 'operator'), /Remove their faculty role first/);
+  assert.equal(await roleOf(prof), 'faculty');
+});
+
+test('finishing early gives back the rest of the slot and keeps the used part', async () => {
+  const r = await booked();
+  await d.pg.query("update public.requests set scheduled_start = now() - interval '1 hour', scheduled_end = now() + interval '1 hour' where id = $1", [r.id]);
+  await d.pg.query("update public.bookings set during = tstzrange(now() - interval '1 hour', now() + interval '1 hour') where request_id = $1", [r.id]);
+  await d.rpc(op, 'operator_update_job', { p_request_id: r.id, p_action: 'start' });
+  await d.rpc(op, 'operator_update_job', { p_request_id: r.id, p_action: 'complete' });
+  const b = await d.one('select upper(during) <= now() ended, lower(during) < upper(during) kept from public.bookings where request_id = $1', [r.id]);
+  assert.deepEqual([b.ended, b.kept], [true, true]);
 });
 
 test('a removal follows the address, not the account', async () => {

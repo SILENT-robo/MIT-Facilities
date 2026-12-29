@@ -257,11 +257,12 @@ create policy audit_log_read on public.audit_log for select to authenticated usi
 -- 4. Sign-up: college addresses only. Enforced on auth.users itself, so it
 --    holds for every way of creating an account. Existing accounts are untouched.
 -- =====================================================================
+-- "+" is refused too: name+1@ and name+2@ are one mailbox but would be two accounts.
 create or replace function public.signup_email_allowed(p_email text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select coalesce((
     select lower(trim(p_email)) = any (r.allowed_emails)
-        or (lower(trim(p_email)) ~ '^[a-z0-9][a-z0-9._%+''-]*@[a-z0-9.-]+$'
+        or (lower(trim(p_email)) ~ '^[a-z0-9][a-z0-9._%''-]*@[a-z0-9.-]+$'
             and split_part(lower(trim(p_email)), '@', 2) = any (r.allowed_email_domains))
       from public.booking_rules r), false)
 $$;
@@ -313,6 +314,7 @@ drop function if exists public.claim_faculty_role(uuid);
 create table if not exists public.faculty_claims (
   user_id uuid primary key references public.profiles (id) on delete cascade,
   password_mark text not null,
+  session_id uuid not null,
   started_at timestamptz not null default now()
 );
 alter table public.faculty_claims enable row level security;  -- no policies: only the function below uses it
@@ -326,7 +328,7 @@ declare
   v_uid uuid := auth.uid(); v_user auth.users; v_me public.profiles; v_mark text;
   v_session text := auth.jwt() ->> 'session_id';
 begin
-  if p_step = 'finish' then perform public.lock_schedule(true); end if;
+  if p_step in ('begin', 'finish') then perform public.lock_schedule(true); end if;
   select * into v_me from public.profiles where id = v_uid for no key update;
   select * into v_user from auth.users where id = v_uid;
   if v_me.role is distinct from 'student' or v_user.email_confirmed_at is null
@@ -341,22 +343,30 @@ begin
                      where m ->> 'method' in ('otp', 'magiclink', 'recovery', 'invite', 'email/signup')) then
     return 'email_link';
   end if;
-  v_mark := md5(coalesce(v_user.encrypted_password, ''));
   if p_step = 'begin' then
-    insert into public.faculty_claims (user_id, password_mark) values (v_uid, v_mark)
-    on conflict (user_id) do update set password_mark = excluded.password_mark, started_at = now();
+    -- Clear out whatever was on the account before the mailbox owner arrived: other
+    -- devices, authenticator apps and the old password. From here only this session
+    -- can choose the password; if it is abandoned, a new emailed link starts again.
+    delete from auth.sessions where user_id = v_uid and id <> v_session::uuid;
+    delete from auth.mfa_factors where user_id = v_uid;
+    update auth.users set encrypted_password = extensions.crypt(gen_random_uuid()::text || gen_random_uuid()::text, extensions.gen_salt('bf'))
+     where id = v_uid returning encrypted_password into v_mark;
+    insert into public.faculty_claims (user_id, password_mark, session_id) values (v_uid, md5(v_mark), v_session::uuid)
+    on conflict (user_id) do update set password_mark = excluded.password_mark, session_id = excluded.session_id, started_at = now();
     return 'password';
   end if;
+  v_mark := md5(coalesce(v_user.encrypted_password, ''));
   if p_step is distinct from 'finish'
-     or not exists (select 1 from public.faculty_claims where user_id = v_uid and password_mark <> v_mark and started_at > now() - interval '1 hour') then
+     or not exists (select 1 from public.faculty_claims where user_id = v_uid and session_id = v_session::uuid
+                       and password_mark <> v_mark and started_at > now() - interval '1 hour') then
     return 'password';
   end if;
   if exists (select 1 from public.requests where student_id = v_uid
       and status in ('faculty_review', 'pending_approval', 'changes_requested', 'scheduled', 'in_progress')) then
     raise exception 'Finish or cancel your open requests as a student first';
   end if;
-  -- Sign out every other device, including anyone who knew the old password.
   delete from auth.sessions where user_id = v_uid and id <> v_session::uuid;
+  delete from auth.mfa_factors where user_id = v_uid;
   delete from public.faculty_claims where user_id = v_uid;
   update public.profiles set role = 'faculty' where id = v_uid;
   return 'done';
@@ -742,6 +752,7 @@ end $$;
 
 -- The queues, the calendar and the usage log ask for these.
 create index if not exists requests_status_created_idx on public.requests (status, created_at desc);
+create index if not exists requests_updated_idx on public.requests (updated_at desc, id);
 create index if not exists requests_scheduled_idx on public.requests (scheduled_start) where scheduled_start is not null;
 create index if not exists requests_student_created_idx on public.requests (student_id, created_at desc);
 create index if not exists requests_no_show_idx on public.requests (student_id, no_show_at desc) where status = 'no_show';
@@ -905,6 +916,15 @@ begin
   return v_row;
 end $$;
 
+-- Gives back the rest of a slot but keeps the part that was used, so the calendar
+-- still shows it. A job that finished before its slot began leaves nothing.
+create or replace function public.end_booking(p_request_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.bookings where request_id = p_request_id and lower(during) >= now();
+  update public.bookings set during = tstzrange(lower(during), now(), '[)') where request_id = p_request_id and upper(during) > now();
+end $$;
+
 create or replace function public.operator_update_job(
   p_request_id uuid, p_action text, p_note text default null   -- 'start' | 'complete' | 'stop'
 ) returns public.requests
@@ -941,7 +961,8 @@ begin
     if v_req.status <> 'in_progress' then raise exception 'Only running jobs can be %', case p_action when 'stop' then 'stopped' else 'completed' end; end if;
     if p_action = 'stop' and coalesce(trim(p_note), '') = '' then raise exception 'Add a note saying why the job stopped'; end if;
     -- Free whatever is left of the slot.
-    delete from public.bookings where request_id = p_request_id and (p_action = 'stop' or upper(during) > now());
+    if p_action = 'stop' then delete from public.bookings where request_id = p_request_id;
+    else perform public.end_booking(p_request_id); end if;
     if p_action = 'complete' then
       update public.requests set status = 'completed', completed_at = now(),
              operator_note = coalesce(nullif(trim(p_note), ''), operator_note)
@@ -979,7 +1000,7 @@ begin
      set status = 'no_show', no_show_at = now(), no_show_by = auth.uid(),
          operator_note = coalesce(nullif(trim(p_note), ''), operator_note)
    where id = p_request_id returning * into v_row;
-  delete from public.bookings where request_id = p_request_id and upper(during) > now();
+  perform public.end_booking(p_request_id);
   return v_row;
 end $$;
 
@@ -1001,6 +1022,7 @@ begin
   if p_status is null then raise exception 'Choose a status'; end if;
   if length(p_note) > 300 then raise exception 'Shorten the note to 300 characters or fewer'; end if;
   v_down := p_status in ('maintenance', 'out_of_service');
+  if p_until > now() + interval '1 year' then raise exception 'Choose a "back by" time within a year'; end if;
   if v_down and p_until <= now() then raise exception 'The "back by" time must be in the future'; end if;
 
   select * into v_row from public.machines where id = p_machine_id for update;
@@ -1095,6 +1117,9 @@ begin
     raise exception 'That person has not confirmed their email address yet';
   end if;
 
+  if v_old.role = 'faculty' and p_role = 'operator' then
+    raise exception 'That person is faculty. Remove their faculty role first';
+  end if;
   if v_old.role = 'operator' and p_role <> 'operator' then
     if exists (select 1 from public.requests where operator_id = v_old.id and status = 'in_progress') then
       raise exception 'This operator has a job running. Complete or stop it first';
@@ -1303,7 +1328,7 @@ declare f record;
     'write_audit', 'audit_profile', 'audit_machine', 'audit_machine_operator', 'audit_request',
     'enforce_signup_email', 'sync_profile_email', 'link_faculty_requests',
     'profiles_faculty_sync', 'resolve_guide', 'guide_ok', 'guard_profile', 'check_request_input',
-    'release_jobs', 'release_guide', 'release_before_delete', 'lock_schedule', 'next_request_ref', 'clear_head_flag', 'audit_rules', 'check_opening_hours', 'check_booking_limits', 'notify', 'notify_facility', 'notify_incharges', 'notify_request_change', 'notify_job_released',
+    'release_jobs', 'end_booking', 'release_guide', 'release_before_delete', 'lock_schedule', 'next_request_ref', 'clear_head_flag', 'audit_rules', 'check_opening_hours', 'check_booking_limits', 'notify', 'notify_facility', 'notify_incharges', 'notify_request_change', 'notify_job_released',
     'guard_grouping', 'touch_updated_at'];
 begin
   for f in select p.oid::regprocedure as sig, p.proname from pg_proc p

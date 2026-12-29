@@ -12,7 +12,7 @@ const MIGRATIONS = new URL('../migrations/', import.meta.url);
 const SUPABASE = `
 create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
 create role supabase_auth_admin nologin;
-create schema extensions; create schema auth;
+create schema extensions; create schema auth; create extension pgcrypto with schema extensions;
 grant usage on schema public, auth, extensions to anon, authenticated, service_role;
 create table auth.users (
   id uuid primary key default gen_random_uuid(), email text unique, raw_user_meta_data jsonb default '{}',
