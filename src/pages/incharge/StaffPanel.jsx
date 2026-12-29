@@ -2,12 +2,13 @@ import { useState } from 'react';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import Notice from '../../components/Notice.jsx';
 import { TwoStepSettings } from '../../components/TwoStep.jsx';
-import { setStaffRole, setStudentRegNo } from '../../lib/api.js';
+import { setHeadIncharge, setStaffRole, setStudentRegNo } from '../../lib/api.js';
 
-export default function StaffPanel({ me, faculty = [], machines, operators, links, reload }) {
+export default function StaffPanel({ me, heads = [], refreshProfile, faculty = [], machines, operators, links, reload }) {
   const [msg, setMsg] = useState(null); // { where, kind, text }, shown next to the form it belongs to
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(null);
+  const [head, setHead] = useState(null); // { on, email, name, form } while asking to add or remove a head in-charge
   const noteFor = (where) => msg?.where === where && <Notice kind={msg.kind} onDismiss={() => setMsg(null)}>{msg.text}</Notice>;
 
   const machinesOf = (id) => links
@@ -43,17 +44,30 @@ export default function StaffPanel({ me, faculty = [], machines, operators, link
     await reload();
   }
 
+  /** Throws on failure, so the dialog shows it. */
+  async function saveHead() {
+    const { on, email, name, form } = head;
+    await setHeadIncharge(email, on);
+    form?.reset();
+    setHead(null);
+    setMsg({ where: 'head', kind: 'success', text: on ? `${name} is now a head in-charge.` : `${name} is no longer a head in-charge.` });
+    // Giving up your own role changes what this page may show.
+    if (!on && email === me.email) await refreshProfile?.();
+    await reload();
+  }
+
   async function onFixRegNo(e) {
     e.preventDefault();
     const form = e.currentTarget;
     const f = new FormData(form);
     const email = f.get('email').trim();
     const regNo = f.get('reg_no').trim();
-    if (!email || !regNo) { setMsg({ where: 'reg', kind: 'error', text: 'Fill in both the email and the registration number.' }); return; }
     setBusy(true); setMsg(null);
     try {
       await setStudentRegNo(email, regNo);
-      setMsg({ where: 'reg', kind: 'success', text: `The registration number for ${email} is now ${regNo.replace(/\s/g, '').toUpperCase()}.` });
+      setMsg({ where: 'reg', kind: 'success', text: regNo
+        ? `The registration number for ${email} is now ${regNo.replace(/\s/g, '').toUpperCase()}.`
+        : `${email} no longer has a registration number, so its owner can use it on another account.` });
       form.reset();
       await reload();
     } catch (err) { setMsg({ where: 'reg', kind: 'error', text: err.message }); }
@@ -62,7 +76,41 @@ export default function StaffPanel({ me, faculty = [], machines, operators, link
 
   return (
     <div className="ic-staff">
-      <section aria-labelledby="ic-ops-list">
+      <section aria-labelledby="ic-heads">
+        <h2 id="ic-heads" className="ic-h">Head in-charge</h2>
+        <p className="ic-muted">A head in-charge runs every facility and manages staff, limits and the activity log. To put someone in charge of one facility only, use the Facilities tab.</p>
+        {noteFor('head')}
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              {heads.map((h) => (
+                <tr key={h.id}>
+                  <td>{h.full_name || 'Name not given'}{h.id === me.id ? ' (you)' : ''}</td>
+                  <td><a href={`mailto:${h.email}`}>{h.email}</a></td>
+                  <td className="ic-cell-act">
+                    <button type="button" className="btn btn-quiet btn-sm" aria-label={`Remove ${h.full_name || h.email} as head in-charge`}
+                      onClick={() => { setMsg(null); setHead({ on: false, email: h.email, name: h.full_name || h.email }); }}>Remove</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <form className="ic-inline" onSubmit={(e) => {
+          e.preventDefault();
+          const email = new FormData(e.currentTarget).get('email').trim();
+          setMsg(null); setHead({ on: true, email, name: email, form: e.currentTarget });
+        }}>
+          <label className="field"><span>Add a head in-charge by email</span>
+            <input name="email" type="email" required autoComplete="off" placeholder="name@manipal.edu" />
+            <small>They need a confirmed account first.</small>
+          </label>
+          <button className="btn btn-sm">Add head in-charge</button>
+        </form>
+      </section>
+
+      <section aria-labelledby="ic-ops-list" className="ic-fac">
         <h2 id="ic-ops-list" className="ic-h">Machine operators</h2>
         {noteFor('operator')}
         {!operators.length ? (
@@ -151,20 +199,34 @@ export default function StaffPanel({ me, faculty = [], machines, operators, link
 
       <section className="panel ic-add" aria-labelledby="ic-reg-no">
         <h2 id="ic-reg-no">Correct a registration number</h2>
-        <p className="ic-muted">Students can set their number once, and teammates use it to add them to projects. If it is wrong, check their ID card and correct it here.</p>
+        <p className="ic-muted">Students can set their number once, and teammates use it to invite them to projects. If it is wrong, check their ID card and correct it here. If a staff account holds a number it no longer needs, leave the box blank to free it.</p>
         {noteFor('reg')}
         <form onSubmit={onFixRegNo} className="ic-inline">
-          <label className="field"><span>Student's email</span>
+          <label className="field"><span>Email of the account</span>
             <input name="email" type="email" required autoComplete="off" placeholder="name@learner.manipal.edu" />
           </label>
           <label className="field"><span>Correct registration number</span>
-            <input name="reg_no" required minLength={4} maxLength={20} autoComplete="off" placeholder="e.g. 220911123" />
+            <input name="reg_no" minLength={4} maxLength={20} autoComplete="off" placeholder="e.g. 220911123" />
+            <small>Blank is allowed for staff accounts only.</small>
           </label>
           <button className="btn btn-primary btn-sm" disabled={busy}>{busy ? 'Saving' : 'Save number'}</button>
         </form>
       </section>
 
       <TwoStepSettings heading="Your sign-in" />
+
+      {head && (
+        <ConfirmDialog title={head.on ? `Make ${head.name} a head in-charge?` : `Remove ${head.name} as head in-charge?`} confirmFirst size="sm"
+          tone={head.on ? 'primary' : 'danger'} confirmLabel={head.on ? 'Make head in-charge' : 'Remove head in-charge'} busyLabel="Saving"
+          blocked={!head.on && heads.length <= 1 ? 'There must always be a head in-charge. Add another one first.' : null}
+          problem={(m) => m} onClose={() => setHead(null)} onConfirm={saveHead}>
+          {head.on ? (
+            <p>They will run every facility, and can add and remove staff, change the limits, see the activity log and remove other head in-charges, including you. If this is a student account, it becomes a staff account.</p>
+          ) : heads.length > 1 && (
+            <p>{head.email === me.email ? 'You' : 'They'} will no longer manage staff, limits or every facility. {head.email === me.email ? 'You keep' : 'They keep'} any facility {head.email === me.email ? 'you were' : 'they were'} put in charge of on the Facilities tab. With none, the account goes back to being a student account.</p>
+          )}
+        </ConfirmDialog>
+      )}
 
       {removing && (
         <ConfirmDialog title={removing.role === 'faculty' ? 'Remove faculty role' : 'Remove operator role'} confirmFirst size="sm"

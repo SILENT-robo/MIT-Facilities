@@ -5,7 +5,7 @@ import Notice from '../../components/Notice.jsx';
 import { useBookingRules } from '../../hooks/useBookingRules.js';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
 import {
-  amHeadIncharge, listFacilities, listFacilityIncharges, listFaculty, listMachineOperators, listMachines,
+  amHeadIncharge, listFacilities, listFacilityIncharges, listFaculty, listHeadIncharges, listMachineOperators, listMachines,
   listNoShowStudents, listOperators, listRequests, markNoShow, operatorUpdateJob,
 } from '../../lib/api.js';
 import UsageLog from '../../components/UsageLog.jsx';
@@ -27,7 +27,7 @@ import './InchargePage.css';
 const ACTIVE = ['scheduled', 'in_progress'];
 const BOOKED = ['scheduled', 'in_progress', 'completed', 'no_show'];
 
-export default function InchargePage({ session, profile }) {
+export default function InchargePage({ session, profile, refreshProfile }) {
   return (
     <RoleGate
       session={session}
@@ -36,7 +36,7 @@ export default function InchargePage({ session, profile }) {
       heading="Workshop in-charge"
       intro="Sign in with your staff account to review requests, schedule machine time and assign operators. Staff accounts are set up by the admin."
     >
-      {(me) => <TwoStepGate key={me.id}><Workbench me={me} /></TwoStepGate>}
+      {(me) => <TwoStepGate key={me.id}><Workbench me={me} refreshProfile={refreshProfile} /></TwoStepGate>}
     </RoleGate>
   );
 }
@@ -54,8 +54,8 @@ async function loadSetup(meId) {
     .map((m) => ({ ...m, facility: myFacilities.find((f) => f.id === m.facility_id) })) };
 }
 async function loadPeople() {
-  const [operators, faculty] = await Promise.all([listOperators(), listFaculty()]);
-  return { operators, faculty };
+  const [operators, faculty, heads] = await Promise.all([listOperators(), listFaculty(), listHeadIncharges()]);
+  return { operators, faculty, heads };
 }
 /** What the queue and the line at the top need, and nothing else. */
 async function loadQueue(today) {
@@ -74,14 +74,14 @@ const TABS = [
   { id: 'schedule', label: 'Schedule' },
   { id: 'machines', label: 'Machines' },
   { id: 'facilities', label: 'Facilities' },
-  { id: 'operators', label: 'Operators', headOnly: true },
+  { id: 'staff', label: 'Staff', headOnly: true },
   { id: 'signin', label: 'Your sign-in', headOnly: false, notHead: true },
   { id: 'usage', label: 'Usage log' },
   { id: 'rules', label: 'Rules', headOnly: true },
   { id: 'activity', label: 'Activity', headOnly: true },
 ];
 
-function Workbench({ me }) {
+function Workbench({ me, refreshProfile }) {
   const [tab, setTab] = useState('review');
   const [reviewing, setReviewing] = useState(null); // { request, reschedule }
   const [done, setDone] = useState(null);
@@ -198,8 +198,8 @@ function Workbench({ me }) {
             {tab === 'facilities' && (
               <FacilitiesPanel me={me} head={data.head} facilities={data.facilities} incharges={data.incharges} machines={machines} reload={reload} />
             )}
-            {tab === 'operators' && (
-              <StaffPanel me={me} faculty={data.faculty} machines={machines} operators={data.operators} links={data.links} reload={reload} />
+            {tab === 'staff' && (
+              <StaffPanel me={me} heads={data.heads} refreshProfile={refreshProfile} faculty={data.faculty} machines={machines} operators={data.operators} links={data.links} reload={reload} />
             )}
             {tab === 'signin' && <TwoStepSettings heading="Your sign-in" />}
             {tab === 'usage' && <UsageTab scopeLabel={data.head ? 'all facilities' : data.facilities.map((f) => f.name).join(', ')} />}

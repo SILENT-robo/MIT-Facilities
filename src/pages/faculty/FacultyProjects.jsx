@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { closeProject, removeProjectMember, reviewProject } from '../../lib/api.js';
+import { closeProject, reviewProject } from '../../lib/api.js';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import ProjectCard from '../../components/ProjectCard.jsx';
+import RemoveMemberDialog from '../../components/RemoveMemberDialog.jsx';
 import SeenNotice from '../../components/SeenNotice.jsx';
 import { plural, WAITING_STATUSES } from '../../lib/projects.js';
 
@@ -71,11 +72,19 @@ export default function FacultyProjects({ projects, loading, rules, isRoom, relo
       {asked && asking.kind === 'decline' && (
         <ConfirmDialog title="Decline this project?" confirmLabel="Decline project" busyLabel="Declining" cancelLabel="Go back"
           note={{ label: 'Note for the students (required)', placeholder: 'For example: I am not guiding this project. Please ask your class teacher.', missing: 'Add a note so the students know why.' }}
-          onConfirm={async (text) => { await reviewProject(asked.id, { decision: 'decline', note: text }); finish(`${asked.title} was declined. The team can see your note.`); }}
+          onConfirm={async (text) => { await reviewProject(asked.id, { decision: 'decline', note: text }); finish(approved > 0 ? `You are no longer the guide of ${asked.title}. The students can see your note and have been asked to name someone else.` : `${asked.title} was declined. The team can see your note.`); }}
           onClose={() => setAsking(null)}>
-          <p>{asked.title} will be closed and cannot be opened again.</p>
-          {waiting > 0 && <p><strong>{waiting === 1 ? 'Its request that is waiting for approval or changes will be rejected too.' : `Its ${waiting} requests that are waiting for approval or changes will be rejected too.`}</strong></p>}
-          {approved > 0 && <p>{plural(approved, 'request')} you or an earlier guide already approved will carry on. Speak to the workshop in-charge to stop {approved === 1 ? 'it' : 'them'}.</p>}
+          {approved > 0 ? (
+            <>
+              <p>An earlier guide approved work that is still going on ({plural(approved, 'request')}), so {asked.title} stays open and that work carries on. The students will be asked to name another guide.</p>
+              {waiting > 0 && <p><strong>Requests waiting for you go back to the students until they have a new guide.</strong></p>}
+            </>
+          ) : (
+            <>
+              <p>{asked.title} will be closed and cannot be opened again.</p>
+              {waiting > 0 && <p><strong>{waiting === 1 ? 'Its request that is waiting for approval or changes will be rejected too.' : `Its ${waiting} requests that are waiting for approval or changes will be rejected too.`}</strong></p>}
+            </>
+          )}
         </ConfirmDialog>
       )}
       {asked && asking.kind === 'close' && (
@@ -87,11 +96,7 @@ export default function FacultyProjects({ projects, loading, rules, isRoom, relo
         </ConfirmDialog>
       )}
       {asked && asking.kind === 'remove' && (
-        <ConfirmDialog title={`Remove ${asking.member.full_name || asking.member.reg_no}?`} confirmLabel="Remove student" busyLabel="Removing" cancelLabel="Keep them"
-          onConfirm={async () => { await removeProjectMember(asked.id, asking.member.id); finish(`${asking.member.full_name || asking.member.reg_no} is no longer on ${asked.title}.`); }}
-          onClose={() => setAsking(null)}>
-          <p>They will no longer see {asked.title} or send requests on it. Only the student who started it can add them again. If they have an open request on it, that has to be finished or cancelled first.</p>
-        </ConfirmDialog>
+        <RemoveMemberDialog project={asked} member={asking.member} onDone={finish} onClose={() => setAsking(null)} />
       )}
     </>
   );

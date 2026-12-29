@@ -1,5 +1,6 @@
 // Turns audit log rows into plain sentences.
 import { MACHINE_STATUS, fmtDate, fmtDateTime } from '../../lib/format.js';
+import { DAYS } from '../../lib/availability.js';
 import { slotLabel } from '../../components/slots.js';
 
 const ROLE = { student: 'student', faculty: 'faculty', operator: 'machine operator', incharge: 'workshop in-charge', admin: 'admin', technician: 'technician' };
@@ -14,6 +15,7 @@ const RULE = {
   allowed_email_domains: 'email domains that may sign up', allowed_emails: 'single addresses that may sign up',
 };
 const show = (v) => (v === null || v === undefined || v === '' ? 'nothing' : v === true ? 'on' : v === false ? 'off' : Array.isArray(v) ? v.join(', ') || 'none' : String(v));
+const showRule = (k, v) => (k === 'closed_weekdays' && Array.isArray(v) ? v.map((d) => DAYS[d]).join(', ') || 'none' : show(v));
 const machineStatus = (s) => (MACHINE_STATUS[s]?.label || s || 'unknown').toLowerCase();
 
 function requestText(d) {
@@ -50,10 +52,12 @@ function machineText(d) {
 }
 
 function projectText(d, title) {
-  const parts = [];
-  if (d.guide_from !== d.guide_to) parts.push(d.guide_to ? `set ${d.guide_to} as the guide of` : 'removed the guide of');
-  if (d.from !== d.to) parts.push(d.to === 'active' ? 'confirmed' : d.to === 'closed' ? 'closed' : 'sent back for confirmation');
-  return `${parts.join(' and ') || 'updated'} the project ${title}`;
+  const to = d.from === d.to ? null : d.to;
+  if (d.guide_from !== d.guide_to) {
+    const then = to === 'pending' ? ', which has to be confirmed again' : to === 'closed' ? ' and closed it' : to === 'active' ? ' and confirmed it' : '';
+    return `${d.guide_to ? `set ${d.guide_to} as the guide of` : 'removed the guide of'} the project ${title}${then}`;
+  }
+  return `${to === 'active' ? 'confirmed' : to === 'closed' ? 'closed' : to ? 'asked for a new confirmation of' : 'updated'} the project ${title}`;
 }
 
 /** What happened, to follow the person's name. */
@@ -63,11 +67,13 @@ export function activityText(row, names) {
   const who = (id) => names[id] || gone;
   const subject = names[row.subject_id];
   const project = `"${d.title || subject || 'no longer on the portal'}"`;
+  const own = Boolean(row.actor_id) && d.student_id === row.actor_id;
   switch (row.action) {
     case 'role_changed': return `changed ${d.email || subject || gone} from ${ROLE[d.from] || d.from} to ${ROLE[d.to] || d.to}`;
+    case 'head_changed': return d.to ? `made ${d.email || subject || gone} a head in-charge` : `took the head in-charge role away from ${d.email || subject || gone}`;
     case 'email_changed': return `changed an email address from ${show(d.from)} to ${show(d.to)}`;
     case 'reg_no_changed': return d.from ? `changed the registration number of ${d.email} from ${d.from} to ${show(d.to)}` : `set the registration number of ${d.email} to ${show(d.to)}`;
-    case 'rules_changed': return `changed the rules: ${Object.entries(d).map(([k, v]) => `${RULE[k] || k.replace(/_/g, ' ')} from ${show(v?.from)} to ${show(v?.to)}`).join(', ')}`;
+    case 'rules_changed': return `changed the rules: ${Object.entries(d).map(([k, v]) => `${RULE[k] || k.replace(/_/g, ' ')} from ${showRule(k, v?.from)} to ${showRule(k, v?.to)}`).join(', ')}`;
     case 'machine_added': return `added the machine ${subject || d.code}`;
     case 'machine_changed': return machineText(d);
     case 'operator_assigned': return `assigned ${who(d.operator_id)} to ${subject || 'a machine'}`;
@@ -76,9 +82,12 @@ export function activityText(row, names) {
     case 'request_changed': return requestText(d);
     case 'project_started': return `started the project ${project}${d.guide ? ` with ${d.guide} as guide` : ''}`;
     case 'project_changed': return projectText(d, project);
-    case 'member_added': return `added ${who(d.student_id)} to the project ${project}`;
-    case 'member_removed': return `removed ${who(d.student_id)} from the project ${project}`;
-    case 'pause_lifted': return `lifted the pause on ${subject || gone}`;
+    case 'limits_overridden': return `allowed ${d.ref || 'a request'} outside the normal limits${d.start && d.end ? `, for ${slotLabel(d.start, d.end)}` : ''}`;
+    // Someone acting on themselves is the starter, or a teammate who left or declined.
+    case 'member_added': return own ? `is the first member of the project ${project}` : `invited ${who(d.student_id)} to the project ${project}`;
+    case 'member_joined': return `joined the project ${project}`;
+    case 'member_removed': return own ? `left the project ${project} or declined to join it` : `took ${who(d.student_id)} off the project ${project}`;
+    case 'pause_lifted': return `lifted the pause on ${row.subject_type === 'project' ? `the project ${project}` : subject || gone}`;
     case 'facility_added': return `added the facility ${d.name || subject || ''}`.trim();
     case 'facility_changed': return `changed the facility ${d.name || subject || ''}, now ${d.active ? 'open' : 'closed'} to students`;
     case 'incharge_added': return `put ${who(d.profile_id)} in charge of ${subject || 'a facility'}`;

@@ -348,7 +348,7 @@ begin
   if exists (select 1 from public.project_members where project_id = p_project_id and student_id = v_guide.guide_id and status <> 'left') then
     raise exception 'A team member cannot also be the guide';
   end if;
-  update public.projects set guide_id = v_guide.guide_id, guide_email = v_guide.guide_email, guide_name = v_guide.guide_name, status = 'pending'
+  update public.projects set guide_id = v_guide.guide_id, guide_email = v_guide.guide_email, guide_name = v_guide.guide_name, guide_note = null, status = 'pending'
    where id = p_project_id returning * into v_row;
   update public.requests set guide_id = v_guide.guide_id, guide_email = v_guide.guide_email, faculty_guide = v_guide.guide_name
    where project_id = p_project_id and status in ('faculty_review', 'changes_requested');
@@ -704,6 +704,12 @@ begin
       where m.project_id = p.id and m.status = 'joined' and m.student_id <> p_student order by m.added_at, m.student_id limit 1)
    where p.created_by = p_student and p.status <> 'closed';
   delete from public.project_members where student_id = p_student;
+  -- Nobody left on it and nothing going on.
+  update public.projects p set status = 'closed'
+   where (p.created_by is null and p.status <> 'closed'
+     and not exists (select 1 from public.project_members m where m.project_id = p.id and m.status = 'joined')
+     and not exists (select 1 from public.requests r where r.project_id = p.id
+           and r.status in ('faculty_review', 'pending_approval', 'changes_requested', 'scheduled', 'in_progress')));
 end $$;
 create or replace function public.hand_over_before_delete()
 returns trigger language plpgsql security definer set search_path = '' as $$

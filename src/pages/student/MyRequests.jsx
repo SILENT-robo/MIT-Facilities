@@ -180,7 +180,7 @@ function RequestCard({ r, rules, place, offer, project, onChooseGuide, onAnswere
               : 'Your slot has started. If you cannot come, tell the in-charge.'}</p>
         )}
         {r.status === 'no_show' && (
-          <p className="st-slot-line">Marked as a no-show on {fmtDate(r.no_show_at)}. After {rules.no_show_limit} missed slots within {rules.no_show_window_days} days, new requests are paused for {rules.no_show_pause_days} days, for you and for the project. Cancel early if you cannot make a slot.</p>
+          <p className="st-slot-line">Marked as a no-show on {fmtDate(r.no_show_at)}. After {rules.no_show_limit} missed slots within {rules.no_show_window_days} days, new requests are paused for {rules.no_show_pause_days} days, for you and for the projects you are on. Cancel early if you cannot make a slot.</p>
         )}
         {r.faculty_note && <p className="job-note"><strong>Faculty guide:</strong> {r.faculty_note}</p>}
         {r.incharge_note && <p className="job-note"><strong>In-charge:</strong> {r.incharge_note}</p>}

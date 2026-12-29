@@ -59,7 +59,7 @@ export default function StartProject({ profile, rules, onStarted, onFailed, onCa
       const name = row?.guide_name || guide.name;
       onStarted(`${title} is started. ${row?.guide_id
         ? `${name} has been asked to confirm it.`
-        : `${name} is not on the portal yet, so they will see it when they sign up with their college email.`} You can send your first request now. When your guide approves it, the project is confirmed too.`);
+        : `${name} is not on the portal yet, so they will see it when they sign up with their college email.`} You can send your first request now. When your guide approves it, the project is confirmed too.${members.length ? ' Your teammates have been invited and join once they accept.' : ''}`);
     } catch (err) {
       setBusy(false);
       fail(lostConnection(err)
@@ -89,9 +89,9 @@ export default function StartProject({ profile, rules, onStarted, onFailed, onCa
       </label>
       <div className="field">
         <span id="st-mates-h">Teammates (optional)</span>
-        <small id="st-mates-hint">Add each teammate by registration number. They need an account here with that number saved in their details. You can add more later, up to {plural(rules.max_project_members, 'member')} including you. The whole team shares one set of limits.</small>
+        <small id="st-mates-hint">Invite each teammate by registration number. They need an account here with that number saved in their details, and they join once they accept. You can invite more later, up to {plural(rules.max_project_members, 'member')} including you. The whole team shares one set of limits.</small>
         {mates.length > 0 && (
-          <ul className="pj-chips" aria-label="Teammates to add">
+          <ul className="pj-chips" aria-label="Teammates to invite">
             {mates.map((no) => (
               <li key={no}>{no}
                 <button type="button" className="btn btn-quiet btn-sm" disabled={busy} aria-label={`Remove ${no}`} onClick={() => setMates(mates.filter((x) => x !== no))}>Remove</button>
@@ -103,7 +103,7 @@ export default function StartProject({ profile, rules, onStarted, onFailed, onCa
           <input value={mateText} disabled={busy} autoComplete="off" placeholder="e.g. 220911123" aria-labelledby="st-mates-h" aria-describedby="st-mates-hint"
             onChange={(e) => { setMateText(e.target.value); setMateError(null); }}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addMates(); } }} />
-          <button type="button" className="btn btn-sm" onClick={addMates} disabled={busy || !mateText.trim()}>Add teammate</button>
+          <button type="button" className="btn btn-sm" onClick={addMates} disabled={busy || !mateText.trim()}>Add to list</button>
         </div>
         <Notice kind="error">{mateError}</Notice>
       </div>

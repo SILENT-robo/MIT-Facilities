@@ -340,14 +340,14 @@ export async function addProjectMember(projectId, regNo) {
 export async function respondProjectInvite(projectId, accept) {
   return unwrap(await supabase.rpc('respond_project_invite', { p_project_id: projectId, p_accept: accept }));
 }
-/** Remove a teammate, or leave by passing your own id. */
+/** Remove a teammate, withdraw an invitation, or leave by passing your own id. That person cannot be invited again. */
 export async function removeProjectMember(projectId, studentId) {
   return unwrap(await supabase.rpc('remove_project_member', { p_project_id: projectId, p_student_id: studentId }));
 }
 export async function closeProject(projectId) {
   return unwrap(await supabase.rpc('close_project', { p_project_id: projectId }));
 }
-/** Faculty guide. decision: 'confirm' | 'decline' (note required; declining rejects its waiting requests). */
+/** Faculty guide. decision: 'confirm' | 'decline' (note required; declining rejects its waiting requests and closes it, or, if approved work is going on, leaves it open for the students to name a new guide). */
 export async function reviewProject(projectId, { decision, note }) {
   return unwrap(await supabase.rpc('review_project', { p_project_id: projectId, p_decision: decision, p_note: note || null }));
 }
@@ -389,6 +389,10 @@ export async function respondSlotOffer(offerId, accept) {
 export async function listOperators() {
   return unwrap(await supabase.from('profiles').select('id, full_name, email, role').eq('role', 'operator').order('full_name'));
 }
+/** Head in-charge only: everyone who runs every facility. */
+export async function listHeadIncharges() {
+  return unwrap(await supabase.from('profiles').select('id, full_name, email').eq('is_head_incharge', true).order('full_name'));
+}
 export async function listMachineOperators() {
   return unwrap(await supabase.from('machine_operators').select('machine_id, operator_id'));
 }
@@ -403,7 +407,7 @@ export async function setStaffRole(email, role) {
   return unwrap(await supabase.rpc('set_staff_role', { p_email: email, p_role: role }));
 }
 
-/** In-charge: correct a student's registration number, which the student cannot change once it is set. */
+/** Head in-charge: correct a registration number, which its owner cannot change once it is set. Blank frees the number, for staff accounts only. */
 export async function setStudentRegNo(email, regNo) {
   return unwrap(await supabase.rpc('set_student_reg_no', { p_email: email, p_reg_no: regNo }));
 }
@@ -466,7 +470,7 @@ export async function countScheduledFrom(slotFrom) {
  * row's id as beforeId for the next page. names maps the ids in the rows to text.
  */
 export async function listActivity({ beforeId, limit = 50 } = {}) {
-  let q = supabase.from('audit_log').select('id, at, actor_email, action, subject_type, subject_id, detail')
+  let q = supabase.from('audit_log').select('id, at, actor_id, actor_email, action, subject_type, subject_id, detail')
     .order('id', { ascending: false }).limit(limit);
   if (beforeId) q = q.lt('id', beforeId);
   const rows = unwrap(await q);

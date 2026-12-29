@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import StatusLamp from '../../components/StatusLamp.jsx';
 import { slotLabel } from '../../components/slots.js';
 import { requestProfile } from '../../lib/requestProfiles.js';
+import { memberName } from '../../lib/projects.js';
 import { getProject } from '../../lib/api.js';
 import { fmtDate } from '../../lib/format.js';
 
@@ -52,7 +53,7 @@ export default function ProjectFacts({ request: r }) {
       </p>
       {p.paused_until && <p className="ic-unsafe">New requests from this project are paused until {fmtDate(p.paused_until)}.</p>}
       {safety}
-      <p><strong>Team:</strong> {p.members.map((m) => `${m.full_name || 'Name not given'}${m.reg_no ? ` (${m.reg_no})` : ''}`).join(', ') || 'No members'}</p>
+      <p><strong>Team:</strong> {p.members.map((m) => `${memberName(m)}${m.status === 'invited' ? ' (invited)' : m.full_name && m.reg_no ? ` (${m.reg_no})` : ''}`).join(', ') || 'No members'}</p>
       {others.length ? (
         <details>
           <summary>{count(others.length, 'other open request')}</summary>
@@ -73,7 +74,7 @@ export default function ProjectFacts({ request: r }) {
           <ul>
             {p.rejections.map((x) => (
               <li key={`${x.ref_code}-${x.at}`}>
-                <span className="job-ref">{x.ref_code}</span> {x.title}, by the {x.by === 'faculty' ? 'faculty guide' : 'in-charge'} on {fmtDate(x.at)}
+                <span className="job-ref">{x.ref_code}</span> {x.title}, by the {x.by === 'faculty' ? 'faculty guide' : 'in-charge'}{x.other_project ? ', on another project,' : ''} on {fmtDate(x.at)}
                 {x.note && <span className="ic-reject-note">{x.note}</span>}
               </li>
             ))}

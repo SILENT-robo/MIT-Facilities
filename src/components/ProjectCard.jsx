@@ -1,13 +1,13 @@
 import Notice from './Notice.jsx';
 import { slotLabel } from './slots.js';
 import { fmtDate, REQUEST_STATUS } from '../lib/format.js';
-import { isPaused, machinesInUse, projectStatus } from '../lib/projects.js';
+import { isPaused, machinesInUse, memberName, projectStatus } from '../lib/projects.js';
 import './ProjectCard.css';
 
 /**
  * One project with its team, limits and requests. Used by the student and the guide.
- * onRemove(member): shows a Remove button on everyone except the student who started it.
- * isRoom(machineId): whether a request is for a room, for the wording.
+ * onRemove(member): shows a Remove or Withdraw button on everyone except the student who started it.
+ * isRoom(machineId): whether a request is for a room, which does not count towards the machine limit.
  * notice: anything urgent, above the details. children: buttons at the foot.
  */
 export default function ProjectCard({ p, rules, forGuide = false, isRoom = () => false, onRemove, notice, children }) {
@@ -30,10 +30,10 @@ export default function ProjectCard({ p, rules, forGuide = false, isRoom = () =>
           <Notice kind="info">New requests on this project are paused until {fmtDate(p.paused_until)} because of missed slots. Slots that are already booked still stand.</Notice>
         )}
         {p.description && <p className="pj-text">{p.description}</p>}
-        {p.guide_note && <p className="job-note"><strong>{forGuide ? 'Your note:' : 'Guide\'s note:'}</strong> {p.guide_note}</p>}
+        {p.guide_note && <p className="job-note"><strong>{p.status === 'pending' ? 'Earlier guide\'s note:' : 'Guide\'s note:'}</strong> {p.guide_note}</p>}
 
         <dl className="pj-facts">
-          {!closed && <div><dt>{p.open_requests.some((r) => isRoom(r.machine_id)) ? 'Machines and rooms' : 'Machines'} with open requests</dt><dd>{machinesInUse(p)} of {rules.max_open_machines}</dd></div>}
+          {!closed && <div><dt>Machines with open requests</dt><dd>{machinesInUse(p, isRoom)} of {rules.max_open_machines}</dd></div>}
           {!closed && <div><dt>Hours booked this week</dt><dd>{Number(p.hours_this_week)} of {Number(rules.weekly_hours)}</dd></div>}
           <div><dt>Hours booked in total</dt><dd>{Number(p.hours_total)}</dd></div>
           {p.no_shows > 0 && <div><dt>Missed slots</dt><dd>{p.no_shows}</dd></div>}
@@ -45,9 +45,9 @@ export default function ProjectCard({ p, rules, forGuide = false, isRoom = () =>
             <ul className="pj-list">
               {p.members.map((m) => (
                 <li key={m.id}>
-                  <span>{m.full_name || 'Name not given'}{m.reg_no ? `, ${m.reg_no}` : ''}{m.is_me ? ' (you)' : ''}{m.is_creator ? <small> started the project</small> : null}</span>
+                  <span>{memberName(m)}{m.full_name && m.reg_no ? `, ${m.reg_no}` : ''}{m.status === 'invited' ? <small> Invited, has not answered yet</small> : null}{m.is_me ? ' (you)' : ''}{m.is_creator ? <small> started the project</small> : null}</span>
                   {onRemove && !closed && !m.is_creator && !m.is_me && (
-                    <button type="button" className="btn btn-quiet btn-sm" onClick={() => onRemove(m)} aria-label={`Remove ${m.full_name || m.reg_no}`}>Remove</button>
+                    <button type="button" className="btn btn-quiet btn-sm" onClick={() => onRemove(m)} aria-label={m.status === 'invited' ? `Withdraw the invitation for ${memberName(m)}` : `Remove ${memberName(m)}`}>{m.status === 'invited' ? 'Withdraw' : 'Remove'}</button>
                   )}
                 </li>
               ))}
@@ -95,7 +95,7 @@ export function Rejections({ list, forGuide }) {
         <li key={r.ref_code}>
           <span>
             <span className="job-ref">{r.ref_code}</span> {r.title}
-            <small> Rejected by {r.by === 'incharge' ? 'the in-charge' : forGuide ? 'you or an earlier guide' : 'the guide'} on {fmtDate(r.at)}{r.note ? `: ${r.note}` : ''}</small>
+            <small> Rejected by {r.by === 'incharge' ? 'the in-charge' : r.other_project ? 'their guide' : forGuide ? 'you or an earlier guide' : 'the guide'}{r.other_project ? ' on another project' : ''} on {fmtDate(r.at)}{r.note ? `: ${r.note}` : ''}</small>
           </span>
         </li>
       ))}

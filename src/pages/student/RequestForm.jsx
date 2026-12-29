@@ -8,7 +8,7 @@ import MachineSchedule from './MachineSchedule.jsx';
 import FileDrop from '../../components/FileDrop.jsx';
 import SeenNotice from '../../components/SeenNotice.jsx';
 import FacilityChoice, { FacilityRules } from './FacilityChoice.jsx';
-import { isPaused, lostConnection, machinesInUse, placeWord, sendProblem } from '../../lib/projects.js';
+import { isPaused, lostConnection, machinesInUse, plural, sendProblem } from '../../lib/projects.js';
 import { isDown } from '../../components/slots.js';
 
 // The facility stays chosen for as long as the browser tab is open.
@@ -58,11 +58,11 @@ export default function RequestForm({
   const minDate = todayISO();
   const maxDate = addDays(minDate, rules.booking_horizon_days);
 
-  const openProjects = (projects || []).filter((p) => p.status !== 'closed');
+  const openProjects = (projects || []).filter((p) => p.status !== 'closed' && p.my_status !== 'invited');
   const usable = openProjects.filter((p) => !p.needs_guide);
   // With only one to choose from, choose it. A project the student picked is never swapped for another.
   const project = projectId ? openProjects.find((p) => p.id === projectId) || null : usable.length === 1 ? usable[0] : null;
-  const problem = selected && sendProblem({ project, machine: selected, ownOpen, pausedUntil, rules, isRoom });
+  const problem = selected && sendProblem({ project, joined: openProjects, machine: selected, ownOpen, pausedUntil, rules, isRoom });
   const fail = (text) => setError({ kind: 'error', text });
 
   function chooseFacility(f) {
@@ -201,7 +201,7 @@ export default function RequestForm({
                     {openProjects.map((p) => <option key={p.id} value={p.id}>{p.title}{p.needs_guide ? ' (needs a new guide)' : ''}</option>)}
                   </select>
                   {project && !project.needs_guide && (
-                    <small>{project.guide_name || project.guide_email} approves the request first, then it goes to the {incharge}. Your team has open requests for {machinesInUse(project)} of {rules.max_open_machines} {placeWord(rules.max_open_machines, place.room || project.open_requests.some((r) => isRoom(r.machine_id)))} and {Number(project.hours_this_week)} of {Number(rules.weekly_hours)} hours booked this week.</small>
+                    <small>{project.guide_name || project.guide_email} approves the request first, then it goes to the {incharge}. {!place.room && <>Your team has open requests for {machinesInUse(project, isRoom)} of {plural(rules.max_open_machines, 'machine')} and {Number(project.hours_this_week)} of {Number(rules.weekly_hours)} hours booked this week.</>}</small>
                   )}
                 </label>
               ) : projects ? (
@@ -238,7 +238,7 @@ export default function RequestForm({
                 </label>
                 <label className="field"><span>{prof.hoursLabel}</span>
                   <input name="estHours" type="number" min="0.5" max="99" step="0.5" inputMode="decimal" placeholder="e.g. 2" />
-                  <small>A project can have up to {Number(rules.weekly_hours)} hours booked in one week.</small>
+                  {!place.room && <small>Up to {Number(rules.weekly_hours)} machine hours can be booked in one week for a project, and for you across all your projects.</small>}
                 </label>
               </div>
               {prof.safety && (

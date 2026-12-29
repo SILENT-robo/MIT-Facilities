@@ -221,7 +221,7 @@ export default function ReviewDialog({ request: r, reschedule, facilities, machi
                   </optgroup>
                 )}
               </select>
-              {needsOperator && !operators.length && <small>There are no operators yet. Add one on the Operators tab.</small>}
+              {needsOperator && !operators.length && <small>There are no operators yet. Add one on the Staff tab.</small>}
               {needsOperator && operators.length > 0 && !assigned.length && <small>No operator is assigned to this {noun} yet, so all operators are listed.</small>}
             </label>
             <div className="ic-slot">
