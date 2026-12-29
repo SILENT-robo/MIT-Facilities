@@ -72,10 +72,15 @@ begin
     if not found then raise exception 'Facility not found'; end if;
   end if;
   update public.facilities
-     set name = v_name, kind = coalesce(p_details ->> 'kind', kind),
-         description = nullif(trim(p_details ->> 'description'), ''), rules = nullif(trim(p_details ->> 'rules'), ''),
-         location_text = nullif(trim(p_details ->> 'location_text'), ''),
-         open_time = v_open, close_time = v_close, closed_weekdays = v_closed,
+     set name = v_name,
+         kind = case when v_head then coalesce(p_details ->> 'kind', kind) else kind end,   -- rooms are outside the machine limits
+         -- A field that was not sent stays as it is.
+         description = case when p_details ? 'description' then nullif(trim(p_details ->> 'description'), '') else description end,
+         rules = case when p_details ? 'rules' then nullif(trim(p_details ->> 'rules'), '') else rules end,
+         location_text = case when p_details ? 'location_text' then nullif(trim(p_details ->> 'location_text'), '') else location_text end,
+         open_time = case when p_details ? 'open_time' or p_details ? 'close_time' then v_open else open_time end,
+         close_time = case when p_details ? 'open_time' or p_details ? 'close_time' then v_close else close_time end,
+         closed_weekdays = case when p_details ? 'closed_weekdays' then v_closed else closed_weekdays end,
          active = case when v_head and jsonb_typeof(p_details -> 'active') = 'boolean' then (p_details ->> 'active')::boolean else active end
    where id = v_row.id returning * into v_row;
   return v_row;
@@ -106,7 +111,7 @@ begin
   if not found or not exists (select 1 from auth.users where id = v_who.id and email_confirmed_at is not null) then
     raise exception 'No confirmed account uses that email. Ask them to sign up first.';
   end if;
-  if v_who.role = 'incharge' and not exists (select 1 from public.facility_incharges where profile_id = v_who.id) then
+  if v_who.is_head_incharge then
     raise exception 'That person already runs every facility';
   end if;
   if v_who.role not in ('student', 'incharge') then
@@ -116,13 +121,11 @@ begin
       and status in ('faculty_review', 'pending_approval', 'changes_requested', 'scheduled', 'in_progress')) then
     raise exception 'This person still has open requests as a student. Finish or cancel those first';
   end if;
-  -- The row goes in before the role, so they are never head in-charge, even briefly.
   insert into public.facility_incharges (facility_id, profile_id) values (p_facility_id, v_who.id) on conflict do nothing;
   update public.profiles set role = 'incharge' where id = v_who.id and role <> 'incharge';
 end $$;
 
--- Taking away someone's last facility takes away the role with it. Without this
--- they would have no rows left and count as head in-charge.
+-- Taking away someone's last facility takes away the role with it.
 create or replace function public.remove_facility_incharge(p_facility_id uuid, p_profile_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
@@ -139,13 +142,43 @@ create or replace function public.demote_without_facility()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   update public.profiles set role = 'student'
-   where id = old.profile_id and role = 'incharge'
+   where id = old.profile_id and role = 'incharge' and not is_head_incharge
      and not exists (select 1 from public.facility_incharges where profile_id = old.profile_id);
   return null;
 end $$;
 drop trigger if exists facility_incharges_demote on public.facility_incharges;
-create trigger facility_incharges_demote after delete on public.facility_incharges
+create trigger facility_incharges_demote after delete or update of profile_id on public.facility_incharges
   for each row execute function public.demote_without_facility();
+
+-- Hand the head role on, or share it. There is always at least one head in-charge.
+create or replace function public.set_head_incharge(p_email text, p_on boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_who public.profiles;
+begin
+  perform public.lock_schedule(true);
+  if not public.is_head() then raise exception 'Only a head in-charge can do this'; end if;
+  if p_on is null then raise exception 'Choose whether they are head in-charge'; end if;
+  select * into v_who from public.profiles where lower(email) = lower(trim(p_email)) for no key update;
+  if not found or not exists (select 1 from auth.users where id = v_who.id and email_confirmed_at is not null) then
+    raise exception 'No confirmed account uses that email. Ask them to sign up first.';
+  end if;
+  if p_on then
+    if v_who.role not in ('student', 'incharge') then raise exception 'Remove their operator or faculty role first'; end if;
+    if exists (select 1 from public.requests where student_id = v_who.id
+        and status in ('faculty_review', 'pending_approval', 'changes_requested', 'scheduled', 'in_progress')) then
+      raise exception 'This person still has open requests as a student. Finish or cancel those first';
+    end if;
+    update public.profiles set role = 'incharge', is_head_incharge = true where id = v_who.id;
+  else
+    if not v_who.is_head_incharge then raise exception 'That person is not a head in-charge'; end if;
+    if not exists (select 1 from public.profiles where is_head_incharge and id <> v_who.id) then
+      raise exception 'There must always be a head in-charge. Add another one first';
+    end if;
+    update public.profiles set is_head_incharge = false,
+           role = case when exists (select 1 from public.facility_incharges where profile_id = v_who.id) then 'incharge'::public.user_role else 'student'::public.user_role end
+     where id = v_who.id;
+  end if;
+end $$;
 
 -- Rooms and self-service machines are booked without an operator.
 create or replace function public.set_machine_needs_operator(p_machine_id uuid, p_needs boolean)
@@ -163,9 +196,11 @@ begin
 end $$;
 
 -- "Your part is ready" makes no sense for a room, so those finish quietly.
+-- Automatic cancellations send their own message.
 drop trigger if exists requests_notify on public.requests;
 create trigger requests_notify after insert or update on public.requests
-  for each row when (not (new.status = 'completed' and new.operator_id is null))
+  for each row when (not (new.status = 'completed' and new.operator_id is null)
+    and not (new.status = 'cancelled' and coalesce(new.incharge_note, '') like 'Cancelled automatically%'))
   execute function public.notify_request_change();
 
 -- Set up but closed: the in-charge adds the real machines and rooms, then opens them.
@@ -178,10 +213,12 @@ revoke insert, update, delete, truncate, references, trigger, maintain on public
 revoke all on public.facility_incharges from anon;
 do $$ begin alter publication supabase_realtime add table public.facilities;
 exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.facility_incharges;
+exception when duplicate_object then null; end $$;
 
 do $$
 declare f record;
-  v_signed_in text[] := array['save_facility', 'add_facility_incharge', 'remove_facility_incharge', 'set_machine_needs_operator'];
+  v_signed_in text[] := array['save_facility', 'add_facility_incharge', 'remove_facility_incharge', 'set_head_incharge', 'set_machine_needs_operator'];
   v_internal text[] := array['audit_facility', 'audit_facility_incharge', 'facility_open_for_request', 'demote_without_facility'];
 begin
   for f in select p.oid::regprocedure as sig, p.proname from pg_proc p

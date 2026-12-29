@@ -117,6 +117,13 @@ test('a professor claims faculty access with a mailbox link and a new password',
   assert.equal((await d.rpc(stu, 'claim_faculty_access', {}, { session: nobody, amr: 'otp' }))[0].claim_faculty_access, 'none');
 });
 
+test('a session from before an email change proves nothing about the new address', async () => {
+  await d.pg.query('insert into public.faculty_directory (email, name) values ($1, $2)', ['one.new@manipal.edu', 'New']);
+  const old = (await d.one('insert into auth.sessions (user_id) values ($1) returning id', [stu.id])).id;
+  await d.pg.query("update auth.users set email = 'one.new@manipal.edu' where id = $1", [stu.id]);
+  assert.equal((await d.rpc(stu, 'claim_faculty_access', {}, { session: old, amr: 'otp' }))[0].claim_faculty_access, 'email_link');
+});
+
 test('a removed professor cannot claim access again', async () => {
   await role(PROF, 'student');
   const s = (await d.one('insert into auth.sessions (user_id) values ($1) returning id', [prof.id])).id;

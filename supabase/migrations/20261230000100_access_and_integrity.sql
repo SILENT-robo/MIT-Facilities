@@ -68,6 +68,10 @@ begin
     perform public.write_audit('role_changed', 'profile', new.id,
       jsonb_build_object('email', new.email, 'from', old.role, 'to', new.role));
   end if;
+  if new.is_head_incharge is distinct from old.is_head_incharge then
+    perform public.write_audit('head_changed', 'profile', new.id,
+      jsonb_build_object('email', new.email, 'from', old.is_head_incharge, 'to', new.is_head_incharge));
+  end if;
   if new.email is distinct from old.email then
     perform public.write_audit('email_changed', 'profile', new.id, jsonb_build_object('from', old.email, 'to', new.email));
   end if;
@@ -170,8 +174,27 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.profiles
                   where id = (select auth.uid()) and role in ('incharge', 'admin')) and public.mfa_ok()
 $$;
--- An in-charge with no rows here runs every facility and manages staff and
--- limits (the head in-charge). One with rows runs only those facilities.
+-- The head in-charge runs every facility and manages staff and limits. It is a
+-- flag of its own, so an in-charge who is not on any facility's list has no
+-- access rather than all of it. Everyone who is in-charge today keeps what they have.
+do $$ begin
+  if not exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'profiles' and column_name = 'is_head_incharge') then
+    alter table public.profiles add column is_head_incharge boolean not null default false;
+    update public.profiles set is_head_incharge = true where role in ('incharge', 'admin');
+  end if;
+end $$;
+create or replace function public.clear_head_flag()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.role not in ('incharge', 'admin') then new.is_head_incharge := false; end if;
+  return new;
+end $$;
+drop trigger if exists profiles_clear_head_flag on public.profiles;
+create trigger profiles_clear_head_flag before insert or update of role, is_head_incharge on public.profiles
+  for each row execute function public.clear_head_flag();
+
+-- Facilities an in-charge runs when they are not head.
 create table if not exists public.facility_incharges (
   facility_id uuid not null references public.facilities (id) on delete cascade,
   profile_id uuid not null references public.profiles (id) on delete cascade,
@@ -183,7 +206,8 @@ alter table public.facility_incharges enable row level security;
 
 create or replace function public.is_head()
 returns boolean language sql stable security definer set search_path = '' as $$
-  select public.is_incharge() and not exists (select 1 from public.facility_incharges where profile_id = (select auth.uid()))
+  select exists (select 1 from public.profiles where id = (select auth.uid()) and role in ('incharge', 'admin')
+                                                and is_head_incharge) and public.mfa_ok()
 $$;
 create or replace function public.my_facility_ids()
 returns setof uuid language sql stable security definer set search_path = '' as $$
@@ -255,11 +279,13 @@ drop trigger if exists enforce_signup_email on auth.users;
 create trigger enforce_signup_email before insert or update of email on auth.users
   for each row execute function public.enforce_signup_email();
 
--- Keep profiles.email in step when someone changes their sign-in address.
+-- Keep profiles.email in step when someone changes their sign-in address. The time
+-- matters too: a session from before the change says nothing about the new mailbox.
+alter table public.profiles add column if not exists email_changed_at timestamptz;
 create or replace function public.sync_profile_email()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  update public.profiles set email = new.email where id = new.id and email is distinct from new.email;
+  update public.profiles set email = new.email, email_changed_at = now() where id = new.id and email is distinct from new.email;
   return null;
 end $$;
 drop trigger if exists sync_profile_email on auth.users;
@@ -301,7 +327,7 @@ declare
   v_session text := auth.jwt() ->> 'session_id';
 begin
   if p_step = 'finish' then perform public.lock_schedule(true); end if;
-  select * into v_me from public.profiles where id = v_uid for update;
+  select * into v_me from public.profiles where id = v_uid for no key update;
   select * into v_user from auth.users where id = v_uid;
   if v_me.role is distinct from 'student' or v_user.email_confirmed_at is null
      or lower(v_user.email) is distinct from lower(v_me.email)
@@ -309,7 +335,8 @@ begin
      or not exists (select 1 from public.faculty_directory where email = lower(v_user.email)) then
     return 'none';
   end if;
-  if v_session is null or not exists (select 1 from auth.sessions where id = v_session::uuid and user_id = v_uid)
+  if v_session is null or not exists (select 1 from auth.sessions where id = v_session::uuid and user_id = v_uid
+                                        and created_at > coalesce(v_me.email_changed_at, '-infinity'))
      or not exists (select 1 from jsonb_array_elements(case jsonb_typeof(auth.jwt() -> 'amr') when 'array' then auth.jwt() -> 'amr' else '[]' end) m
                      where m ->> 'method' in ('otp', 'magiclink', 'recovery', 'invite', 'email/signup')) then
     return 'email_link';
@@ -423,8 +450,10 @@ create or replace function public.set_student_reg_no(p_email text, p_reg_no text
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_head() then raise exception 'Only the workshop in-charge can change registration numbers'; end if;
-  update public.profiles set reg_no = p_reg_no where lower(email) = lower(trim(p_email)) and role = 'student';
-  if not found then raise exception 'No student account uses that email'; end if;
+  -- Works for staff accounts too: a blank number frees one they no longer need.
+  update public.profiles set reg_no = p_reg_no where lower(email) = lower(trim(p_email))
+     and (role <> 'student' or nullif(trim(p_reg_no), '') is not null);
+  if not found then raise exception 'No account uses that email, or the number is blank for a student'; end if;
 end $$;
 
 -- Reads: yourself; the in-charge sees everyone; everyone else sees only the
@@ -540,7 +569,7 @@ begin
     raise exception 'Choose a preferred date within the next % days', v_horizon;
   end if;
   if nullif(trim(p_file_url), '') is not null
-     and (trim(p_file_url) !~* '^https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?([/?#][^[:space:][:cntrl:]\\]*)?$' or length(trim(p_file_url)) > 2000) then
+     and (trim(p_file_url) !~ '^https://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?([/?#][^[:space:][:cntrl:]\\]*)?$' or length(trim(p_file_url)) > 2000) then
     raise exception 'The file link must be a full address starting with https://';
   end if;
 end $$;
@@ -563,7 +592,7 @@ begin
   perform public.lock_schedule(false);
   if v_uid is null then raise exception 'Sign in to submit a request'; end if;
   -- Locks the student's row, so two requests sent together cannot both slip under a limit.
-  select * into v_me from public.profiles where id = v_uid for update;
+  select * into v_me from public.profiles where id = v_uid for no key update;
   if v_me.role is distinct from 'student' then raise exception 'Only student accounts can send requests'; end if;
   if nullif(trim(v_me.reg_no), '') is null then
     raise exception 'Add your registration number to your details first';
@@ -822,6 +851,7 @@ begin
   if p_decision = 'approve' then
     -- machine_id never changes, so it is safe to read before locking.
     select * into v_machine from public.machines where id = v_req.machine_id for share;
+    if v_machine.id is null then raise exception 'This old request has no machine. Reject it and ask the student to send a new one'; end if;
     if p_operator_id is null and v_machine.needs_operator then raise exception 'Choose an operator for this job'; end if;
     if p_start is null or p_end is null or p_end <= p_start then
       raise exception 'Choose a start and end time for this job';
@@ -840,6 +870,9 @@ begin
         else 'Choose a time after ' || to_char(v_machine.down_until at time zone 'Asia/Kolkata', 'DD Mon YYYY, HH12:MI AM') end;
     end if;
 
+    if coalesce(p_override, false) then
+      perform public.write_audit('limits_overridden', 'request', p_request_id, jsonb_build_object('ref', v_req.ref_code, 'start', p_start, 'end', p_end));
+    end if;
     if not coalesce(p_override, false) then perform public.check_booking_limits(v_req, p_start, p_end); end if;
 
     delete from public.bookings where request_id = p_request_id;
@@ -1056,7 +1089,7 @@ begin
     raise exception 'You can only add or remove operators and faculty here';
   end if;
   select * into v_old from public.profiles
-   where lower(email) = lower(trim(p_email)) and role in ('student', 'operator', 'faculty') for update;
+   where lower(email) = lower(trim(p_email)) and role in ('student', 'operator', 'faculty') for no key update;
   if not found then raise exception 'No student, operator or faculty account uses that email. Ask them to sign up first.'; end if;
   if p_role <> 'student' and not exists (select 1 from auth.users where id = v_old.id and email_confirmed_at is not null) then
     raise exception 'That person has not confirmed their email address yet';
@@ -1121,7 +1154,7 @@ returns void language sql security definer set search_path = '' as $$
   insert into public.notifications (user_id, request_id, title, body, link)
   select p.id, p_request, p_title, p_body, '#/incharge' from public.profiles p
    where p.role in ('incharge', 'admin')
-     and (p_facility_id is null or not exists (select 1 from public.facility_incharges where profile_id = p.id)
+     and (p_facility_id is null or p.is_head_incharge
           or exists (select 1 from public.facility_incharges where profile_id = p.id and facility_id = p_facility_id))
 $$;
 create or replace function public.notify_incharges(p_request uuid, p_title text, p_body text)
@@ -1270,7 +1303,7 @@ declare f record;
     'write_audit', 'audit_profile', 'audit_machine', 'audit_machine_operator', 'audit_request',
     'enforce_signup_email', 'sync_profile_email', 'link_faculty_requests',
     'profiles_faculty_sync', 'resolve_guide', 'guide_ok', 'guard_profile', 'check_request_input',
-    'release_jobs', 'release_guide', 'release_before_delete', 'lock_schedule', 'next_request_ref', 'audit_rules', 'check_opening_hours', 'check_booking_limits', 'notify', 'notify_facility', 'notify_incharges', 'notify_request_change', 'notify_job_released',
+    'release_jobs', 'release_guide', 'release_before_delete', 'lock_schedule', 'next_request_ref', 'clear_head_flag', 'audit_rules', 'check_opening_hours', 'check_booking_limits', 'notify', 'notify_facility', 'notify_incharges', 'notify_request_change', 'notify_job_released',
     'guard_grouping', 'touch_updated_at'];
 begin
   for f in select p.oid::regprocedure as sig, p.proname from pg_proc p

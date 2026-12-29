@@ -17,7 +17,7 @@ grant usage on schema public, auth, extensions to anon, authenticated, service_r
 create table auth.users (
   id uuid primary key default gen_random_uuid(), email text unique, raw_user_meta_data jsonb default '{}',
   encrypted_password text default 'first', email_confirmed_at timestamptz, confirmation_sent_at timestamptz, invited_at timestamptz);
-create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade);
+create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, created_at timestamptz not null default clock_timestamp());
 create table auth.mfa_factors (id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade, status text not null);
 create function auth.jwt() returns jsonb language sql stable as
@@ -67,6 +67,7 @@ export async function createDb({ until } = {}) {
       values ($1, $2) returning id, email`, [email, { full_name: name || email.split('@')[0] }]);
     if (confirmed) await pg.query('update auth.users set email_confirmed_at = now() where id = $1', [u.id]);
     if (role !== 'student') await pg.query('update public.profiles set role = $2 where id = $1', [u.id, role]);
+    if (role === 'incharge') await pg.query('update public.profiles set is_head_incharge = true where id = $1', [u.id]);
     if (regNo) await pg.query('update public.profiles set reg_no = $2 where id = $1', [u.id, regNo]);
     return u;
   }

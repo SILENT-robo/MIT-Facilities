@@ -1,7 +1,9 @@
 -- Projects, shared limits, no-show pauses and offers of freed slots.
 --
 -- A request now belongs to a project. The guide comes from the project, and the
--- limits are shared by its team, so four teammates cannot take four slots.
+-- limits are shared by its team. Starting more projects does not help: a machine
+-- can be requested once across all the projects a student is on, weekly hours
+-- also follow the student, and no-shows follow the people on the team.
 --   student starts a project -> the guide confirms it (approving its first
 --   request also confirms it) -> requests share one allowance.
 
@@ -74,6 +76,7 @@ create index if not exists projects_created_by_idx on public.projects (created_b
 create table if not exists public.project_members (
   project_id uuid not null references public.projects (id) on delete cascade,
   student_id uuid not null references public.profiles (id) on delete cascade,
+  status text not null default 'invited' check (status in ('invited', 'joined', 'left')),
   added_at timestamptz not null default now(),
   primary key (project_id, student_id)
 );
@@ -90,24 +93,32 @@ create trigger projects_touch before update on public.projects for each row exec
 
 create or replace function public.is_project_member(p_project_id uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.project_members where project_id = p_project_id and student_id = (select auth.uid()))
+  select exists (select 1 from public.project_members where project_id = p_project_id and student_id = (select auth.uid()) and status = 'joined')
 $$;
 create or replace function public.my_project_ids()
 returns setof uuid language sql stable security definer set search_path = '' as $$
-  select project_id from public.project_members where student_id = (select auth.uid())
+  select project_id from public.project_members where student_id = (select auth.uid()) and status = 'joined'
   union select id from public.projects where guide_id = (select auth.uid()) and (select public.is_faculty())
+  union select project_id from public.requests where project_id is not null and (select public.is_incharge())
+          and not (select public.is_head()) and facility_id in (select public.my_facility_ids())
+$$;
+-- The head in-charge, or the in-charge of a facility where the project has an open request.
+create or replace function public.runs_project(p_project_id uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select public.is_head() or (public.is_incharge() and exists (select 1 from public.requests
+    where project_id = p_project_id and facility_id in (select public.my_facility_ids())
+      and status in ('faculty_review', 'pending_approval', 'changes_requested', 'scheduled', 'in_progress')))
 $$;
 create or replace function public.can_see_project(p_project_id uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select public.is_project_member(p_project_id) or public.is_incharge()
-      or (public.is_faculty() and exists (select 1 from public.projects where id = p_project_id and guide_id = (select auth.uid())))
+  select public.is_head() or exists (select 1 from public.my_project_ids() i where i = p_project_id)
 $$;
 drop policy if exists projects_read on public.projects;
 create policy projects_read on public.projects for select to authenticated
-  using ((select public.is_incharge()) or id in (select public.my_project_ids()));
+  using ((select public.is_head()) or id in (select public.my_project_ids()));
 drop policy if exists project_members_read on public.project_members;
 create policy project_members_read on public.project_members for select to authenticated
-  using ((select public.is_incharge()) or project_id in (select public.my_project_ids()));
+  using ((select public.is_head()) or project_id in (select public.my_project_ids()));
 
 create or replace function public.audit_project()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -130,36 +141,47 @@ returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op = 'INSERT' then
     perform public.write_audit('member_added', 'project', new.project_id, jsonb_build_object('student_id', new.student_id));
+  elsif tg_op = 'UPDATE' then
+    perform public.write_audit(case new.status when 'invited' then 'member_added' when 'joined' then 'member_joined' else 'member_removed' end,
+      'project', new.project_id, jsonb_build_object('student_id', new.student_id));
   else
     perform public.write_audit('member_removed', 'project', old.project_id, jsonb_build_object('student_id', old.student_id));
   end if;
   return null;
 end $$;
 drop trigger if exists project_members_audit on public.project_members;
-create trigger project_members_audit after insert or delete on public.project_members
+create trigger project_members_audit after insert or delete or update of status, added_at on public.project_members
   for each row execute function public.audit_project_member();
 
--- Adds one classmate by registration number. The caller has checked permission
+create index if not exists audit_log_actor_idx on public.audit_log (actor_id, at desc);
+
+-- Invites one classmate by registration number. Their name stays hidden and
+-- nothing counts against them until they accept. The caller has checked permission
 -- and holds the project row.
 create or replace function public.add_member_by_reg_no(p_project public.projects, p_reg_no text)
 returns void language plpgsql security definer set search_path = '' as $$
-declare v_reg text := upper(regexp_replace(coalesce(p_reg_no, ''), '\s', '', 'g')); v_student uuid; v_max integer;
+declare v_reg text := upper(regexp_replace(coalesce(p_reg_no, ''), '\s', '', 'g')); v_student uuid; v_max integer; v_status text;
 begin
   if v_reg = '' then return; end if;
+  if (select count(*) from public.audit_log where actor_id = auth.uid() and action in ('member_added', 'member_not_found') and at > now() - interval '1 day') >= 20 then
+    raise exception 'You have invited a lot of people today. Try again tomorrow';
+  end if;
   select id into v_student from public.profiles
    where role = 'student' and upper(regexp_replace(reg_no, '\s', '', 'g')) = v_reg limit 1;
   if v_student is null then
     raise exception 'No student account has the registration number %. Ask them to sign up and add it to their details', left(v_reg, 20);
   end if;
-  if exists (select 1 from public.project_members where project_id = p_project.id and student_id = v_student) then return; end if;
+  select status into v_status from public.project_members where project_id = p_project.id and student_id = v_student;
+  if v_status = 'left' then raise exception 'That student left or declined this project, so they cannot be invited again'; end if;
+  if v_status is not null then return; end if;
   select max_project_members into v_max from public.booking_rules;
-  if (select count(*) from public.project_members where project_id = p_project.id) >= v_max then
+  if (select count(*) from public.project_members where project_id = p_project.id and status <> 'left') >= v_max then
     raise exception 'A project can have up to % members', v_max;
   end if;
   insert into public.project_members (project_id, student_id) values (p_project.id, v_student);
   if v_student is distinct from auth.uid() then
-    perform public.notify(v_student, null, 'You were added to a project: ' || p_project.title,
-      'If this is a mistake, open the student page and leave the project.', '#/student');
+    perform public.notify(v_student, null, 'You are invited to a project: ' || p_project.title,
+      'Open the student page to join or decline.', '#/student');
   end if;
 end $$;
 
@@ -170,12 +192,13 @@ language plpgsql security definer set search_path = '' as $$
 declare v_me public.profiles; v_guide record; v_row public.projects; v_max integer; r text;
 begin
   perform public.lock_schedule(false);
-  select * into v_me from public.profiles where id = auth.uid() for update;
+  select * into v_me from public.profiles where id = auth.uid() for no key update;
   if v_me.role is distinct from 'student' then raise exception 'Only student accounts can start a project'; end if;
   if nullif(trim(v_me.reg_no), '') is null then raise exception 'Add your registration number to your details first'; end if;
-  if length(trim(coalesce(p_title, ''))) not between 3 and 160 then raise exception 'Give your project a title of 3 to 160 characters'; end if;
+  if length(trim(coalesce(p_title, ''))) not between 3 and 160 or p_title !~ '[^[:space:]]' then raise exception 'Give your project a title of 3 to 160 characters'; end if;
   if length(p_description) > 2000 then raise exception 'Shorten the description to 2000 characters or fewer'; end if;
   if p_deadline < (now() at time zone 'Asia/Kolkata')::date then raise exception 'The deadline cannot be in the past'; end if;
+  if p_deadline > current_date + 1830 then raise exception 'Choose a deadline within the next five years'; end if;
   if cardinality(p_member_reg_nos) > 50 then raise exception 'That is too many teammates'; end if;
   select max_projects_per_student into v_max from public.booking_rules;
   if (select count(*) from public.projects where created_by = v_me.id and status <> 'closed') >= v_max then
@@ -188,7 +211,7 @@ begin
   insert into public.projects (title, description, deadline, guide_id, guide_email, guide_name, created_by)
   values (trim(p_title), nullif(trim(p_description), ''), p_deadline, v_guide.guide_id, v_guide.guide_email, v_guide.guide_name, v_me.id)
   returning * into v_row;
-  insert into public.project_members (project_id, student_id) values (v_row.id, v_me.id);
+  insert into public.project_members (project_id, student_id, status) values (v_row.id, v_me.id, 'joined');
   foreach r in array coalesce(p_member_reg_nos, '{}') loop perform public.add_member_by_reg_no(v_row, r); end loop;
   perform public.notify(v_row.guide_id, null, 'New project to confirm: ' || v_row.title,
     coalesce(v_me.full_name, 'A student') || ' named you as faculty guide.', '#/faculty');
@@ -199,10 +222,24 @@ create or replace function public.add_project_member(p_project_id uuid, p_reg_no
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_row public.projects;
 begin
-  select * into v_row from public.projects where id = p_project_id and created_by = auth.uid() and status <> 'closed' for update;
+  select * into v_row from public.projects where id = p_project_id and created_by = auth.uid() and status <> 'closed' for no key update;
   if not found then raise exception 'Only the student who started an open project can add teammates'; end if;
   if coalesce(trim(p_reg_no), '') = '' then raise exception 'Enter your teammate''s registration number'; end if;
   perform public.add_member_by_reg_no(v_row, p_reg_no);
+end $$;
+
+create or replace function public.respond_project_invite(p_project_id uuid, p_accept boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_row public.projects;
+begin
+  if p_accept is null then raise exception 'Choose whether to join'; end if;
+  select * into v_row from public.projects where id = p_project_id for no key update;
+  update public.project_members set status = case when p_accept then 'joined' else 'left' end
+   where project_id = p_project_id and student_id = auth.uid() and status = 'invited' and (v_row.status <> 'closed' or not p_accept);
+  if not found then raise exception 'That invitation is no longer open'; end if;
+  if p_accept then
+    perform public.notify(v_row.created_by, null, 'A teammate joined ' || v_row.title, null, '#/student');
+  end if;
 end $$;
 
 -- The creator removes a teammate, or anyone else leaves.
@@ -210,7 +247,7 @@ create or replace function public.remove_project_member(p_project_id uuid, p_stu
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_row public.projects;
 begin
-  select * into v_row from public.projects where id = p_project_id for update;
+  select * into v_row from public.projects where id = p_project_id for no key update;
   if not found or auth.uid() is null
      or not (v_row.created_by is not distinct from auth.uid()
              or (p_student_id = auth.uid() and public.is_project_member(p_project_id))
@@ -222,7 +259,8 @@ begin
       and status in ('faculty_review', 'pending_approval', 'changes_requested', 'scheduled', 'in_progress')) then
     raise exception 'They have an open request on this project. Finish or cancel it first';
   end if;
-  delete from public.project_members where project_id = p_project_id and student_id = p_student_id;
+  -- Kept as "left", so someone who walked away cannot be pulled back in.
+  update public.project_members set status = 'left' where project_id = p_project_id and student_id = p_student_id and status <> 'left';
   if not found then raise exception 'That student is not on this project'; end if;
 end $$;
 
@@ -230,9 +268,9 @@ create or replace function public.close_project(p_project_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_row public.projects;
 begin
-  select * into v_row from public.projects where id = p_project_id for update;
+  select * into v_row from public.projects where id = p_project_id for no key update;
   if not found or auth.uid() is null
-     or not (v_row.created_by is not distinct from auth.uid() or public.is_incharge()
+     or not (v_row.created_by is not distinct from auth.uid() or public.is_head()
              or (public.is_faculty() and v_row.guide_id = auth.uid())) then
     raise exception 'You cannot close this project';
   end if;
@@ -250,16 +288,29 @@ returns public.projects
 language plpgsql security definer set search_path = '' as $$
 declare v_row public.projects;
 begin
-  perform public.lock_schedule(false);
+  perform public.lock_schedule(true);
   if not public.is_faculty() then raise exception 'Only faculty can review projects'; end if;
   if p_decision is null or p_decision not in ('confirm', 'decline') then raise exception 'Unknown decision %', p_decision; end if;
   if p_decision = 'decline' and coalesce(trim(p_note), '') = '' then raise exception 'Add a note so the students know why'; end if;
   if length(p_note) > 2000 then raise exception 'Shorten the note to 2000 characters or fewer'; end if;
   -- Requests before the project, the same order as faculty_review_request.
   perform 1 from public.requests where project_id = p_project_id and status = 'faculty_review' order by id for update;
-  select * into v_row from public.projects where id = p_project_id and guide_id = auth.uid() for update;
+  select * into v_row from public.projects where id = p_project_id and guide_id = auth.uid() for no key update;
   if not found then raise exception 'Only the faculty guide named on this project can review it'; end if;
   if v_row.status <> 'pending' then raise exception 'This project is not waiting for you'; end if;
+  if p_decision = 'decline' and exists (select 1 from public.requests where project_id = p_project_id
+      and status in ('pending_approval', 'scheduled', 'in_progress')) then
+    -- An earlier guide approved work that is still going on, so the project stays
+    -- open and the students name someone else.
+    update public.requests set status = 'changes_requested', guide_id = null, guide_email = null, faculty_note = trim(p_note), faculty_reviewed_at = now()
+     where project_id = p_project_id and status = 'faculty_review';
+    update public.projects set guide_id = null, guide_email = null, guide_name = null, guide_note = trim(p_note)
+     where id = p_project_id returning * into v_row;
+    insert into public.notifications (user_id, title, body, link)
+    select student_id, 'Choose a new guide for ' || v_row.title, v_row.guide_note, '#/student'
+      from public.project_members where project_id = p_project_id and status = 'joined';
+    return v_row;
+  end if;
   if p_decision = 'decline' then
     update public.requests set status = 'rejected', faculty_note = trim(p_note), faculty_reviewed_at = now()
      where project_id = p_project_id and status in ('faculty_review', 'changes_requested');
@@ -270,7 +321,7 @@ begin
   insert into public.notifications (user_id, title, body, link)
   select student_id, case p_decision when 'confirm' then 'Project confirmed: ' else 'Project declined: ' end || v_row.title,
          coalesce(v_row.guide_note, 'Your faculty guide confirmed it.'), '#/student'
-    from public.project_members where project_id = p_project_id;
+    from public.project_members where project_id = p_project_id and status = 'joined';
   return v_row;
 end $$;
 
@@ -279,12 +330,12 @@ end $$;
 create or replace function public.set_project_guide(p_project_id uuid, p_guide_email text)
 returns public.projects
 language plpgsql security definer set search_path = '' as $$
-declare v_row public.projects; v_guide record; v_boss boolean := public.is_incharge(); v_old_guide uuid;
+declare v_row public.projects; v_guide record; v_boss boolean := public.runs_project(p_project_id); v_old_guide uuid;
 begin
   perform public.lock_schedule(true);
   perform 1 from public.requests where project_id = p_project_id
      and status in ('faculty_review', 'changes_requested') order by id for update;
-  select * into v_row from public.projects where id = p_project_id for update;
+  select * into v_row from public.projects where id = p_project_id for no key update;
   if not found or auth.uid() is null or not (v_boss or v_row.created_by is not distinct from auth.uid()) then
     raise exception 'You cannot change this project''s guide';
   end if;
@@ -294,7 +345,7 @@ begin
     raise exception 'Ask the workshop in-charge to change your guide';
   end if;
   select * into v_guide from public.resolve_guide(null, p_guide_email, v_row.created_by);
-  if exists (select 1 from public.project_members where project_id = p_project_id and student_id = v_guide.guide_id) then
+  if exists (select 1 from public.project_members where project_id = p_project_id and student_id = v_guide.guide_id and status <> 'left') then
     raise exception 'A team member cannot also be the guide';
   end if;
   update public.projects set guide_id = v_guide.guide_id, guide_email = v_guide.guide_email, guide_name = v_guide.guide_name, status = 'pending'
@@ -306,7 +357,7 @@ begin
     perform public.notify(v_old_guide, null, 'Project moved to another guide: ' || v_row.title, 'The workshop in-charge changed its faculty guide.', '#/faculty');
     insert into public.notifications (user_id, title, body, link)
     select student_id, 'New faculty guide for ' || v_row.title, 'The workshop in-charge set ' || coalesce(v_row.guide_name, v_row.guide_email) || ' as your guide.', '#/student'
-      from public.project_members where project_id = p_project_id;
+      from public.project_members where project_id = p_project_id and status = 'joined';
   end if;
   return v_row;
 end $$;
@@ -323,10 +374,12 @@ returns timestamptz language sql stable security definer set search_path = '' as
      where student_id = p_student_id and status = 'no_show' and p_student_id is not null
        and no_show_at > coalesce((select no_show_cleared_at from public.profiles where id = p_student_id), '-infinity')
      order by no_show_at desc limit (select no_show_limit from r)),
-  team as (
-    select no_show_at from public.requests
-     where project_id = p_project_id and status = 'no_show' and p_project_id is not null
-       and no_show_at > coalesce((select no_show_cleared_at from public.projects where id = p_project_id), '-infinity')
+  team as (   -- on this project, or by anyone on its team anywhere
+    select q.no_show_at from public.requests q left join public.profiles s on s.id = q.student_id
+     where q.status = 'no_show' and p_project_id is not null
+       and (q.project_id = p_project_id or q.student_id in (select student_id from public.project_members where project_id = p_project_id and status = 'joined'))
+       and q.no_show_at > coalesce((select no_show_cleared_at from public.projects where id = p_project_id), '-infinity')
+       and q.no_show_at > coalesce(s.no_show_cleared_at, '-infinity')
      order by no_show_at desc limit (select no_show_limit from r)),
   ends as (
     select max(no_show_at) + make_interval(days => (select no_show_pause_days from r)) as until
@@ -344,6 +397,10 @@ returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_head() then raise exception 'Only the workshop in-charge can lift a pause'; end if;
   if p_student_id is null and p_project_id is null then raise exception 'Choose a student or a project'; end if;
+  if (p_student_id is not null and not exists (select 1 from public.profiles where id = p_student_id))
+     or (p_project_id is not null and not exists (select 1 from public.projects where id = p_project_id)) then
+    raise exception 'Student or project not found';
+  end if;
   update public.profiles set no_show_cleared_at = now() where id = p_student_id;
   update public.projects set no_show_cleared_at = now() where id = p_project_id;
   perform public.write_audit('pause_lifted', case when p_student_id is null then 'project' else 'profile' end,
@@ -359,45 +416,71 @@ returns numeric language sql stable security definer set search_path = '' as $$
   select coalesce(sum(extract(epoch from (scheduled_end - scheduled_start)) / 3600), 0)::numeric(7, 1)
     from public.requests
    where status in ('scheduled', 'in_progress', 'completed', 'no_show')
-     and (case when p_project_id is not null then project_id = p_project_id else student_id = p_student_id and project_id is null end)
+     and (case when p_project_id is not null then project_id = p_project_id else student_id = p_student_id end)
      and id is distinct from p_except
      and facility_id not in (select id from public.facilities where kind = 'room')   -- rooms do not use up machine hours
      and date_trunc('week', scheduled_start at time zone 'Asia/Kolkata') = date_trunc('week', p_at at time zone 'Asia/Kolkata')
 $$;
 
+-- What each person may see of a project's requests: the team and the guide all of
+-- them, the in-charge of one facility only that facility's.
 create or replace function public.project_summary(p public.projects)
 returns jsonb language sql stable security definer set search_path = '' as $$
+  with v as (select public.is_incharge() and not public.is_head() as part,
+                    public.is_faculty() or public.is_incharge() as reviewer),
+  seen as (select r.* from public.requests r, v where r.project_id = p.id
+             and (not v.part or r.facility_id in (select public.my_facility_ids())))
   select jsonb_build_object(
-    'id', p.id, 'title', p.title, 'description', p.description, 'deadline', p.deadline, 'status', p.status,
+    'id', p.id, 'title', p.title, 'description', p.description, 'deadline', p.deadline, 'status', p.status, 'my_status', 'joined',
     'guide_id', p.guide_id, 'guide_name', p.guide_name, 'guide_email', p.guide_email, 'guide_note', p.guide_note,
     'created_by', p.created_by, 'created_at', p.created_at,
     'needs_guide', p.status <> 'closed' and not public.guide_ok(p.guide_id, p.guide_email),
     'paused_until', public.pause_until(null, p.id),
-    'members', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'full_name', s.full_name, 'reg_no', s.reg_no,
-        'is_me', s.id = (select auth.uid()), 'is_creator', s.id is not distinct from p.created_by) order by m.added_at, s.full_name), '[]')
-      from public.project_members m join public.profiles s on s.id = m.student_id where m.project_id = p.id),
+    'members', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'reg_no', s.reg_no, 'status', m.status,
+        'full_name', case when m.status = 'joined' then s.full_name end,
+        'is_me', s.id = (select auth.uid()), 'is_creator', s.id is not distinct from p.created_by) order by m.added_at, s.reg_no), '[]')
+      from public.project_members m join public.profiles s on s.id = m.student_id where m.project_id = p.id and m.status <> 'left'),
     'open_requests', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'ref_code', r.ref_code, 'title', r.title,
         'status', r.status, 'machine_id', r.machine_id, 'machine_code', mc.code, 'machine_name', mc.name,
         'student_name', s.full_name, 'scheduled_start', r.scheduled_start, 'scheduled_end', r.scheduled_end) order by r.created_at), '[]')
-      from public.requests r left join public.machines mc on mc.id = r.machine_id left join public.profiles s on s.id = r.student_id
-      where r.project_id = p.id and r.status in ('faculty_review', 'pending_approval', 'changes_requested', 'scheduled', 'in_progress')),
-    'rejections', (select coalesce(jsonb_agg(jsonb_build_object('ref_code', r.ref_code, 'title', r.title,
+      from seen r left join public.machines mc on mc.id = r.machine_id left join public.profiles s on s.id = r.student_id
+      where r.status in ('faculty_review', 'pending_approval', 'changes_requested', 'scheduled', 'in_progress')),
+    -- Reviewers also see what the team had rejected on other projects.
+    'rejections', (select coalesce(jsonb_agg(jsonb_build_object('ref_code', r.ref_code, 'title', r.title, 'other_project', r.project_id is distinct from p.id,
         'by', case when r.reviewed_at is null then 'faculty' else 'incharge' end,
         'note', case when r.reviewed_at is null then r.faculty_note else r.incharge_note end, 'at', r.updated_at) order by r.updated_at desc), '[]')
-      from public.requests r where r.project_id = p.id and r.status = 'rejected'),
+      from (select r.* from public.requests r, v where r.status = 'rejected'
+             and (r.project_id = p.id or (v.reviewer and r.updated_at > now() - interval '180 days'
+                  and r.student_id in (select student_id from public.project_members where project_id = p.id and status = 'joined')))
+             and (not v.part or r.facility_id in (select public.my_facility_ids()))
+            order by r.updated_at desc limit 20) r),
     'hours_this_week', public.hours_in_week(p.id, null, now(), null),
     'hours_total', (select coalesce(sum(extract(epoch from (scheduled_end - scheduled_start)) / 3600), 0)::numeric(9, 1)
       from public.requests where project_id = p.id and status in ('scheduled', 'in_progress', 'completed', 'no_show')),
     'no_shows', (select count(*) from public.requests where project_id = p.id and status = 'no_show'))
 $$;
 
--- Students: projects they are on. Faculty: projects they guide. In-charge: all that are open.
+-- An invitation shows just enough to decide.
+create or replace function public.invite_summary(p public.projects)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('id', p.id, 'title', p.title, 'status', p.status, 'my_status', 'invited', 'deadline', p.deadline,
+    'guide_name', p.guide_name, 'invited_by', (select full_name from public.profiles where id = p.created_by),
+    'created_at', p.created_at, 'needs_guide', false, 'members', '[]'::jsonb, 'open_requests', '[]'::jsonb, 'rejections', '[]'::jsonb,
+    'hours_this_week', 0, 'hours_total', 0, 'no_shows', 0)
+$$;
+
+-- Students: invitations, then projects they are on. Faculty: projects they guide.
+-- In-charge: all that are open, or the ones with requests at their facility.
 create or replace function public.my_projects()
 returns setof jsonb language sql stable security definer set search_path = '' as $$
-  select public.project_summary(p) from public.projects p
-   where p.id in (select public.my_project_ids()
-                  union select id from public.projects where status <> 'closed' and (select public.is_incharge()))
-   order by p.status = 'closed', p.created_at desc limit 500
+  select j from (
+    select public.invite_summary(p) j, 0 o, p.created_at from public.projects p
+     where p.status <> 'closed' and p.id in (select project_id from public.project_members where student_id = (select auth.uid()) and status = 'invited')
+    union all
+    select public.project_summary(p), case when p.status = 'closed' then 2 else 1 end, p.created_at from public.projects p
+     where p.id in (select public.my_project_ids()
+                    union select id from public.projects where status <> 'closed' and (select public.is_head()))
+  ) q order by o, created_at desc limit 500
 $$;
 create or replace function public.project_details(p_project_id uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
@@ -417,7 +500,8 @@ language sql stable security definer set search_path = '' as $$
      where exists (select 1 from public.requests r where r.student_id = p.id and r.status = 'no_show')
     union all
     select null, j.id, j.title, null, public.pause_until(null, j.id) from public.projects j
-     where j.status <> 'closed' and exists (select 1 from public.requests r where r.project_id = j.id and r.status = 'no_show')
+     where j.status <> 'closed' and exists (select 1 from public.requests r where r.status = 'no_show'
+       and (r.project_id = j.id or r.student_id in (select m.student_id from public.project_members m where m.project_id = j.id and m.status = 'joined')))
   ) q where q.until is not null and public.is_head()
 $$;
 
@@ -433,7 +517,7 @@ $$;
 -- In-charge: hours the request's project (or student) already has in the week of p_at, across every facility.
 create or replace function public.booked_hours_that_week(p_request_id uuid, p_at timestamptz)
 returns numeric language sql stable security definer set search_path = '' as $$
-  select public.hours_in_week(r.project_id, r.student_id, p_at, r.id) from public.requests r
+  select greatest(public.hours_in_week(r.project_id, r.student_id, p_at, r.id), public.hours_in_week(null, r.student_id, p_at, r.id)) from public.requests r
    where r.id = p_request_id and public.manages_facility(r.facility_id)
 $$;
 
@@ -456,7 +540,7 @@ declare
 begin
   perform public.lock_schedule(false);
   if v_uid is null then raise exception 'Sign in to submit a request'; end if;
-  select * into v_me from public.profiles where id = v_uid for update;
+  select * into v_me from public.profiles where id = v_uid for no key update;
   if v_me.role is distinct from 'student' then raise exception 'Only student accounts can send requests'; end if;
   -- Already saved by an earlier try whose reply was lost.
   select * into v_row from public.requests where student_id = v_uid and client_key = p_client_key;
@@ -469,8 +553,10 @@ begin
 
   -- Holding the project row makes teammates' requests queue up behind each other,
   -- so two sent at the same moment cannot both fit under the limit.
-  select * into v_project from public.projects where id = p_project_id and public.is_project_member(id) for update;
+  select * into v_project from public.projects where id = p_project_id and public.is_project_member(id) for no key update;
   if not found then raise exception 'Choose one of your projects'; end if;
+  -- Asked again now that the row is held: they may have been removed while waiting.
+  if not public.is_project_member(v_project.id) then raise exception 'Choose one of your projects'; end if;
   if v_project.status = 'closed' then raise exception 'This project is closed'; end if;
   if not public.guide_ok(v_project.guide_id, v_project.guide_email) then
     raise exception 'This project needs a new faculty guide first';
@@ -485,7 +571,7 @@ begin
   end if;
   v_room := exists (select 1 from public.machines m join public.facilities f on f.id = m.facility_id where m.id = p_machine_id and f.kind = 'room');
   if exists (select 1 from public.requests where machine_id = p_machine_id and status = any (v_open)
-             and (project_id = v_project.id or student_id = v_uid)) then
+             and (student_id = v_uid or project_id in (select project_id from public.project_members where student_id = v_uid and status = 'joined'))) then
     raise exception 'You or your team already have an open request for this machine';
   end if;
   if (select count(distinct machine_id) from public.requests where project_id = v_project.id and status = any (v_open)
@@ -610,10 +696,27 @@ begin
   return v_row;
 end $$;
 
+-- A project whose starter goes away passes to the teammate who has been on it longest.
+create or replace function public.hand_over_projects(p_student uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  update public.projects p set created_by = (select m.student_id from public.project_members m
+      where m.project_id = p.id and m.status = 'joined' and m.student_id <> p_student order by m.added_at, m.student_id limit 1)
+   where p.created_by = p_student and p.status <> 'closed';
+  delete from public.project_members where student_id = p_student;
+end $$;
+create or replace function public.hand_over_before_delete()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin perform public.hand_over_projects(old.id); return old; end $$;
+drop trigger if exists profiles_hand_over_projects on public.profiles;
+create trigger profiles_hand_over_projects before delete on public.profiles
+  for each row execute function public.hand_over_before_delete();
+
 -- A professor joining, leaving or being removed carries their projects along.
 create or replace function public.projects_follow_guide()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
+  if tg_op = 'UPDATE' and old.role = 'student' and new.role <> 'student' then perform public.hand_over_projects(new.id); end if;
   if new.role = 'faculty' then
     update public.projects set guide_id = new.id where guide_id is null and guide_email = lower(new.email) and status <> 'closed';
     if found then
@@ -641,15 +744,16 @@ declare
   v_rules public.booking_rules; v_total numeric;
 begin
   -- One at a time per project, so two bookings cannot both fit under the limit.
-  perform 1 from public.projects where id = p_request.project_id for update;
+  perform 1 from public.projects where id = p_request.project_id for no key update;
   select * into v_rules from public.booking_rules;
   perform public.check_opening_hours(p_request.facility_id, p_start, p_end);
-  v_total := public.hours_in_week(p_request.project_id, p_request.student_id, p_start, p_request.id)
-             + extract(epoch from (p_end - p_start)) / 3600;
+  -- The project's hours or the student's own across all projects, whichever is more.
+  v_total := greatest(public.hours_in_week(p_request.project_id, p_request.student_id, p_start, p_request.id),
+                      public.hours_in_week(null, p_request.student_id, p_start, p_request.id)) + extract(epoch from (p_end - p_start)) / 3600;
   if v_total > v_rules.weekly_hours
      and not exists (select 1 from public.facilities where id = p_request.facility_id and kind = 'room') then
     raise exception 'That would take this % to % hours that week, and the limit is %. Tick "Allow outside normal limits" if you mean it',
-      case when p_request.project_id is null then 'student' else 'project' end,
+      case when p_request.project_id is null then 'student' else 'student or project' end,
       trim_scale(round(v_total, 1)), trim_scale(v_rules.weekly_hours);
   end if;
 end $$;
@@ -688,6 +792,9 @@ begin
   select * into v_machine from public.machines where id = p_machine_id;
   if not found or not v_machine.active or v_machine.status in ('maintenance', 'out_of_service') then return; end if;
   if exists (select 1 from public.bookings where machine_id = p_machine_id and during && v_during) then return; end if;
+  if exists (select 1 from public.slot_offers where machine_id = p_machine_id and during && v_during and status = 'open') then return; end if;
+  begin perform public.check_opening_hours(v_machine.facility_id, p_start, p_end);
+  exception when raise_exception then return; end;   -- a slot that was allowed as an exception
   v_when := to_char(p_start at time zone 'Asia/Kolkata', 'DD Mon YYYY, HH12:MI AM');
 
   if (exists (select 1 from public.profiles where id = p_operator_id and role = 'operator')
@@ -698,6 +805,7 @@ begin
        and r.scheduled_start >= p_end and r.scheduled_end - r.scheduled_start <= p_end - p_start
        and not exists (select 1 from public.slot_offers o where o.request_id = r.id
                         and (o.status = 'open' or (o.machine_id = p_machine_id and o.during && v_during)))
+       and public.pause_until(r.student_id, r.project_id) is null
      order by r.created_at limit 1;
     if v_req.id is not null then
       select offer_hours into v_hours from public.booking_rules;
@@ -727,7 +835,8 @@ declare o record;
 begin
   -- Nothing to do is the usual case, so look before taking the lock.
   if not exists (select 1 from public.slot_offers where status = 'open' and expires_at <= now())
-     and not exists (select 1 from public.requests where status = 'scheduled' and operator_id is null and scheduled_end <= now() - interval '1 day')
+     and not exists (select 1 from public.requests where status = 'scheduled' and operator_id is null and scheduled_end <= now() - interval '1 day'
+       and machine_id in (select id from public.machines where not needs_operator))
      and not exists (select 1 from public.requests where status = 'changes_requested'
        and updated_at < now() - make_interval(days => (select stale_days from public.booking_rules))) then return; end if;
   perform public.lock_schedule(true);
@@ -740,12 +849,17 @@ begin
   -- Rooms and other bookings without an operator finish by themselves. The day's
   -- grace leaves the in-charge time to mark a no-show.
   update public.requests set status = 'completed', started_at = scheduled_start, completed_at = scheduled_end
-   where status = 'scheduled' and operator_id is null and scheduled_end <= now() - interval '1 day';
-  update public.requests set status = 'cancelled',
+   where status = 'scheduled' and operator_id is null and scheduled_end <= now() - interval '1 day'
+     and machine_id in (select id from public.machines where not needs_operator);
+  for o in update public.requests set status = 'cancelled',
          incharge_note = 'Cancelled automatically because the changes asked for were not sent in time.'
    where id in (select id from public.requests where status = 'changes_requested'
                   and updated_at < now() - make_interval(days => (select stale_days from public.booking_rules))
-                 for update skip locked);
+                 for update skip locked) returning *
+  loop
+    perform public.notify(o.student_id, o.id, 'Request closed: ' || coalesce(o.ref_code, '') || ' ' || coalesce(o.title, ''),
+      'The changes asked for were not sent in time. Send a new request when you are ready.', '#/student');
+  end loop;
 end $$;
 
 create or replace function public.my_slot_offers()
@@ -781,18 +895,19 @@ begin
 
   select * into v_m from public.machines where id = v_o.machine_id for share;
   v_end := lower(v_o.during) + (v_r.scheduled_end - v_r.scheduled_start);
-  if not v_m.active or v_m.status in ('maintenance', 'out_of_service')
+  if v_end > upper(v_o.during) or lower(v_o.during) >= v_r.scheduled_start or not v_m.active or v_m.status in ('maintenance', 'out_of_service')
      or not (exists (select 1 from public.profiles where id = v_o.operator_id and role = 'operator')
              or (v_o.operator_id is null and not v_m.needs_operator)) then
     update public.slot_offers set status = 'withdrawn', decided_at = now() where id = p_offer_id;
     return 'gone';
   end if;
   begin
+    perform public.check_booking_limits(v_r, lower(v_o.during), v_end);
     delete from public.bookings where request_id = v_r.id;
     insert into public.bookings (request_id, machine_id, operator_id, during)
     values (v_r.id, v_o.machine_id, v_o.operator_id, tstzrange(lower(v_o.during), v_end, '[)'));
-  exception when exclusion_violation then
-    -- The block is undone, so the student keeps their original booking.
+  exception when exclusion_violation or raise_exception then
+    -- Taken, or over this week's limit. The block is undone, so the student keeps their original booking.
     update public.slot_offers set status = 'withdrawn', decided_at = now() where id = p_offer_id;
     return 'gone';
   end;
@@ -806,7 +921,7 @@ begin
   return 'accepted';
 end $$;
 
--- An offer dies with the booking it was made against.
+-- An offer dies when the booking it was made against ends or moves.
 create or replace function public.withdraw_offers()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
@@ -814,8 +929,9 @@ begin
   return null;
 end $$;
 drop trigger if exists requests_withdraw_offers on public.requests;
-create trigger requests_withdraw_offers after update of status on public.requests
-  for each row when (old.status = 'scheduled' and new.status <> 'scheduled') execute function public.withdraw_offers();
+create trigger requests_withdraw_offers after update on public.requests
+  for each row when (old.status = 'scheduled' and (new.status <> 'scheduled'
+    or new.scheduled_start is distinct from old.scheduled_start or new.scheduled_end is distinct from old.scheduled_end)) execute function public.withdraw_offers();
 
 -- Offer the slot when a student cancels, or the in-charge turns a booked job away.
 create or replace function public.offer_freed_slot()
@@ -830,6 +946,9 @@ create constraint trigger requests_offer_freed_slot after update on public.reque
   deferrable initially deferred for each row
   when (old.status = 'scheduled' and new.status in ('cancelled', 'rejected', 'changes_requested'))
   execute function public.offer_freed_slot();
+
+-- Requests already waiting for changes get the full time from today.
+update public.requests set updated_at = now() where status = 'changes_requested';
 
 -- =====================================================================
 -- 8. Grants, live updates, schedule
@@ -855,11 +974,11 @@ end $$;
 
 do $$
 declare f record;
-  v_signed_in text[] := array['get_booking_rules', 'update_booking_rules', 'is_project_member', 'my_project_ids', 'can_see_project',
+  v_signed_in text[] := array['get_booking_rules', 'update_booking_rules', 'is_project_member', 'my_project_ids', 'runs_project', 'respond_project_invite', 'can_see_project',
     'create_project', 'add_project_member', 'remove_project_member', 'close_project', 'review_project', 'set_project_guide',
     'lift_pause', 'my_projects', 'project_details', 'my_pause', 'list_pauses', 'counted_no_shows', 'booked_hours_that_week', 'submit_request', 'resubmit_request', 'my_slot_offers', 'respond_slot_offer'];
   v_internal text[] := array['audit_project', 'audit_project_member', 'add_member_by_reg_no', 'pause_until', 'hours_in_week',
-    'project_summary', 'use_project_guide', 'confirm_project_on_approval', 'projects_follow_guide', 'check_booking_limits',
+    'project_summary', 'invite_summary', 'hand_over_projects', 'hand_over_before_delete', 'use_project_guide', 'confirm_project_on_approval', 'projects_follow_guide', 'check_booking_limits',
     'offer_slot', 'run_housekeeping', 'withdraw_offers', 'offer_freed_slot'];
 begin
   for f in select p.oid::regprocedure as sig, p.proname from pg_proc p

@@ -167,7 +167,7 @@ export async function listFacilities() {
 export async function saveFacility(id, details) {
   return unwrap(await supabase.rpc('save_facility', { p_id: id || null, p_details: details }));
 }
-/** In-charges tied to particular facilities: [{ facility_id, profile_id, profile: { full_name, email } }]. In-charges with no row run everything. */
+/** In-charges tied to particular facilities: [{ facility_id, profile_id, profile: { full_name, email } }]. Head in-charges run everything and need no row. */
 export async function listFacilityIncharges() {
   return unwrap(await supabase.from('facility_incharges').select('facility_id, profile_id, profile:profiles(full_name, email)'));
 }
@@ -178,6 +178,10 @@ export async function addFacilityIncharge(facilityId, email) {
 /** Head in-charge only. Losing the last facility returns the person to a student account. */
 export async function removeFacilityIncharge(facilityId, profileId) {
   return unwrap(await supabase.rpc('remove_facility_incharge', { p_facility_id: facilityId, p_profile_id: profileId }));
+}
+/** Head in-charge only: make someone head in-charge too, or take it away. One always remains. */
+export async function setHeadIncharge(email, on) {
+  return unwrap(await supabase.rpc('set_head_incharge', { p_email: email, p_on: on }));
 }
 /** False for rooms and self-service machines: they are booked without choosing an operator. */
 export async function setMachineNeedsOperator(machineId, needs) {
@@ -308,9 +312,10 @@ export async function operatorUpdateJob(id, action, note) {
  * Students: projects they are on. Faculty: projects they guide. In-charge: every open one.
  * Each: { id, title, description, deadline, status: 'pending' | 'active' | 'closed',
  *   guide_id, guide_name, guide_email, guide_note, needs_guide, created_by, created_at, paused_until,
- *   members: [{ id, full_name, reg_no, is_me, is_creator }],
+ *   my_status: 'joined' | 'invited' (invitations carry only title, deadline, guide_name and invited_by),
+ *   members: [{ id, full_name (null until they join), reg_no, status: 'joined' | 'invited', is_me, is_creator }],
  *   open_requests: [{ id, ref_code, title, status, machine_id, machine_code, machine_name, student_name, scheduled_start, scheduled_end }],
- *   rejections: [{ ref_code, title, by: 'faculty' | 'incharge', note, at }],
+ *   rejections: [{ ref_code, title, by: 'faculty' | 'incharge', note, at, other_project (reviewers also see the team's rejections elsewhere) }],
  *   hours_this_week, hours_total, no_shows }
  */
 export async function listMyProjects() {
@@ -327,8 +332,13 @@ export async function createProject({ title, guideEmail, deadline, description, 
     p_description: description || null, p_member_reg_nos: memberRegNos || [],
   }));
 }
+/** Invites a teammate. Their name shows only once they join. */
 export async function addProjectMember(projectId, regNo) {
   return unwrap(await supabase.rpc('add_project_member', { p_project_id: projectId, p_reg_no: regNo }));
+}
+/** Answer an invitation (a project whose my_status is 'invited'). Declining cannot be undone by either side. */
+export async function respondProjectInvite(projectId, accept) {
+  return unwrap(await supabase.rpc('respond_project_invite', { p_project_id: projectId, p_accept: accept }));
 }
 /** Remove a teammate, or leave by passing your own id. */
 export async function removeProjectMember(projectId, studentId) {

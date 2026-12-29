@@ -47,6 +47,18 @@ test('a facility in-charge runs only their own facility', async () => {
   await fails(d.rpc(lab, 'add_machine', { p_facility_id: shop.id, p_code: 'X', p_name: 'X' }), /one of your facilities/);
   await fails(d.rpc(lab, 'assign_operator', { p_machine_id: m1.id, p_operator_id: op.id }), /Only the workshop/);
   await book(lab, mine);
+  // The project spans both facilities: the lab in-charge sees only their own part of it.
+  const [view] = await d.rpc(lab, 'my_projects');
+  assert.deepEqual(view.my_projects.open_requests.map((r) => r.id), [mine.id]);
+  await fails(d.rpc(lab, 'close_project', { p_project_id: mine.project_id }), /cannot close/);
+});
+
+test('a facility in-charge cannot touch projects that have nothing at their facility', async () => {
+  const r = await approved(m1);
+  assert.equal((await d.rpc(lab, 'my_projects')).length, 0);
+  await fails(d.rpc(lab, 'set_project_guide', { p_project_id: r.project_id, p_guide_email: 'p@manipal.edu' }), /cannot change/);
+  const [f] = await d.rpc(lab, 'save_facility', { p_id: room.id, p_details: { name: 'Halls', kind: 'workshop' } });
+  assert.equal(f.kind, 'room');
 });
 
 test('only the head in-charge manages people, limits and the log', async () => {
@@ -68,6 +80,18 @@ test('losing the last facility never turns into running all of them', async () =
   await d.pg.query('delete from public.facility_incharges where profile_id = $1', [lab.id]);
   assert.equal(await roleOf(lab), 'student');
   await fails(d.rpc(head, 'add_facility_incharge', { p_facility_id: room.id, p_email: 'head@manipal.edu' }), /already runs every/);
+});
+
+test('head in-charge is explicit, can be handed on, and never disappears', async () => {
+  await d.pg.query("update public.profiles set role = 'incharge' where id = $1", [stu.id]);
+  assert.equal((await d.rpc(stu, 'is_head'))[0].is_head, false);
+  assert.equal((await d.as(stu, () => d.pg.query('select id from public.profiles'))).rows.length, 2, 'themselves and the operators to choose from');
+  await fails(d.rpc(lab, 'set_head_incharge', { p_email: 'lab@manipal.edu', p_on: true }), /Only a head/);
+  await fails(d.rpc(head, 'set_head_incharge', { p_email: 'head@manipal.edu', p_on: false }), /always be a head/);
+  await d.rpc(head, 'set_head_incharge', { p_email: 'lab@manipal.edu', p_on: true });
+  await d.rpc(lab, 'set_head_incharge', { p_email: 'head@manipal.edu', p_on: false });
+  assert.equal(await roleOf(head), 'student');
+  assert.equal((await d.rpc(head, 'is_head'))[0].is_head, false);
 });
 
 test('rooms are booked without an operator and finish by themselves', async () => {
