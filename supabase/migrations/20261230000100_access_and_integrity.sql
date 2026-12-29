@@ -504,6 +504,9 @@ end $$;
 alter table public.requests add column if not exists client_key uuid;
 create unique index if not exists requests_client_key_idx on public.requests (student_id, client_key) where client_key is not null;
 alter table public.requests add column if not exists safety_confirmed boolean not null default false;
+-- Until now the confirmation was a line at the end of the description.
+update public.requests set safety_confirmed = true
+ where not safety_confirmed and purpose like '%Safety induction: completed (confirmed by the student).%';
 
 -- One running job per machine. Skipped, with a notice, if today's data already breaks it.
 do $$ begin

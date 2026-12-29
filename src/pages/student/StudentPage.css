@@ -16,9 +16,9 @@
 .st-how-title { font-size: var(--t-lg); }
 .st-steps {
   list-style: none; margin: 0; padding: 0; counter-reset: st-step;
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4);
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-4);
 }
-.st-steps li { counter-increment: st-step; display: grid; gap: var(--space-1); font-size: var(--t-sm); color: var(--ink-soft); }
+.st-steps li { counter-increment: st-step; display: grid; align-content: start; gap: var(--space-1); font-size: var(--t-sm); color: var(--ink-soft); }
 .st-steps li::before {
   content: counter(st-step);
   font-weight: 800; font-size: var(--t-xl); line-height: 1; color: var(--laterite);
@@ -92,3 +92,14 @@
 .st-groups h2 { font-size: var(--t-xl); margin-top: 0; }
 .st-group + .st-group { margin-top: var(--space-4); }
 .st-group ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: var(--t-sm); }
+
+/* Projects, offers and longer lists */
+.st-projects { scroll-margin-top: 96px; }
+.st-start { margin-top: var(--space-4); border-left: 4px solid var(--orange); }
+.st-start h3 { font-size: var(--t-xl); margin-bottom: var(--space-4); }
+.st-page .notice .st-link { text-align: left; }
+.st-offer { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border: 1.5px solid var(--orange); border-radius: var(--radius-sm); background: #fdf1e8; font-size: var(--t-sm); }
+.st-offer h4 { margin: 0 0 var(--space-1); font-size: var(--t-md); }
+.st-offer p { margin: 0 0 var(--space-2); }
+.st-offer .notice { margin-bottom: var(--space-3); }
+.st-more { margin-top: var(--space-4); }

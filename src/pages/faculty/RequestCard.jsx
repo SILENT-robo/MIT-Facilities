@@ -1,9 +1,11 @@
 import StatusLamp, { toneOf } from '../../components/StatusLamp.jsx';
 import FileLink from '../../components/FileLink.jsx';
 import { fmtDate, fmtDateTime, fmtSlot } from '../../lib/format.js';
+import ProjectContext from './ProjectContext.jsx';
 import { requestProfile } from '../../lib/requestProfiles.js';
 
-export default function RequestCard({ r, onReview }) {
+/** onReview: set on requests that are waiting; those also show what else the project is doing. */
+export default function RequestCard({ r, project, rules, onReview }) {
   const s = r.student || {};
   const prof = requestProfile(r.machine);
   return (
@@ -22,6 +24,8 @@ export default function RequestCard({ r, onReview }) {
           <div><dt>File</dt><dd><FileLink r={r} fallback="None attached" /></dd></div>
           <div><dt>Preferred date</dt><dd>{r.preferred_date ? fmtDate(r.preferred_date) : 'Any day'}</dd></div>
           <div><dt>{prof.hoursLabel}</dt><dd>{r.est_hours ? `${r.est_hours} h` : 'Not given'}</dd></div>
+          {prof.safety && <div><dt>Safety induction</dt><dd>{r.safety_confirmed ? 'Student says it is done' : 'Not confirmed'}</dd></div>}
+          {!onReview && r.project && <div><dt>Project</dt><dd>{r.project.title}</dd></div>}
           <div><dt>Submitted</dt><dd>{fmtDateTime(r.created_at)}</dd></div>
           {r.scheduled_start && <div><dt>Scheduled slot</dt><dd>{fmtSlot(r.scheduled_start, r.scheduled_end)}</dd></div>}
         </dl>
@@ -29,6 +33,7 @@ export default function RequestCard({ r, onReview }) {
         {r.faculty_note && <p className="job-note">Your note: {r.faculty_note}</p>}
         {r.incharge_note && <p className="job-note">Workshop in-charge note: {r.incharge_note}</p>}
         {r.operator_note && <p className="job-note">Operator note: {r.operator_note}</p>}
+        {onReview && <ProjectContext r={r} project={project} rules={rules} />}
       </div>
       {onReview && (
         <div className="job-actions btn-row">

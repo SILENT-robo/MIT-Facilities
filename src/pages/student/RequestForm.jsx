@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { listFaculty, listMachines, submitRequest } from '../../lib/api.js';
+import { listMachines, submitRequest } from '../../lib/api.js';
 import { fmtDate, todayISO } from '../../lib/format.js';
 import { addDays } from '../../lib/availability.js';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
@@ -7,14 +7,18 @@ import MachinePlate from '../../components/MachinePlate.jsx';
 import Notice from '../../components/Notice.jsx';
 import MachineSchedule from './MachineSchedule.jsx';
 import FileDrop from '../../components/FileDrop.jsx';
-import FacultyPicker from './FacultyPicker.jsx';
-import { requestProfile, SAFETY_LINE } from '../../lib/requestProfiles.js';
+import SeenNotice from './SeenNotice.jsx';
+import { isPaused, lostConnection, machinesInUse, sendProblem } from './projects.js';
+import { requestProfile } from '../../lib/requestProfiles.js';
 import { isDown } from '../../components/slots.js';
 
-// The database refuses preferred dates further ahead than this.
-const MAX_DAYS_AHEAD = 30;
-
-export default function RequestForm({ onSent, missingDetails, studentEmail }) {
+/**
+ * projects: the student's projects, null until loaded. ownOpen: their open requests on any project.
+ * onSent runs after every try, so a request that was saved without a reply shows up in the list.
+ */
+export default function RequestForm({
+  onSent, missingDetails, studentEmail, rules, projects, projectsError, pausedUntil, ownOpen, onStartProject, onChooseGuide,
+}) {
   const { data: machines, loading, error: loadError } = useLiveQuery(listMachines, ['machines']);
   const [selectedId, setSelectedId] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -27,8 +31,10 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
   const [formKey, setFormKey] = useState(0);
   const formRef = useRef(null);
   const listRef = useRef(null);
-  const { data: faculty, loading: facLoading, error: facError } = useLiveQuery(listFaculty, ['profiles']);
-  const [guide, setGuide] = useState(null);
+  const [fileInvalid, setFileInvalid] = useState(false);
+  const [projectId, setProjectId] = useState('');
+  const [safety, setSafety] = useState(false);
+  const attempt = useRef(null); // { key, content } of the last try that did not succeed
 
   const active = (machines || []).filter((m) => m.active !== false);
   const groups = groupBy(active, (m) => m.category || 'Other machines');
@@ -37,12 +43,20 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
   const selectedDown = selected && (selected.active === false || isDown(selected));
   const prof = requestProfile(selected);
   const minDate = todayISO();
-  const maxDate = addDays(minDate, MAX_DAYS_AHEAD);
+  const maxDate = addDays(minDate, rules.booking_horizon_days);
+
+  const openProjects = (projects || []).filter((p) => p.status !== 'closed');
+  const usable = openProjects.filter((p) => !p.needs_guide);
+  // With only one to choose from, choose it. A project the student picked is never swapped for another.
+  const project = projectId ? openProjects.find((p) => p.id === projectId) || null : usable.length === 1 ? usable[0] : null;
+  const problem = selected && sendProblem({ project, machine: selected, ownOpen, pausedUntil, rules });
+  const fail = (text) => setError({ kind: 'error', text });
 
   function choose(m) {
     if (busy) return;
     setSent(null); setError(null);
-    // Everything typed so far is kept when switching machines.
+    // Everything typed so far is kept when switching machines. The safety tick is about one machine, so it is not.
+    if (m.id !== selectedId) setSafety(false);
     setSelectedId(m.id);
     // Bring the form into view on small screens once a machine is picked.
     requestAnimationFrame(() => formRef.current?.scrollIntoView({ block: 'start' }));
@@ -50,52 +64,63 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
 
   async function onSubmit(e) {
     e.preventDefault();
-    if (!selected) { setError('Choose a machine above before sending your request.'); return; }
+    if (busy || uploading || fileInvalid) return;
+    if (!selected) { fail('Choose a machine above before sending your request.'); return; }
     const form = e.currentTarget;
     const f = new FormData(form);
     const preferredDate = f.get('preferredDate');
     if (missingDetails) {
-      setError('Save your registration number under Complete your details at the top of this page, then press Send request again. What you typed here is kept.'); return;
+      fail('Save your registration number under Complete your details at the top of this page, then press Send request again. What you typed here is kept.'); return;
     }
-    if (selectedDown) { setError(`${selected.code} ${selected.name} is not taking requests right now. Choose another machine above. What you typed is kept.`); return; }
-    if (!guide) { setError('Choose your faculty guide before sending your request.'); return; }
-    if (uploading) { setError('Wait for your file to finish uploading, then press Send request.'); return; }
+    if (selectedDown) { fail(`${selected.code} ${selected.name} is not taking requests right now. Choose another machine above. What you typed is kept.`); return; }
+    if (!projects) { fail('Your projects have not loaded yet. Wait a moment, then press Send request again. What you typed is kept.'); return; }
+    if (!project) { fail(openProjects.length ? 'Choose a project before sending your request.' : 'Start a project before sending your request. What you typed is kept.'); return; }
+    if (project.needs_guide) { fail(`${project.title} needs a new faculty guide before it can send requests.`); return; }
     if (preferredDate && preferredDate < minDate) {
-      setError('Your preferred date is in the past. Pick today or a later date.'); return;
+      fail('Your preferred date is in the past. Pick today or a later date.'); return;
     }
     if (preferredDate && preferredDate > maxDate) {
-      setError(`Choose a preferred date within the next ${MAX_DAYS_AHEAD} days, up to ${fmtDate(maxDate)}.`); return;
+      fail(`Choose a preferred date within the next ${rules.booking_horizon_days} days, up to ${fmtDate(maxDate)}.`); return;
     }
-    if (prof.safety && !f.get('safety')) {
-      setError('Confirm that you have completed the safety induction before sending your request.'); return;
+    if (prof.safety && !safety) {
+      fail('Confirm that you have completed the safety induction before sending your request.'); return;
     }
-    const purpose = prof.safety ? `${String(f.get('purpose')).trim()}\n\n${SAFETY_LINE}` : f.get('purpose');
+    const request = {
+      projectId: project.id,
+      machineId: selected.id,
+      title: f.get('title'),
+      purpose: f.get('purpose'),
+      material: f.get('material'),
+      quantity: f.get('quantity'),
+      preferredDate,
+      estHours: f.get('estHours'),
+      fileUrl: file?.url,
+      fileName: file?.name,
+      safetyConfirmed: Boolean(prof.safety && safety),
+    };
+    // Trying the same form again reuses its key, so it cannot be saved twice. Changed content gets a new key,
+    // because the old one could bring back the request as it was before the change.
+    const content = JSON.stringify(request);
+    if (attempt.current?.content !== content) attempt.current = { key: crypto.randomUUID(), content };
     setBusy(true); setError(null); setSent(null);
     try {
-      const row = await submitRequest({
-        machineId: selected.id,
-        title: f.get('title'),
-        purpose,
-        material: f.get('material'),
-        quantity: f.get('quantity'),
-        guideId: guide.accountId,
-        guideEmail: guide.email,
-        preferredDate,
-        estHours: f.get('estHours'),
-        fileUrl: file?.url,
-        fileName: file?.name,
-      });
-      setSent({ ref: row?.ref_code, guide: guide?.name || guide?.email, guideWaiting: !guide.accountId, machine: `${selected.code} ${selected.name}` });
+      const row = await submitRequest({ ...request, clientKey: attempt.current.key });
+      attempt.current = null;
+      const guideName = project.guide_name || project.guide_email || 'your faculty guide';
+      setSent({ text: `Request ${row?.ref_code || ''} for ${selected.code} ${selected.name} is sent to ${guideName} for approval. ${project.guide_id ? '' : 'They are not on the portal yet, so they will see it when they sign up with their college email. '}You can follow it under My requests below.` });
       form.reset();
       setSelectedId(null);
       setPrefDate('');
       setFile(null);
-      setGuide(null);
+      setFileInvalid(false);
+      setSafety(false);
+      setProjectId('');
       setFormKey((k) => k + 1);
-      onSent?.();
     } catch (err) {
-      setError(`Your request was not sent: ${err.message}. Fix this and press Send request again.`);
-    } finally { setBusy(false); }
+      fail(lostConnection(err)
+        ? 'We could not reach the portal, so your request may not have been sent. Check your connection and press Send request again. It will not be sent twice.'
+        : `Your request was not sent: ${err.message}. Fix this and press Send request again.`);
+    } finally { setBusy(false); onSent?.(); }
   }
 
   return (
@@ -107,10 +132,11 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
         </div>
       </div>
 
-      {sent && (
-        <Notice kind="success" onDismiss={() => setSent(null)}>
-          Request {sent.ref || ''} sent to {sent.guide || 'your faculty guide'} for approval. {sent.guideWaiting && 'They are not on the portal yet, so they will see it as soon as they sign up with their manipal.edu email. '}You can follow it under My requests below.
-        </Notice>
+      {isPaused(pausedUntil) && (
+        <Notice kind="info">{sendProblem({ ownOpen, pausedUntil, rules })}</Notice>
+      )}
+      {projects && openProjects.length === 0 && !missingDetails && (
+        <Notice kind="info">You need a project before you can send a request. <button type="button" className="st-link" onClick={onStartProject}>Start a project</button></Notice>
       )}
       {loadError && <Notice kind="error">{`Could not load the machine list: ${loadError}. Reload the page to try again.`}</Notice>}
       {loading && <p className="loading">Loading machines</p>}
@@ -137,7 +163,7 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
       <div ref={formRef} className="st-form-anchor">
         {selected && (
           <div className="st-compose">
-            <MachineSchedule machine={selected} selectedDate={prefDate} onSelectDate={setPrefDate} onLevel={setPrefLevel} />
+            <MachineSchedule machine={selected} rules={rules} selectedDate={prefDate} onSelectDate={setPrefDate} onLevel={setPrefLevel} />
             <form key={formKey} className="panel st-form" onSubmit={onSubmit} aria-labelledby="st-form-h">
               <h3 id="st-form-h">Request time on {selected.code} {selected.name}</h3>
               {missingDetails && (
@@ -146,7 +172,26 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
               {selectedDown && (
                 <Notice kind="info">{selected.code} {selected.name} has just stopped taking requests. Choose another machine above. What you typed is kept.</Notice>
               )}
-              <Notice kind="error">{error}</Notice>
+
+              {openProjects.length > 0 ? (
+                <label className="field"><span>Project</span>
+                  <select value={project?.id || ''} onChange={(e) => setProjectId(e.target.value)} required disabled={busy}>
+                    <option value="">Choose a project</option>
+                    {openProjects.map((p) => <option key={p.id} value={p.id}>{p.title}{p.needs_guide ? ' (needs a new guide)' : ''}</option>)}
+                  </select>
+                  {project && !project.needs_guide && (
+                    <small>{project.guide_name || project.guide_email} approves the request first, then it goes to the workshop in-charge. Your team has open requests on {machinesInUse(project)} of {rules.max_open_machines} machines and {Number(project.hours_this_week)} of {Number(rules.weekly_hours)} hours booked this week.</small>
+                  )}
+                </label>
+              ) : projects ? (
+                <Notice kind="info">You need a project before you can send this. What you type here is kept. <button type="button" className="st-link" onClick={onStartProject}>Start a project</button></Notice>
+              ) : projectsError ? (
+                <Notice kind="error">{`Could not load your projects: ${projectsError}. It will try again on its own in a minute.`}</Notice>
+              ) : <p className="st-muted">Loading your projects</p>}
+              {project?.needs_guide && (
+                <Notice kind="info">{project.title} needs a new faculty guide before it can send requests. <button type="button" className="st-link" onClick={() => onChooseGuide(project.id)}>Go to the project</button></Notice>
+              )}
+              {problem && !project?.needs_guide && <Notice kind="info">{problem}</Notice>}
 
               <label className="field"><span>Job title</span>
                 <input name="title" required maxLength={120} placeholder={prof.titlePlaceholder} />
@@ -155,7 +200,7 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
                 <small>{prof.purposeHint}</small>
                 <textarea name="purpose" required maxLength={4900} />
               </label>
-              <FileDrop value={file} onChange={setFile} onBusyChange={setUploading} hintEmail={studentEmail}
+              <FileDrop value={file} onChange={setFile} onBusyChange={setUploading} onInvalidChange={setFileInvalid} hintEmail={studentEmail}
                 label={prof.file.label} what={prof.file.what} accept={prof.file.accept} />
               <div className="field-row">
                 <label className="field"><span>{prof.detail.label}</span>
@@ -165,38 +210,34 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
                   <input name="quantity" type="number" min="1" max={prof.quantity.max} step="1" inputMode="numeric" defaultValue="1" />
                 </label>
               </div>
-              <div className="field">
-                <span id="guide-label">Faculty guide</span>
-                <small>Your guide approves the request first, then it goes to the workshop in-charge.</small>
-                <FacultyPicker accounts={faculty} accountsLoading={facLoading} value={guide?.key || null}
-                  onChange={setGuide}
-                  disabled={busy || (!!facError && !faculty)} />
-              </div>
-              {facError && !faculty && <Notice kind="error">{`Could not load the faculty list: ${facError}. Reload the page to try again.`}</Notice>}
               <div className="field-row">
                 <label className="field"><span>Preferred date</span>
                   <input name="preferredDate" type="date" min={minDate} max={maxDate} value={prefDate} onChange={(e) => setPrefDate(e.target.value)} />
                 </label>
                 <label className="field"><span>{prof.hoursLabel}</span>
                   <input name="estHours" type="number" min="0.5" max="99" step="0.5" inputMode="decimal" placeholder="e.g. 2" />
+                  <small>A project can have up to {Number(rules.weekly_hours)} hours booked in one week.</small>
                 </label>
               </div>
               {prof.safety && (
                 <label className="field-check">
-                  <input type="checkbox" name="safety" required />
+                  <input type="checkbox" required checked={safety} onChange={(e) => setSafety(e.target.checked)} />
                   <span>{prof.safety}</span>
                 </label>
               )}
               {prefLevel === 'busy' && prefDate && (
                 <Notice kind="info">{selected.code} is busy on that day. A green day is more likely to get a slot sooner. You can still send this date.</Notice>
               )}
+              <SeenNotice note={error} />
+              {fileInvalid && <p className="st-hint" role="status">Fix or clear the file link above to send your request.</p>}
               <div className="btn-row">
-                <button className="btn btn-primary" disabled={busy || uploading || selectedDown || (!!facError && !faculty)}>{busy ? 'Sending' : uploading ? 'Uploading file' : 'Send request'}</button>
+                <button className="btn btn-primary" disabled={busy || uploading || fileInvalid || selectedDown}>{busy ? 'Sending' : uploading ? 'Uploading file' : 'Send request'}</button>
                 <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => listRef.current?.scrollIntoView({ block: 'start' })}>Choose a different machine</button>
               </div>
             </form>
           </div>
         )}
+        <SeenNotice note={sent} onDismiss={() => setSent(null)} />
         {!selected && !loading && active.length > 0 && !sent && (
           <p className="st-hint">Select a machine to open the request form and see when it is already booked.</p>
         )}

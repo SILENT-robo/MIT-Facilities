@@ -1,0 +1,34 @@
+/* Project cards, on the student and faculty pages. */
+.pj { scroll-margin-top: 96px; }
+.job.pj { grid-template-columns: minmax(0, 1fr); }
+.pj + .pj { margin-top: var(--space-3); }
+.pj-body { min-width: 0; }
+.pj-body .notice { margin: var(--space-3) 0 0; }
+.pj-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-4); }
+.pj-top h3, .pj-text, .pj-body .job-note { overflow-wrap: anywhere; min-width: 0; }
+.pj-text { font-size: var(--t-sm); white-space: pre-line; margin: var(--space-3) 0 0; }
+.pj-facts {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: var(--space-2) var(--space-5); margin: var(--space-3) 0 0; font-size: var(--t-sm);
+}
+.pj-facts dt { color: var(--ink-soft); font-size: var(--t-xs); }
+.pj-facts dd { margin: 0; font-weight: 600; }
+.pj-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--space-4) var(--space-5); margin-top: var(--space-4); }
+.pj h4, .fa-project h4 { font-size: var(--t-sm); margin: 0 0 var(--space-1); }
+.pj-list { list-style: none; margin: 0; padding: 0; font-size: var(--t-sm); }
+.pj-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; border-top: 1px solid var(--steel-200); }
+.pj-list li > span { min-width: 0; overflow-wrap: anywhere; }
+.pj-list small { color: var(--ink-soft); font-size: var(--t-xs); }
+.pj-none { font-size: var(--t-sm); color: var(--ink-soft); margin: 0; }
+.pj-more { margin-top: var(--space-3); font-size: var(--t-sm); }
+.pj-more summary { cursor: pointer; font-weight: 600; }
+.pj-closed { margin-top: var(--space-4); }
+.pj-closed > summary { cursor: pointer; font-weight: 600; margin-bottom: var(--space-3); }
+.pj-actions { min-width: 0; }
+
+/* Adding teammates */
+.pj-add { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.pj-add input { flex: 1 1 180px; width: auto; min-width: 0; }
+.pj-actions .field { max-width: 440px; }
+.pj-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pj-chips li { display: inline-flex; align-items: center; gap: var(--space-1); padding-left: var(--space-3); border: 1px solid var(--steel-400); border-radius: var(--radius-sm); font-size: var(--t-sm); }

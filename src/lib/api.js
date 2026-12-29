@@ -44,6 +44,12 @@ export async function signOutOrLocal() {
 export async function sendPasswordLink(email) {
   return unwrap(await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname }));
 }
+/** Emails the sign-up confirmation link again. Says nothing about whether the account exists. */
+export async function resendConfirmation(email) {
+  return unwrap(await supabase.auth.resend({
+    type: 'signup', email, options: { emailRedirectTo: window.location.origin + window.location.pathname },
+  }));
+}
 /** Set a new password for the signed-in person. */
 export async function setPassword(password) {
   return unwrap(await supabase.auth.updateUser({ password }));
@@ -119,7 +125,7 @@ export function onAuthChange(callback) {
 // ---- Machines (public) --------------------------------------------------
 export async function listMachines() {
   return unwrap(await supabase.from('machines')
-    .select('id, code, name, category, description, status, status_note, down_until, active, sort_order, updated_at')
+    .select('id, facility_id, needs_operator, code, name, category, description, status, status_note, down_until, active, sort_order, updated_at')
     .order('sort_order'));
 }
 /** Booked time on machines, without personal details. Readable by anyone. */
@@ -147,6 +153,39 @@ export async function addMachine({ code, name, category, description, facility_i
 /** In-charge only. Hiding a machine also sends its booked jobs back to be rescheduled. */
 export async function setMachineActive(machineId, active) {
   return unwrap(await supabase.rpc('set_machine_active', { p_machine_id: machineId, p_active: active }));
+}
+/** Every facility, open and closed: { id, slug, name, kind: 'workshop' | 'lab' | 'printing' | 'room', active, description, rules, location_text, open_time, close_time, closed_weekdays }. */
+export async function listFacilities() {
+  return unwrap(await supabase.from('facilities')
+    .select('id, slug, name, kind, active, description, rules, location_text, opening_hours, open_time, close_time, closed_weekdays, sort_order')
+    .order('sort_order').order('name'));
+}
+/**
+ * In-charge. id null adds one (head in-charge only; it starts closed to students).
+ * details replaces every field: { name, kind, description, rules, location_text, open_time, close_time ('' = general hours), closed_weekdays (null = general), active (head only) }.
+ */
+export async function saveFacility(id, details) {
+  return unwrap(await supabase.rpc('save_facility', { p_id: id || null, p_details: details }));
+}
+/** In-charges tied to particular facilities: [{ facility_id, profile_id, profile: { full_name, email } }]. In-charges with no row run everything. */
+export async function listFacilityIncharges() {
+  return unwrap(await supabase.from('facility_incharges').select('facility_id, profile_id, profile:profiles(full_name, email)'));
+}
+/** Head in-charge only. */
+export async function addFacilityIncharge(facilityId, email) {
+  return unwrap(await supabase.rpc('add_facility_incharge', { p_facility_id: facilityId, p_email: email }));
+}
+/** Head in-charge only. Losing the last facility returns the person to a student account. */
+export async function removeFacilityIncharge(facilityId, profileId) {
+  return unwrap(await supabase.rpc('remove_facility_incharge', { p_facility_id: facilityId, p_profile_id: profileId }));
+}
+/** False for rooms and self-service machines: they are booked without choosing an operator. */
+export async function setMachineNeedsOperator(machineId, needs) {
+  return unwrap(await supabase.rpc('set_machine_needs_operator', { p_machine_id: machineId, p_needs: needs }));
+}
+/** Whether the signed-in in-charge runs every facility and manages staff, limits and the log. */
+export async function amHeadIncharge() {
+  return unwrap(await supabase.rpc('is_head'));
 }
 export async function getMachineShopFacility() {
   return unwrap(await supabase.from('facilities').select('*').eq('slug', 'machine-shop').single());
@@ -360,7 +399,7 @@ export async function setStudentRegNo(email, regNo) {
 // ---- Class groups (faculty) ---------------------------------------------
 /** Every student with their class, for building groups. Faculty only (checked in the function). */
 export async function listStudents() {
-  return unwrap(await supabase.rpc('class_roster'));
+  return everyPage(() => supabase.rpc('class_roster'));
 }
 export async function listMyGroupings(facultyId) {
   return unwrap(await supabase.from('class_groupings')
@@ -394,4 +433,55 @@ export async function markNotificationsRead(ids) {
   if (!ids.length) return [];
   return unwrap(await supabase.from('notifications')
     .update({ read_at: new Date().toISOString() }).in('id', ids).select('id'));
+}
+
+// ---- In-charge and operator: narrow reads, so no page loads the whole history ----
+/** The last few finished jobs, the most recently changed first. */
+export async function listRecentlyFinished({ statuses = ['completed', 'rejected', 'cancelled', 'no_show'], operatorId, limit = 20 } = {}) {
+  let q = supabase.from('requests').select(REQUEST_FIELDS).in('status', statuses);
+  if (operatorId) q = q.eq('operator_id', operatorId);
+  return unwrap(await q.order('updated_at', { ascending: false }).order('id').limit(limit));
+}
+/** How many jobs are booked from this ISO time on. */
+export async function countScheduledFrom(slotFrom) {
+  const { count, error } = await supabase.from('requests').select('id', { count: 'exact', head: true })
+    .eq('status', 'scheduled').gte('scheduled_start', slotFrom);
+  if (error) throw new Error(error.message || 'The later jobs could not be counted');
+  return count || 0;
+}
+/**
+ * Slots that count towards the weekly limit between two ISO times: a project's,
+ * or one student's own for requests from before projects.
+ */
+export async function listCountedSlots({ projectId, studentId, from, to }) {
+  return everyPage(() => {
+    const q = supabase.from('requests').select('id, scheduled_start, scheduled_end')
+      .in('status', ['scheduled', 'in_progress', 'completed', 'no_show'])
+      .gte('scheduled_start', from).lt('scheduled_start', to).order('id');
+    return projectId ? q.eq('project_id', projectId) : q.eq('student_id', studentId).is('project_id', null);
+  });
+}
+/**
+ * Head in-charge: the activity log, newest first, `limit` at a time. Pass the last
+ * row's id as beforeId for the next page. names maps the ids in the rows to text.
+ */
+export async function listActivity({ beforeId, limit = 50 } = {}) {
+  let q = supabase.from('audit_log').select('id, at, actor_email, action, subject_type, subject_id, detail')
+    .order('id', { ascending: false }).limit(limit);
+  if (beforeId) q = q.lt('id', beforeId);
+  const rows = unwrap(await q);
+  const ids = { profile: new Set(), project: new Set(), machine: new Set(), facility: new Set() };
+  for (const r of rows) {
+    if (r.subject_id) ids[r.subject_type]?.add(r.subject_id);
+    for (const key of ['operator_id', 'student_id', 'profile_id']) if (r.detail?.[key]) ids.profile.add(r.detail[key]);
+  }
+  const look = async (kind, table, fields, text) => (ids[kind].size
+    ? unwrap(await supabase.from(table).select(fields).in('id', [...ids[kind]])).map((x) => [x.id, text(x)]) : []);
+  const found = await Promise.all([
+    look('profile', 'profiles', 'id, full_name, email', (x) => x.full_name || x.email),
+    look('project', 'projects', 'id, title', (x) => x.title),
+    look('machine', 'machines', 'id, code, name', (x) => `${x.code} ${x.name}`),
+    look('facility', 'facilities', 'id, name', (x) => x.name),
+  ]);
+  return { rows, names: Object.fromEntries(found.flat()), more: rows.length === limit };
 }

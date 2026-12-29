@@ -75,8 +75,10 @@ export default function FacultyPicker({ accounts, accountsLoading, value, onChan
       el?.scrollIntoView({ block: 'nearest' });
       showCard(rows[next], el);
     } else if (e.key === 'Enter') {
-      if (active >= 0 && rows[active]) { e.preventDefault(); pick(rows[active]); }
+      e.preventDefault(); // Enter here only ever picks a name; it must never send the form around it.
+      if (active >= 0 && rows[active]) pick(rows[active]);
     } else if (e.key === 'Escape') {
+      if (peek) e.stopPropagation(); // close the card first, not the dialog around it
       setPeek(null);
     }
   }

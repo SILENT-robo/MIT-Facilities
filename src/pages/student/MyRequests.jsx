@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import { cancelRequest, listFaculty, resubmitRequest } from '../../lib/api.js';
-import { fmtDate, todayISO } from '../../lib/format.js';
+import { cancelRequest, listFaculty, listMySlotOffers, listRequests, respondSlotOffer, resubmitRequest } from '../../lib/api.js';
+import { fmtDate, fmtDateTime, todayISO } from '../../lib/format.js';
 import { addDays } from '../../lib/availability.js';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
 import { slotLabel } from '../../components/slots.js';
@@ -11,24 +11,32 @@ import FileDrop from '../../components/FileDrop.jsx';
 import FileLink from '../../components/FileLink.jsx';
 import { requestProfile } from '../../lib/requestProfiles.js';
 import FacultyPicker from './FacultyPicker.jsx';
+import SeenNotice from './SeenNotice.jsx';
+import { useGrowingList } from './useGrowingList.js';
 
 const FINISHED = ['completed', 'rejected', 'cancelled', 'no_show'];
 const CANCELLABLE = ['faculty_review', 'pending_approval', 'changes_requested', 'scheduled'];
-const LATE_CANCEL_MS = 24 * 36e5;
-const MAX_DAYS_AHEAD = 30; // matches the database's limit on preferred dates
+const FINISHED_STEP = 50;
 
 const slotStarted = (r) => r.status === 'scheduled' && r.scheduled_start && new Date(r.scheduled_start) <= new Date();
 
-export default function MyRequests({ data, error, loading, reload }) {
+/** active: the live query for open requests, shared with the rest of the page. reload() refreshes those and the projects. */
+export default function MyRequests({ studentId, active: activeQuery, rules, projects, reload: reloadPage, onChooseGuide }) {
+  const ownRequests = { table: 'requests', filter: `student_id=eq.${studentId}` };
+  const finishedQuery = useGrowingList(
+    (limit) => listRequests({ studentId, statuses: FINISHED, limit }), FINISHED_STEP, [ownRequests], [studentId]);
+  const offers = useLiveQuery(listMySlotOffers, ['slot_offers', 'requests'], [studentId]);
   const [tab, setTab] = useState('active');
   const [cancelling, setCancelling] = useState(null);
   const [resubmitting, setResubmitting] = useState(null);
   const [done, setDone] = useState(null);
 
-  const all = data || [];
-  const active = all.filter((r) => !FINISHED.includes(r.status));
-  const finished = all.filter((r) => FINISHED.includes(r.status));
+  const active = activeQuery.data || [];
+  const finished = finishedQuery.data || [];
   const list = tab === 'active' ? active : finished;
+  const { data, error, loading } = tab === 'active' ? activeQuery : finishedQuery;
+  const reload = () => Promise.all([reloadPage(), finishedQuery.reload(), offers.reload()]);
+  const offerFor = (r) => offers.data?.find((o) => o.request_id === r.id && new Date(o.expires_at) > new Date());
 
   const closeCancel = useCallback(() => setCancelling(null), []);
   const closeResubmit = useCallback(() => setResubmitting(null), []);
@@ -42,15 +50,16 @@ export default function MyRequests({ data, error, loading, reload }) {
         </div>
       </div>
 
-      {done && <Notice kind="success" onDismiss={() => setDone(null)}>{done}</Notice>}
-      {error && <Notice kind="error">{`Could not load your requests: ${error}. Reload the page to try again.`}</Notice>}
+      <SeenNotice note={done} onDismiss={() => setDone(null)} />
+      {error && <Notice kind="error">{data ? `Could not refresh your requests just now, so they may be out of date: ${error}` : `Could not load your requests: ${error}. It will try again on its own in a minute.`}</Notice>}
+      {offers.error && active.some((r) => r.status === 'scheduled') && <Notice kind="error">{`Could not check for earlier slots: ${offers.error}`}</Notice>}
 
       <div className="tabs" role="tablist" aria-label="Filter requests">
         <button type="button" role="tab" aria-selected={tab === 'active'} onClick={() => setTab('active')}>
           Active<span className="count">{active.length}</span>
         </button>
         <button type="button" role="tab" aria-selected={tab === 'finished'} onClick={() => setTab('finished')}>
-          Finished<span className="count">{finished.length}</span>
+          Finished<span className="count">{finished.length}{finishedQuery.hasMore ? '+' : ''}</span>
         </button>
       </div>
 
@@ -74,41 +83,59 @@ export default function MyRequests({ data, error, loading, reload }) {
           <RequestCard
             key={r.id}
             r={r}
+            rules={rules}
+            offer={offerFor(r)}
+            project={projects?.find((p) => p.id === r.project_id)}
+            onChooseGuide={onChooseGuide}
+            onAnswered={(note) => { setDone(note); reload(); }}
             onCancel={() => setCancelling(r)}
             onResubmit={() => setResubmitting(r)}
           />
         ))}
       </div>
+      {tab === 'finished' && finishedQuery.hasMore && (
+        <button type="button" className="btn st-more" onClick={finishedQuery.showMore} disabled={finishedQuery.loadingMore}>
+          {finishedQuery.loadingMore ? 'Loading' : 'Show more'}
+        </button>
+      )}
 
       {cancelling && (
         <CancelDialog
           request={cancelling}
+          rules={rules}
           onClose={closeCancel}
-          onDone={(msg) => { setCancelling(null); setDone(msg); reload(); }}
+          onDone={(msg) => { setCancelling(null); setDone({ text: msg }); reload(); }}
         />
       )}
       {resubmitting && (
         <ResubmitDialog
           request={resubmitting}
+          rules={rules}
           onClose={closeResubmit}
-          onDone={(msg) => { setResubmitting(null); setDone(msg); reload(); }}
+          onDone={(msg) => { setResubmitting(null); setDone({ text: msg }); reload(); }}
         />
       )}
     </section>
   );
 }
 
-function RequestCard({ r, onCancel, onResubmit }) {
+/** When a request that was sent back and left alone is cancelled by the portal. */
+const staleOn = (r, rules) => new Date(new Date(r.updated_at).getTime() + rules.stale_days * 864e5);
+
+function RequestCard({ r, rules, offer, project, onChooseGuide, onAnswered, onCancel, onResubmit }) {
   const scheduled = r.scheduled_start && ['scheduled', 'in_progress', 'completed', 'no_show'].includes(r.status);
   const guideName = r.guide?.full_name || r.faculty_guide;
   const canCancel = CANCELLABLE.includes(r.status) && !slotStarted(r);
   const operatorName = r.operator?.full_name || r.operator?.email;
+  const needsGuide = r.status === 'changes_requested' && project?.needs_guide;
+  const projectTitle = project?.title || r.project?.title;
   return (
     <article className={`job ${toneOf(r.status)}`} aria-labelledby={`st-job-${r.id}`}>
       <div className="st-job-main">
         <span className="job-ref">{r.ref_code}</span>
         <h3 className="job-title" id={`st-job-${r.id}`}>{r.title}</h3>
         <div className="job-meta">
+          {projectTitle && <span>Project {projectTitle}</span>}
           {r.machine && <span>{r.machine.code} {r.machine.name}</span>}
           <span>Sent {fmtDate(r.created_at)}</span>
           {r.preferred_date && <span>Preferred {fmtDate(r.preferred_date)}</span>}
@@ -122,17 +149,24 @@ function RequestCard({ r, onCancel, onResubmit }) {
             {operatorName ? `, with ${operatorName}` : r.operator_id ? ', operator assigned' : ''}
           </p>
         )}
+        {offer && r.status === 'scheduled' && <SlotOffer key={offer.id} r={r} offer={offer} onAnswered={onAnswered} />}
+        {r.status === 'changes_requested' && (
+          <p className="st-slot-line">
+            {needsGuide ? 'The project needs a new faculty guide before you can send this again. ' : ''}
+            If you do not send your changes by {fmtDate(staleOn(r, rules))}, this request is cancelled automatically.
+          </p>
+        )}
         {r.status === 'completed' && (
           <p className="st-slot-line">Finished {fmtDate(r.completed_at)}. Collect your part from the machine shop.</p>
         )}
         {r.late_cancel && (
-          <p className="st-slot-line"><strong>Cancelled late:</strong> less than 24 hours before the slot.</p>
+          <p className="st-slot-line"><strong>Cancelled late:</strong> too close to the start of the slot.</p>
         )}
         {slotStarted(r) && (
           <p className="st-slot-line">Your slot has started. If you cannot come, speak to the operator or the workshop in-charge.</p>
         )}
         {r.status === 'no_show' && (
-          <p className="st-slot-line">Marked as a no-show on {fmtDate(r.no_show_at)}. Repeated no-shows move your future requests down the queue, so cancel early if you cannot make a slot.</p>
+          <p className="st-slot-line">Marked as a no-show on {fmtDate(r.no_show_at)}. After {rules.no_show_limit} missed slots within {rules.no_show_window_days} days, new requests are paused for {rules.no_show_pause_days} days, for you and for the project. Cancel early if you cannot make a slot.</p>
         )}
         {r.faculty_note && <p className="job-note"><strong>Faculty guide:</strong> {r.faculty_note}</p>}
         {r.incharge_note && <p className="job-note"><strong>In-charge:</strong> {r.incharge_note}</p>}
@@ -141,7 +175,12 @@ function RequestCard({ r, onCancel, onResubmit }) {
       <div className="st-job-status"><StatusLamp status={r.status} /></div>
       {canCancel && (
         <div className="job-actions btn-row">
-          {r.status === 'changes_requested' && (
+          {needsGuide && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => onChooseGuide(project.id)}>
+              {project.created_by === r.student_id ? 'Choose a new guide' : 'Go to the project'}
+            </button>
+          )}
+          {r.status === 'changes_requested' && !needsGuide && (
             <button type="button" className="btn btn-primary btn-sm" onClick={onResubmit}>Update and resubmit</button>
           )}
           <button type="button" className="btn btn-danger btn-sm" onClick={onCancel}>Cancel request</button>
@@ -151,18 +190,52 @@ function RequestCard({ r, onCancel, onResubmit }) {
   );
 }
 
-function CancelDialog({ request, onClose, onDone }) {
+/** An earlier slot the student may move to. Answering is final, so both slots are spelled out. */
+function SlotOffer({ r, offer, onAnswered }) {
+  const [busy, setBusy] = useState(null); // 'take' | 'keep'
+  const [error, setError] = useState(null);
+  const now = slotLabel(r.scheduled_start, r.scheduled_end);
+  const earlier = slotLabel(offer.starts_at, offer.ends_at);
+
+  async function answer(take) {
+    setBusy(take ? 'take' : 'keep'); setError(null);
+    try {
+      const result = await respondSlotOffer(offer.id, take);
+      onAnswered(result === 'accepted' ? { text: `${r.ref_code} is moved to ${earlier}.` }
+        : result === 'declined' ? { text: `${r.ref_code} stays at ${now}.` }
+          : { kind: 'info', text: `That earlier slot is no longer free. ${r.ref_code} has not been moved. Its current slot is shown below.` });
+    } catch (err) {
+      setError({ kind: 'error', text: `Your answer was not saved: ${err.message}. Try again.` });
+      setBusy(null);
+    }
+  }
+
+  return (
+    <section className="st-offer" aria-label={`Earlier slot for ${r.ref_code}`}>
+      <h4>An earlier slot is free</h4>
+      <p><strong>{earlier}</strong>, instead of {now}.</p>
+      <p>You can take it until {fmtDateTime(offer.expires_at)}. If you take it, you give up your current slot. If you do nothing, you keep your current slot.</p>
+      <SeenNotice note={error} />
+      <div className="btn-row">
+        <button type="button" className="btn btn-primary btn-sm" onClick={() => answer(true)} disabled={!!busy}>{busy === 'take' ? 'Moving' : 'Take this slot'}</button>
+        <button type="button" className="btn btn-sm" onClick={() => answer(false)} disabled={!!busy}>{busy === 'keep' ? 'Saving' : 'Keep my slot'}</button>
+      </div>
+    </section>
+  );
+}
+
+function CancelDialog({ request, rules, onClose, onDone }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const late = request.status === 'scheduled' && request.scheduled_start
-    && new Date(request.scheduled_start) - Date.now() < LATE_CANCEL_MS;
+    && new Date(request.scheduled_start) - Date.now() < rules.late_cancel_hours * 36e5;
   async function confirm() {
     setBusy(true); setError(null);
     try {
       await cancelRequest(request.id);
       onDone(`Request ${request.ref_code} cancelled.`);
     } catch (err) {
-      setError(`It was not cancelled: ${err.message}. Reload the page to see its latest status.`);
+      setError({ kind: 'error', text: `It was not cancelled: ${err.message}. Reload the page to see its latest status.` });
       setBusy(false);
     }
   }
@@ -173,9 +246,9 @@ function CancelDialog({ request, onClose, onDone }) {
         {request.status === 'scheduled' ? ' and its booked machine time released' : ''}. You cannot undo this; you would need to send a new request.
       </p>
       {late && (
-        <Notice kind="info">Your slot is less than 24 hours away, so this will be recorded as a late cancellation.</Notice>
+        <Notice kind="info">Your slot is less than {rules.late_cancel_hours} hours away, so this will be recorded as a late cancellation.</Notice>
       )}
-      <Notice kind="error">{error}</Notice>
+      <SeenNotice note={error} />
       <div className="btn-row">
         <button type="button" className="btn btn-quiet" onClick={onClose} disabled={busy}>Keep request</button>
         <button type="button" className="btn btn-danger" onClick={confirm} disabled={busy}>{busy ? 'Cancelling' : 'Cancel request'}</button>
@@ -184,28 +257,31 @@ function CancelDialog({ request, onClose, onDone }) {
   );
 }
 
-function ResubmitDialog({ request, onClose, onDone }) {
+function ResubmitDialog({ request, rules, onClose, onDone }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const minDate = todayISO();
-  const maxDate = addDays(minDate, MAX_DAYS_AHEAD);
-  // The guide lost their faculty access, so the student has to name someone else.
-  const lostGuide = !request.guide_id && !request.guide_email;
+  const maxDate = addDays(minDate, rules.booking_horizon_days);
+  const fail = (text) => setError({ kind: 'error', text });
+  // The guide lost their faculty access, so the student has to name someone else. Only for requests
+  // from before projects: on a project, the new guide is chosen on the project.
+  const lostGuide = !request.project_id && !request.guide_id && !request.guide_email;
   const [guide, setGuide] = useState(null);
   const prefDefault = request.preferred_date && request.preferred_date >= minDate && request.preferred_date <= maxDate ? request.preferred_date : '';
   const initialFile = request.file_url ? { url: request.file_url, name: request.file_name } : null;
   const [file, setFile] = useState(initialFile);
   const [uploading, setUploading] = useState(false);
+  const [fileInvalid, setFileInvalid] = useState(false);
   const prof = requestProfile(request.machine);
 
   async function onSubmit(e) {
     e.preventDefault();
+    if (busy || uploading || fileInvalid) return;
     const f = new FormData(e.currentTarget);
     const preferredDate = f.get('preferredDate');
-    if (preferredDate && preferredDate < minDate) { setError('Your preferred date is in the past. Pick today or a later date.'); return; }
-    if (preferredDate && preferredDate > maxDate) { setError(`Choose a preferred date within the next ${MAX_DAYS_AHEAD} days, up to ${fmtDate(maxDate)}.`); return; }
-    if (lostGuide && !guide) { setError('Choose your faculty guide before sending this again.'); return; }
-    if (uploading) { setError('Wait for your file to finish uploading.'); return; }
+    if (preferredDate && preferredDate < minDate) { fail('Your preferred date is in the past. Pick today or a later date.'); return; }
+    if (preferredDate && preferredDate > maxDate) { fail(`Choose a preferred date within the next ${rules.booking_horizon_days} days, up to ${fmtDate(maxDate)}.`); return; }
+    if (lostGuide && !guide) { fail('Choose your faculty guide before sending this again.'); return; }
     setBusy(true); setError(null);
     try {
       await resubmitRequest(request.id, {
@@ -219,7 +295,7 @@ function ResubmitDialog({ request, onClose, onDone }) {
       const name = lostGuide ? guide.name : request.guide?.full_name || request.faculty_guide;
       onDone(`Request ${request.ref_code} sent to ${name || 'your faculty guide'} for approval. After that it goes to the workshop in-charge.`);
     } catch (err) {
-      setError(`It was not resubmitted: ${err.message}. Fix this and try again.`);
+      fail(`It was not resubmitted: ${err.message}. Fix this and try again.`);
       setBusy(false);
     }
   }
@@ -240,7 +316,7 @@ function ResubmitDialog({ request, onClose, onDone }) {
         <label className="field"><span>{prof.detail.label}</span>
           <input name="material" maxLength={500} defaultValue={request.material || ''} placeholder={prof.detail.placeholder} />
         </label>
-        <FileDrop value={file} onChange={setFile} onBusyChange={setUploading}
+        <FileDrop value={file} onChange={setFile} onBusyChange={setUploading} onInvalidChange={setFileInvalid}
           label={prof.file.label} what={prof.file.what} accept={prof.file.accept} />
         <div className="field-row">
           <label className="field"><span>Preferred date</span>
@@ -251,9 +327,10 @@ function ResubmitDialog({ request, onClose, onDone }) {
           </label>
         </div>
         <p className="st-muted">Your faculty guide approves the changes first, then the request goes to the workshop in-charge.</p>
-        <Notice kind="error">{error}</Notice>
+        <SeenNotice note={error} />
+        {fileInvalid && <p className="st-hint" role="status">Fix or clear the file link above to send this.</p>}
         <div className="btn-row">
-          <button className="btn btn-primary" disabled={busy || uploading}>{busy ? 'Sending' : uploading ? 'Uploading file' : 'Resubmit request'}</button>
+          <button className="btn btn-primary" disabled={busy || uploading || fileInvalid}>{busy ? 'Sending' : uploading ? 'Uploading file' : 'Resubmit request'}</button>
           <button type="button" className="btn btn-quiet" onClick={onClose} disabled={busy}>Close without changes</button>
         </div>
       </form>
