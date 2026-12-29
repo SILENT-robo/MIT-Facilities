@@ -170,6 +170,34 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.profiles
                   where id = (select auth.uid()) and role in ('incharge', 'admin')) and public.mfa_ok()
 $$;
+-- An in-charge with no rows here runs every facility and manages staff and
+-- limits (the head in-charge). One with rows runs only those facilities.
+create table if not exists public.facility_incharges (
+  facility_id uuid not null references public.facilities (id) on delete cascade,
+  profile_id uuid not null references public.profiles (id) on delete cascade,
+  added_at timestamptz not null default now(),
+  primary key (facility_id, profile_id)
+);
+create index if not exists facility_incharges_profile_idx on public.facility_incharges (profile_id);
+alter table public.facility_incharges enable row level security;
+
+create or replace function public.is_head()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select public.is_incharge() and not exists (select 1 from public.facility_incharges where profile_id = (select auth.uid()))
+$$;
+create or replace function public.my_facility_ids()
+returns setof uuid language sql stable security definer set search_path = '' as $$
+  select id from public.facilities where (select public.is_head())
+  union
+  select facility_id from public.facility_incharges where profile_id = (select auth.uid()) and (select public.is_incharge())
+$$;
+create or replace function public.manages_facility(p_facility_id uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.my_facility_ids() f where f = p_facility_id)
+$$;
+drop policy if exists facility_incharges_read on public.facility_incharges;
+create policy facility_incharges_read on public.facility_incharges for select to authenticated using ((select public.is_incharge()));
+
 create or replace function public.is_operator()
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.profiles
@@ -199,7 +227,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
 $$;
 
 drop policy if exists audit_log_read on public.audit_log;
-create policy audit_log_read on public.audit_log for select to authenticated using ((select public.is_incharge()));
+create policy audit_log_read on public.audit_log for select to authenticated using ((select public.is_head()));
 
 -- =====================================================================
 -- 4. Sign-up: college addresses only. Enforced on auth.users itself, so it
@@ -370,7 +398,7 @@ begin
       return new;  -- only spacing or case changed
     end if;
     if tg_op = 'UPDATE' and nullif(trim(old.reg_no), '') is not null
-       and auth.uid() is not null and not public.is_incharge() then
+       and auth.uid() is not null and not public.is_head() then
       raise exception 'Your registration number is already set. Ask the workshop in-charge to correct it';
     end if;
     if new.reg_no is not null then
@@ -394,7 +422,7 @@ create trigger profiles_guard before insert or update of full_name, department, 
 create or replace function public.set_student_reg_no(p_email text, p_reg_no text)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
-  if not public.is_incharge() then raise exception 'Only the workshop in-charge can change registration numbers'; end if;
+  if not public.is_head() then raise exception 'Only the workshop in-charge can change registration numbers'; end if;
   update public.profiles set reg_no = p_reg_no where lower(email) = lower(trim(p_email)) and role = 'student';
   if not found then raise exception 'No student account uses that email'; end if;
 end $$;
@@ -409,6 +437,10 @@ returns setof uuid language sql stable security definer set search_path = '' as 
   union select student_id from public.requests where guide_id = (select auth.uid()) and (select public.is_faculty())
   union select student_id from public.requests where operator_id = (select auth.uid()) and (select public.is_operator())
   union select guide_id from public.requests where operator_id = (select auth.uid()) and guide_id is not null and (select public.is_operator())
+  -- An in-charge of some facilities: everyone on their requests, and all operators to choose from.
+  union select unnest(array[student_id, guide_id, operator_id]) from public.requests
+         where facility_id in (select public.my_facility_ids()) and (select public.is_incharge()) and not (select public.is_head())
+  union select id from public.profiles where role = 'operator' and (select public.is_incharge())
 $$;
 
 drop policy if exists profiles_read_own_or_staff on public.profiles;
@@ -420,7 +452,7 @@ drop function if exists public.is_my_operator(uuid);
 drop function if exists public.is_my_student(uuid);
 drop policy if exists profiles_read_own_or_incharge on public.profiles;
 create policy profiles_read_own_or_incharge on public.profiles for select to authenticated
-  using (id = (select auth.uid()) or (select public.is_incharge()) or id in (select public.my_contacts()));
+  using (id = (select auth.uid()) or (select public.is_head()) or id in (select public.my_contacts()));
 
 create or replace function public.list_faculty()
 returns table (id uuid, full_name text, email text, department text)
@@ -662,7 +694,7 @@ begin
   perform public.lock_schedule(true);
   if not public.is_incharge() then raise exception 'Only the workshop in-charge can change a guide'; end if;
   select * into v_req from public.requests where id = p_request_id for update;
-  if not found then raise exception 'Request not found'; end if;
+  if not found or not public.manages_facility(v_req.facility_id) then raise exception 'Request not found'; end if;
   if v_req.status not in ('faculty_review', 'changes_requested') then
     raise exception 'The guide can only be changed before they have approved';
   end if;
@@ -692,7 +724,7 @@ create policy requests_read on public.requests for select to authenticated
          or (guide_id = (select auth.uid()) and (select public.is_faculty())));
 drop policy if exists requests_read_staff on public.requests;
 create policy requests_read_staff on public.requests for select to authenticated
-  using ((select public.is_incharge()) or (operator_id = (select auth.uid()) and (select public.is_operator())));
+  using (facility_id in (select public.my_facility_ids()) or (operator_id = (select auth.uid()) and (select public.is_operator())));
 
 -- =====================================================================
 -- 8. Bookings
@@ -733,17 +765,30 @@ begin
 end $$;
 
 -- Limits the in-charge can knowingly step over with p_override.
-create or replace function public.check_booking_limits(p_request public.requests, p_start timestamptz, p_end timestamptz)
-returns void language plpgsql security definer set search_path = '' as $$
+-- Blank means "use the general hours".
+alter table public.facilities
+  add column if not exists open_time time,
+  add column if not exists close_time time,
+  add column if not exists closed_weekdays integer[];
+
+create or replace function public.check_opening_hours(p_facility_id uuid, p_start timestamptz, p_end timestamptz)
+returns void language plpgsql stable security definer set search_path = '' as $$
 declare
-  v_rules public.booking_rules;
+  v_open time; v_close time; v_closed integer[];
   v_from timestamp := p_start at time zone 'Asia/Kolkata'; v_to timestamp := p_end at time zone 'Asia/Kolkata';
 begin
-  select * into v_rules from public.booking_rules;
-  if v_from::date <> v_to::date or v_from::time < v_rules.open_time or v_to::time > v_rules.close_time
-     or extract(dow from v_from)::integer = any (v_rules.closed_weekdays) then
+  select coalesce(f.open_time, r.open_time), coalesce(f.close_time, r.close_time), coalesce(f.closed_weekdays, r.closed_weekdays)
+    into v_open, v_close, v_closed from public.booking_rules r left join public.facilities f on f.id = p_facility_id;
+  if v_from::date <> v_to::date or v_from::time < v_open or v_to::time > v_close
+     or extract(dow from v_from)::integer = any (v_closed) then
     raise exception 'That slot is outside workshop hours. Tick "Allow outside normal limits" if you mean it';
   end if;
+end $$;
+
+create or replace function public.check_booking_limits(p_request public.requests, p_start timestamptz, p_end timestamptz)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.check_opening_hours(p_request.facility_id, p_start, p_end);
 end $$;
 
 drop function if exists public.review_request(uuid, text, text, uuid, timestamptz, timestamptz);
@@ -761,7 +806,7 @@ begin
   if not public.is_incharge() then raise exception 'Only the workshop in-charge can review requests'; end if;
   if length(p_note) > 2000 then raise exception 'Shorten the note to 2000 characters or fewer'; end if;
   select * into v_req from public.requests where id = p_request_id for update;
-  if not found then raise exception 'Request not found'; end if;
+  if not found or not public.manages_facility(v_req.facility_id) then raise exception 'Request not found'; end if;
   if v_req.student_id = auth.uid() then raise exception 'You cannot review your own request'; end if;
   if v_req.status not in ('pending_approval', 'scheduled') then
     raise exception 'This request is not waiting for the in-charge';
@@ -771,18 +816,19 @@ begin
   end if;
 
   if p_decision = 'approve' then
-    if p_operator_id is null then raise exception 'Choose an operator for this job'; end if;
+    -- machine_id never changes, so it is safe to read before locking.
+    select * into v_machine from public.machines where id = v_req.machine_id for share;
+    if p_operator_id is null and v_machine.needs_operator then raise exception 'Choose an operator for this job'; end if;
     if p_start is null or p_end is null or p_end <= p_start then
       raise exception 'Choose a start and end time for this job';
     end if;
     if p_start < now() - interval '5 minutes' then raise exception 'That start time has already passed'; end if;
     if p_end - p_start > interval '7 days' then raise exception 'A booking cannot be longer than 7 days'; end if;
     if p_start > now() + interval '1 year' then raise exception 'That date is too far ahead'; end if;
-    perform 1 from public.profiles where id = p_operator_id and role = 'operator' for share;
-    if not found then raise exception 'That person is not a machine operator'; end if;
+    if p_operator_id is not null and not exists (select 1 from public.profiles where id = p_operator_id and role = 'operator') then
+      raise exception 'That person is not a machine operator';
+    end if;
 
-    -- Shared lock: the machine cannot be taken down while this is being booked.
-    select * into v_machine from public.machines where id = v_req.machine_id for share;
     if not v_machine.active then raise exception 'This machine has been taken out of service'; end if;
     if v_machine.status in ('maintenance', 'out_of_service') and (v_machine.down_until is null or p_start < v_machine.down_until) then
       raise exception 'This machine is down. %', case when v_machine.down_until is null
@@ -831,7 +877,7 @@ begin
   perform public.lock_schedule(true);
   if length(p_note) > 2000 then raise exception 'Shorten the note to 2000 characters or fewer'; end if;
   select * into v_req from public.requests where id = p_request_id
-     and (public.is_incharge() or (operator_id = auth.uid() and public.is_operator())) for update;
+     and (public.manages_facility(facility_id) or (operator_id = auth.uid() and public.is_operator())) for update;
   if not found then raise exception 'This job is not assigned to you'; end if;
   select * into v_machine from public.machines where id = v_req.machine_id for update;
 
@@ -885,7 +931,7 @@ begin
   perform public.lock_schedule(true);
   if length(p_note) > 2000 then raise exception 'Shorten the note to 2000 characters or fewer'; end if;
   select * into v_req from public.requests where id = p_request_id
-     and (public.is_incharge() or (operator_id = auth.uid() and public.is_operator())) for update;
+     and (public.manages_facility(facility_id) or (operator_id = auth.uid() and public.is_operator())) for update;
   if not found then raise exception 'Only the in-charge or the job''s operator can mark a no-show'; end if;
   if v_req.status <> 'scheduled' then raise exception 'Only a scheduled job that has not started can be a no-show'; end if;
   if v_req.scheduled_start > now() then raise exception 'The slot has not started yet'; end if;
@@ -911,7 +957,7 @@ language plpgsql security definer set search_path = '' as $$
 declare v_row public.machines; v_status public.machine_status := p_status; v_down boolean;
 begin
   perform public.lock_schedule(true);
-  if not (public.is_incharge() or (public.is_operator() and exists (
+  if not (public.manages_facility((select facility_id from public.machines where id = p_machine_id)) or (public.is_operator() and exists (
       select 1 from public.machine_operators where machine_id = p_machine_id and operator_id = auth.uid()))) then
     raise exception 'You are not assigned to this machine';
   end if;
@@ -943,7 +989,7 @@ language plpgsql security definer set search_path = '' as $$
 declare v_row public.machines;
 begin
   perform public.lock_schedule(true);
-  if not public.is_incharge() then raise exception 'Only the workshop in-charge can change machines'; end if;
+  if not public.manages_facility((select facility_id from public.machines where id = p_machine_id)) then raise exception 'Only the workshop in-charge can change machines'; end if;
   if p_active is null then raise exception 'Choose whether the machine is in service'; end if;
   perform 1 from public.machines where id = p_machine_id for update;
   if not found then raise exception 'Machine not found'; end if;
@@ -967,7 +1013,7 @@ begin
   if not public.is_incharge() then raise exception 'Only the workshop in-charge can add machines'; end if;
   if coalesce(v_code, '') = '' or length(v_code) > 20 then raise exception 'Give the machine a code of up to 20 characters'; end if;
   if coalesce(trim(p_name), '') = '' or length(trim(p_name)) > 120 then raise exception 'Give the machine a name of up to 120 characters'; end if;
-  if not exists (select 1 from public.facilities where id = p_facility_id) then raise exception 'Choose a facility for the machine'; end if;
+  if not public.manages_facility(p_facility_id) then raise exception 'Choose one of your facilities for the machine'; end if;
   if length(p_category) > 80 or length(p_description) > 1000 then raise exception 'Shorten the category or description'; end if;
   insert into public.machines (facility_id, code, name, category, description, sort_order)
   values (p_facility_id, v_code, trim(p_name), nullif(trim(p_category), ''), nullif(trim(p_description), ''), 500)
@@ -981,7 +1027,7 @@ create or replace function public.assign_operator(p_machine_id uuid, p_operator_
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   perform public.lock_schedule(true);
-  if not public.is_incharge() then raise exception 'Only the workshop in-charge can assign operators'; end if;
+  if not public.manages_facility((select facility_id from public.machines where id = p_machine_id)) then raise exception 'Only the workshop in-charge can assign operators'; end if;
   perform 1 from public.profiles where id = p_operator_id and role = 'operator' for share;
   if not found then raise exception 'That person is not a machine operator'; end if;
   insert into public.machine_operators (machine_id, operator_id) values (p_machine_id, p_operator_id) on conflict do nothing;
@@ -990,7 +1036,7 @@ end $$;
 create or replace function public.unassign_operator(p_machine_id uuid, p_operator_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
-  if not public.is_incharge() then raise exception 'Only the workshop in-charge can assign operators'; end if;
+  if not public.manages_facility((select facility_id from public.machines where id = p_machine_id)) then raise exception 'Only the workshop in-charge can assign operators'; end if;
   delete from public.machine_operators where machine_id = p_machine_id and operator_id = p_operator_id;
 end $$;
 
@@ -1001,7 +1047,7 @@ language plpgsql security definer set search_path = '' as $$
 declare v_old public.profiles; v_row public.profiles;
 begin
   perform public.lock_schedule(true);
-  if not public.is_incharge() then raise exception 'Only the workshop in-charge can manage staff'; end if;
+  if not public.is_head() then raise exception 'Only the workshop in-charge can manage staff'; end if;
   if p_role is null or p_role not in ('operator', 'faculty', 'student') then
     raise exception 'You can only add or remove operators and faculty here';
   end if;
@@ -1064,6 +1110,20 @@ end $$;
 drop trigger if exists profiles_release_before_delete on public.profiles;
 create trigger profiles_release_before_delete before delete on public.profiles
   for each row execute function public.release_before_delete();
+
+-- Tell the people who run the facility the request is for (and the head in-charge).
+create or replace function public.notify_facility(p_facility_id uuid, p_request uuid, p_title text, p_body text)
+returns void language sql security definer set search_path = '' as $$
+  insert into public.notifications (user_id, request_id, title, body, link)
+  select p.id, p_request, p_title, p_body, '#/incharge' from public.profiles p
+   where p.role in ('incharge', 'admin')
+     and (p_facility_id is null or not exists (select 1 from public.facility_incharges where profile_id = p.id)
+          or exists (select 1 from public.facility_incharges where profile_id = p.id and facility_id = p_facility_id))
+$$;
+create or replace function public.notify_incharges(p_request uuid, p_title text, p_body text)
+returns void language sql security definer set search_path = '' as $$
+  select public.notify_facility((select facility_id from public.requests where id = p_request), p_request, p_title, p_body)
+$$;
 
 -- Tell the student when a booked or running job goes back to the in-charge, and
 -- both operators when a job changes hands.
@@ -1193,7 +1253,7 @@ alter default privileges revoke execute on functions from public;
 do $$
 declare f record;
   v_signed_in text[] := array[
-    'mfa_ok', 'has_role', 'is_staff', 'is_incharge', 'is_operator', 'is_faculty',
+    'mfa_ok', 'has_role', 'is_staff', 'is_incharge', 'is_head', 'my_facility_ids', 'manages_facility', 'is_operator', 'is_faculty',
     'my_contacts',
     'owns_request', 'approves_request', 'owns_grouping', 'in_published_grouping',
     'list_faculty', 'class_roster', 'my_class_groups',
@@ -1206,7 +1266,7 @@ declare f record;
     'write_audit', 'audit_profile', 'audit_machine', 'audit_machine_operator', 'audit_request',
     'enforce_signup_email', 'sync_profile_email', 'link_faculty_requests',
     'profiles_faculty_sync', 'resolve_guide', 'guide_ok', 'guard_profile', 'check_request_input',
-    'release_jobs', 'release_guide', 'release_before_delete', 'lock_schedule', 'next_request_ref', 'audit_rules', 'check_booking_limits', 'notify', 'notify_incharges', 'notify_request_change', 'notify_job_released',
+    'release_jobs', 'release_guide', 'release_before_delete', 'lock_schedule', 'next_request_ref', 'audit_rules', 'check_opening_hours', 'check_booking_limits', 'notify', 'notify_facility', 'notify_incharges', 'notify_request_change', 'notify_job_released',
     'guard_grouping', 'touch_updated_at'];
 begin
   for f in select p.oid::regprocedure as sig, p.proname from pg_proc p

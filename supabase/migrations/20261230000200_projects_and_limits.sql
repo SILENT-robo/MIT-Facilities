@@ -35,7 +35,7 @@ declare
     'no_show_grace_minutes', 'early_start_minutes', 'max_open_machines', 'weekly_hours', 'max_projects_per_student',
     'max_project_members', 'no_show_limit', 'no_show_window_days', 'no_show_pause_days', 'offer_hours', 'stale_days'];
 begin
-  if not public.is_incharge() then raise exception 'Only the workshop in-charge can change the limits'; end if;
+  if not public.is_head() then raise exception 'Only the workshop in-charge can change the limits'; end if;
   if p_changes is null or jsonb_typeof(p_changes) <> 'object' then raise exception 'Nothing to change'; end if;
   for k in select jsonb_object_keys(p_changes) loop
     if not (k = any (v_allowed)) then raise exception 'That setting cannot be changed here'; end if;
@@ -342,7 +342,7 @@ $$;
 create or replace function public.lift_pause(p_student_id uuid default null, p_project_id uuid default null)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
-  if not public.is_incharge() then raise exception 'Only the workshop in-charge can lift a pause'; end if;
+  if not public.is_head() then raise exception 'Only the workshop in-charge can lift a pause'; end if;
   if p_student_id is null and p_project_id is null then raise exception 'Choose a student or a project'; end if;
   update public.profiles set no_show_cleared_at = now() where id = p_student_id;
   update public.projects set no_show_cleared_at = now() where id = p_project_id;
@@ -417,7 +417,7 @@ language sql stable security definer set search_path = '' as $$
     union all
     select null, j.id, j.title, null, public.pause_until(null, j.id) from public.projects j
      where j.status <> 'closed' and exists (select 1 from public.requests r where r.project_id = j.id and r.status = 'no_show')
-  ) q where q.until is not null and public.is_incharge()
+  ) q where q.until is not null and public.is_head()
 $$;
 
 -- =====================================================================
@@ -569,7 +569,7 @@ begin
   perform public.lock_schedule(true);
   if not public.is_incharge() then raise exception 'Only the workshop in-charge can change a guide'; end if;
   select * into v_req from public.requests where id = p_request_id for update;
-  if not found then raise exception 'Request not found'; end if;
+  if not found or not public.manages_facility(v_req.facility_id) then raise exception 'Request not found'; end if;
   if v_req.status not in ('faculty_review', 'changes_requested') then
     raise exception 'The guide can only be changed before they have approved';
   end if;
@@ -617,15 +617,11 @@ create or replace function public.check_booking_limits(p_request public.requests
 returns void language plpgsql security definer set search_path = '' as $$
 declare
   v_rules public.booking_rules; v_total numeric;
-  v_from timestamp := p_start at time zone 'Asia/Kolkata'; v_to timestamp := p_end at time zone 'Asia/Kolkata';
 begin
   -- One at a time per project, so two bookings cannot both fit under the limit.
   perform 1 from public.projects where id = p_request.project_id for update;
   select * into v_rules from public.booking_rules;
-  if v_from::date <> v_to::date or v_from::time < v_rules.open_time or v_to::time > v_rules.close_time
-     or extract(dow from v_from)::integer = any (v_rules.closed_weekdays) then
-    raise exception 'That slot is outside workshop hours. Tick "Allow outside normal limits" if you mean it';
-  end if;
+  perform public.check_opening_hours(p_request.facility_id, p_start, p_end);
   v_total := public.hours_in_week(p_request.project_id, p_request.student_id, p_start, p_request.id)
              + extract(epoch from (p_end - p_start)) / 3600;
   if v_total > v_rules.weekly_hours then
@@ -644,7 +640,7 @@ create table if not exists public.slot_offers (
   id uuid primary key default gen_random_uuid(),
   request_id uuid not null references public.requests (id) on delete cascade,
   machine_id uuid not null references public.machines (id) on delete cascade,
-  operator_id uuid not null references public.profiles (id) on delete cascade,
+  operator_id uuid references public.profiles (id) on delete cascade,   -- null for rooms and machines that need no operator
   during tstzrange not null,
   status text not null default 'open' check (status in ('open', 'accepted', 'declined', 'expired', 'withdrawn')),
   expires_at timestamptz not null,
@@ -656,7 +652,8 @@ create index if not exists slot_offers_machine_idx on public.slot_offers (machin
 alter table public.slot_offers enable row level security;
 drop policy if exists slot_offers_read on public.slot_offers;
 create policy slot_offers_read on public.slot_offers for select to authenticated
-  using ((select public.is_incharge()) or public.owns_request(request_id));
+  using (public.owns_request(request_id)
+         or machine_id in (select id from public.machines where facility_id in (select public.my_facility_ids())));
 
 create or replace function public.offer_slot(p_machine_id uuid, p_operator_id uuid, p_start timestamptz, p_end timestamptz)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -670,7 +667,8 @@ begin
   if exists (select 1 from public.bookings where machine_id = p_machine_id and during && v_during) then return; end if;
   v_when := to_char(p_start at time zone 'Asia/Kolkata', 'DD Mon YYYY, HH12:MI AM');
 
-  if exists (select 1 from public.profiles where id = p_operator_id and role = 'operator')
+  if (exists (select 1 from public.profiles where id = p_operator_id and role = 'operator')
+      or (p_operator_id is null and not v_machine.needs_operator))
      and not exists (select 1 from public.bookings where operator_id = p_operator_id and during && v_during) then
     select r.* into v_req from public.requests r
      where r.machine_id = p_machine_id and r.status = 'scheduled'
@@ -692,7 +690,7 @@ begin
 
   select count(*) into v_waiting from public.requests where machine_id = p_machine_id and status = 'pending_approval';
   if v_waiting > 0 then
-    perform public.notify_incharges(null, 'A slot is free on ' || coalesce(v_machine.code || ' ', '') || v_machine.name,
+    perform public.notify_facility(v_machine.facility_id, null, 'A slot is free on ' || coalesce(v_machine.code || ' ', '') || v_machine.name,
       v_when || '. ' || v_waiting || case when v_waiting = 1 then ' request is' else ' requests are' end || ' waiting for this machine.');
   end if;
 end $$;
@@ -706,6 +704,7 @@ declare o record;
 begin
   -- Nothing to do is the usual case, so look before taking the lock.
   if not exists (select 1 from public.slot_offers where status = 'open' and expires_at <= now())
+     and not exists (select 1 from public.requests where status = 'scheduled' and operator_id is null and scheduled_end <= now() - interval '1 day')
      and not exists (select 1 from public.requests where status = 'changes_requested'
        and updated_at < now() - make_interval(days => (select stale_days from public.booking_rules))) then return; end if;
   perform public.lock_schedule(true);
@@ -715,6 +714,10 @@ begin
   loop
     perform public.offer_slot(o.machine_id, o.operator_id, lower(o.during), upper(o.during));
   end loop;
+  -- Rooms and other bookings without an operator finish by themselves. The day's
+  -- grace leaves the in-charge time to mark a no-show.
+  update public.requests set status = 'completed', started_at = scheduled_start, completed_at = scheduled_end
+   where status = 'scheduled' and operator_id is null and scheduled_end <= now() - interval '1 day';
   update public.requests set status = 'cancelled',
          incharge_note = 'Cancelled automatically because the changes asked for were not sent in time.'
    where id in (select id from public.requests where status = 'changes_requested'
@@ -756,7 +759,8 @@ begin
   select * into v_m from public.machines where id = v_o.machine_id for share;
   v_end := lower(v_o.during) + (v_r.scheduled_end - v_r.scheduled_start);
   if not v_m.active or v_m.status in ('maintenance', 'out_of_service')
-     or not exists (select 1 from public.profiles where id = v_o.operator_id and role = 'operator') then
+     or not (exists (select 1 from public.profiles where id = v_o.operator_id and role = 'operator')
+             or (v_o.operator_id is null and not v_m.needs_operator)) then
     update public.slot_offers set status = 'withdrawn', decided_at = now() where id = p_offer_id;
     return 'gone';
   end if;
