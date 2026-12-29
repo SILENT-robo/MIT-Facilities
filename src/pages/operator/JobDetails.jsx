@@ -11,7 +11,7 @@ export default function JobDetails({ job }) {
     [prof.detail.label, job.material],
     [prof.quantity.label, job.quantity],
     ['File', job.file_url ? <FileLink r={job} /> : null],
-    ['Faculty guide', job.faculty_guide],
+    ['Faculty guide', job.guide?.full_name || job.faculty_guide],
   ].filter(([, v]) => v !== null && v !== undefined && v !== '');
   return (
     <>

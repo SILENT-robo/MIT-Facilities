@@ -16,7 +16,8 @@ create schema extensions; create schema auth;
 grant usage on schema public, auth, extensions to anon, authenticated, service_role;
 create table auth.users (
   id uuid primary key default gen_random_uuid(), email text unique, raw_user_meta_data jsonb default '{}',
-  email_confirmed_at timestamptz, confirmation_sent_at timestamptz, invited_at timestamptz);
+  encrypted_password text default 'first', email_confirmed_at timestamptz, confirmation_sent_at timestamptz, invited_at timestamptz);
+create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade);
 create table auth.mfa_factors (id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade, status text not null);
 create function auth.jwt() returns jsonb language sql stable as
@@ -41,8 +42,8 @@ export async function createDb({ until } = {}) {
   await apply(files.filter((f) => !until || f < until));
 
   /** Run fn as a signed-in person (or signed out when user is null), through the API roles. */
-  async function as(user, fn, { aal = 'aal1' } = {}) {
-    const claims = user ? JSON.stringify({ sub: user.id, email: user.email, role: 'authenticated', aal }) : '';
+  async function as(user, fn, { aal = 'aal1', session, amr } = {}) {
+    const claims = user ? JSON.stringify({ sub: user.id, email: user.email, role: 'authenticated', aal, session_id: session, amr: amr && [{ method: amr }] }) : '';
     await pg.query('select set_config($1, $2, false)', ['request.jwt.claims', claims]);
     await pg.exec(`set role ${user ? 'authenticated' : 'anon'}`);
     try { return await fn(pg); }
@@ -61,9 +62,9 @@ export async function createDb({ until } = {}) {
   const one = async (sql, params) => (await rows(sql, params))[0];
 
   /** A confirmed account. role is set by hand, the way the first in-charge is. */
-  async function person(email, { role = 'student', name, regNo, confirmed = true, emailed = true } = {}) {
-    const u = await one(`insert into auth.users (email, raw_user_meta_data, confirmation_sent_at)
-      values ($1, $2, $3) returning id, email`, [email, { full_name: name || email.split('@')[0] }, emailed ? new Date() : null]);
+  async function person(email, { role = 'student', name, regNo, confirmed = true } = {}) {
+    const u = await one(`insert into auth.users (email, raw_user_meta_data)
+      values ($1, $2) returning id, email`, [email, { full_name: name || email.split('@')[0] }]);
     if (confirmed) await pg.query('update auth.users set email_confirmed_at = now() where id = $1', [u.id]);
     if (role !== 'student') await pg.query('update public.profiles set role = $2 where id = $1', [u.id, role]);
     if (regNo) await pg.query('update public.profiles set reg_no = $2 where id = $1', [u.id, regNo]);

@@ -30,14 +30,13 @@ $$;
 create or replace function public.update_booking_rules(p_changes jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
-  k text; v_old jsonb;
+  k text;
   v_allowed text[] := array['max_open_per_student', 'max_requests_per_day', 'booking_horizon_days', 'late_cancel_hours',
     'no_show_grace_minutes', 'early_start_minutes', 'max_open_machines', 'weekly_hours', 'max_projects_per_student',
     'max_project_members', 'no_show_limit', 'no_show_window_days', 'no_show_pause_days', 'offer_hours', 'stale_days'];
 begin
   if not public.is_incharge() then raise exception 'Only the workshop in-charge can change the limits'; end if;
   if p_changes is null or jsonb_typeof(p_changes) <> 'object' then raise exception 'Nothing to change'; end if;
-  select to_jsonb(r) into v_old from public.booking_rules r for update;
   for k in select jsonb_object_keys(p_changes) loop
     if not (k = any (v_allowed)) then raise exception 'That setting cannot be changed here'; end if;
     if jsonb_typeof(p_changes -> k) <> 'number' then raise exception 'Enter a number for every limit'; end if;
@@ -47,8 +46,6 @@ begin
       raise exception 'The value for % is outside the allowed range', replace(k, '_', ' ');
     end;
   end loop;
-  perform public.write_audit('rules_changed', 'rules', null, jsonb_build_object('changes', p_changes,
-    'before', (select jsonb_object_agg(key, value) from jsonb_each(v_old) where p_changes ? key)));
   return public.get_booking_rules();
 end $$;
 
@@ -85,7 +82,7 @@ create index if not exists project_members_student_idx on public.project_members
 alter table public.projects enable row level security;
 alter table public.project_members enable row level security;
 alter table public.requests add column if not exists project_id uuid references public.projects (id) on delete restrict;
-create index if not exists requests_project_idx on public.requests (project_id);
+create index if not exists requests_project_idx on public.requests (project_id, status);
 alter table public.profiles add column if not exists no_show_cleared_at timestamptz;
 
 drop trigger if exists projects_touch on public.projects;
@@ -95,15 +92,22 @@ create or replace function public.is_project_member(p_project_id uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.project_members where project_id = p_project_id and student_id = (select auth.uid()))
 $$;
+create or replace function public.my_project_ids()
+returns setof uuid language sql stable security definer set search_path = '' as $$
+  select project_id from public.project_members where student_id = (select auth.uid())
+  union select id from public.projects where guide_id = (select auth.uid()) and (select public.is_faculty())
+$$;
 create or replace function public.can_see_project(p_project_id uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select public.is_project_member(p_project_id) or public.is_incharge()
       or (public.is_faculty() and exists (select 1 from public.projects where id = p_project_id and guide_id = (select auth.uid())))
 $$;
 drop policy if exists projects_read on public.projects;
-create policy projects_read on public.projects for select to authenticated using (public.can_see_project(id));
+create policy projects_read on public.projects for select to authenticated
+  using ((select public.is_incharge()) or id in (select public.my_project_ids()));
 drop policy if exists project_members_read on public.project_members;
-create policy project_members_read on public.project_members for select to authenticated using (public.can_see_project(project_id));
+create policy project_members_read on public.project_members for select to authenticated
+  using ((select public.is_incharge()) or project_id in (select public.my_project_ids()));
 
 create or replace function public.audit_project()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -165,6 +169,7 @@ create or replace function public.create_project(
 language plpgsql security definer set search_path = '' as $$
 declare v_me public.profiles; v_guide record; v_row public.projects; v_max integer; r text;
 begin
+  perform public.lock_schedule(false);
   select * into v_me from public.profiles where id = auth.uid() for update;
   if v_me.role is distinct from 'student' then raise exception 'Only student accounts can start a project'; end if;
   if nullif(trim(v_me.reg_no), '') is null then raise exception 'Add your registration number to your details first'; end if;
@@ -245,6 +250,7 @@ returns public.projects
 language plpgsql security definer set search_path = '' as $$
 declare v_row public.projects;
 begin
+  perform public.lock_schedule(false);
   if not public.is_faculty() then raise exception 'Only faculty can review projects'; end if;
   if p_decision is null or p_decision not in ('confirm', 'decline') then raise exception 'Unknown decision %', p_decision; end if;
   if p_decision = 'decline' and coalesce(trim(p_note), '') = '' then raise exception 'Add a note so the students know why'; end if;
@@ -273,8 +279,9 @@ end $$;
 create or replace function public.set_project_guide(p_project_id uuid, p_guide_email text)
 returns public.projects
 language plpgsql security definer set search_path = '' as $$
-declare v_row public.projects; v_guide record; v_boss boolean := public.is_incharge(); v_student uuid;
+declare v_row public.projects; v_guide record; v_boss boolean := public.is_incharge(); v_old_guide uuid;
 begin
+  perform public.lock_schedule(true);
   perform 1 from public.requests where project_id = p_project_id
      and status in ('faculty_review', 'changes_requested') order by id for update;
   select * into v_row from public.projects where id = p_project_id for update;
@@ -282,7 +289,8 @@ begin
     raise exception 'You cannot change this project''s guide';
   end if;
   if v_row.status = 'closed' then raise exception 'This project is closed'; end if;
-  if not v_boss and (v_row.guide_id is not null or v_row.guide_email is not null) then
+  v_old_guide := v_row.guide_id;
+  if not v_boss and public.guide_ok(v_row.guide_id, v_row.guide_email) then
     raise exception 'Ask the workshop in-charge to change your guide';
   end if;
   select * into v_guide from public.resolve_guide(null, p_guide_email, v_row.created_by);
@@ -294,6 +302,12 @@ begin
   update public.requests set guide_id = v_guide.guide_id, guide_email = v_guide.guide_email, faculty_guide = v_guide.guide_name
    where project_id = p_project_id and status in ('faculty_review', 'changes_requested');
   perform public.notify(v_row.guide_id, null, 'New project to confirm: ' || v_row.title, 'You were named as its faculty guide.', '#/faculty');
+  if v_boss then
+    perform public.notify(v_old_guide, null, 'Project moved to another guide: ' || v_row.title, 'The workshop in-charge changed its faculty guide.', '#/faculty');
+    insert into public.notifications (user_id, title, body, link)
+    select student_id, 'New faculty guide for ' || v_row.title, 'The workshop in-charge set ' || coalesce(v_row.guide_name, v_row.guide_email) || ' as your guide.', '#/student'
+      from public.project_members where project_id = p_project_id;
+  end if;
   return v_row;
 end $$;
 
@@ -356,6 +370,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'id', p.id, 'title', p.title, 'description', p.description, 'deadline', p.deadline, 'status', p.status,
     'guide_id', p.guide_id, 'guide_name', p.guide_name, 'guide_email', p.guide_email, 'guide_note', p.guide_note,
     'created_by', p.created_by, 'created_at', p.created_at,
+    'needs_guide', p.status <> 'closed' and not public.guide_ok(p.guide_id, p.guide_email),
     'paused_until', public.pause_until(null, p.id),
     'members', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'full_name', s.full_name, 'reg_no', s.reg_no,
         'is_me', s.id = (select auth.uid()), 'is_creator', s.id is not distinct from p.created_by) order by m.added_at, s.full_name), '[]')
@@ -413,7 +428,8 @@ drop function if exists public.submit_request(uuid, uuid, text, text, text, inte
 create or replace function public.submit_request(
   p_project_id uuid, p_machine_id uuid, p_title text, p_purpose text, p_material text default null,
   p_quantity integer default null, p_preferred_date date default null, p_est_hours numeric default null,
-  p_file_url text default null, p_file_name text default null
+  p_file_url text default null, p_file_name text default null,
+  p_safety_confirmed boolean default false, p_client_key uuid default null
 ) returns public.requests
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -422,13 +438,17 @@ declare
   v_facility uuid; v_pause timestamptz; v_url text := nullif(trim(p_file_url), ''); v_row public.requests;
   v_open public.request_status[] := array['faculty_review', 'pending_approval', 'changes_requested', 'scheduled', 'in_progress']::public.request_status[];
 begin
+  perform public.lock_schedule(false);
   if v_uid is null then raise exception 'Sign in to submit a request'; end if;
   select * into v_me from public.profiles where id = v_uid for update;
   if v_me.role is distinct from 'student' then raise exception 'Only student accounts can send requests'; end if;
+  -- Already saved by an earlier try whose reply was lost.
+  select * into v_row from public.requests where student_id = v_uid and client_key = p_client_key;
+  if found then return v_row; end if;
   if nullif(trim(v_me.reg_no), '') is null then raise exception 'Add your registration number to your details first'; end if;
-  if coalesce(trim(p_title), '') = '' then raise exception 'Give your job a title'; end if;
+  if p_title is null or p_title !~ '[^[:space:]]' then raise exception 'Give your job a title'; end if;
   if length(trim(p_title)) > 160 then raise exception 'Shorten the title to 160 characters or fewer'; end if;
-  if coalesce(trim(p_purpose), '') = '' then raise exception 'Describe what you need made'; end if;
+  if p_purpose is null or p_purpose !~ '[^[:space:]]' then raise exception 'Describe what you need made'; end if;
   perform public.check_request_input(p_purpose, p_material, p_quantity, p_preferred_date, p_est_hours, p_file_url);
 
   -- Holding the project row makes teammates' requests queue up behind each other,
@@ -436,7 +456,7 @@ begin
   select * into v_project from public.projects where id = p_project_id and public.is_project_member(id) for update;
   if not found then raise exception 'Choose one of your projects'; end if;
   if v_project.status = 'closed' then raise exception 'This project is closed'; end if;
-  if v_project.guide_id is null and v_project.guide_email is null then
+  if not public.guide_ok(v_project.guide_id, v_project.guide_email) then
     raise exception 'This project needs a new faculty guide first';
   end if;
   select * into v_guide from public.resolve_guide(v_project.guide_id, v_project.guide_email, v_uid);
@@ -468,10 +488,11 @@ begin
   if not found then raise exception 'That machine is not accepting requests'; end if;
 
   insert into public.requests (student_id, project_id, facility_id, machine_id, guide_id, guide_email, faculty_guide, title, purpose,
-    material, quantity, preferred_date, est_hours, status, file_url, file_name)
+    material, quantity, preferred_date, est_hours, status, file_url, file_name, safety_confirmed, client_key)
   values (v_uid, v_project.id, v_facility, p_machine_id, v_guide.guide_id, v_guide.guide_email, v_guide.guide_name, trim(p_title), trim(p_purpose),
     nullif(trim(p_material), ''), p_quantity, p_preferred_date, p_est_hours, 'faculty_review',
-    v_url, case when v_url is null then null else left(nullif(trim(p_file_name), ''), 255) end)
+    v_url, case when v_url is null then null else left(nullif(trim(p_file_name), ''), 255) end,
+    coalesce(p_safety_confirmed, false), p_client_key)
   returning * into v_row;
   return v_row;
 end $$;
@@ -500,14 +521,15 @@ create or replace function public.resubmit_request(
 language plpgsql security definer set search_path = '' as $$
 declare v_req public.requests; v_row public.requests; v_project public.projects; v_guide record;
 begin
+  perform public.lock_schedule(false);
   select * into v_req from public.requests where id = p_request_id and student_id = auth.uid() for update;
   if not found or v_req.status <> 'changes_requested' then raise exception 'This request is not waiting for changes'; end if;
   perform public.check_request_input(p_purpose, p_material, null, p_preferred_date, p_est_hours, p_file_url);
   if v_req.project_id is not null then
     select * into v_project from public.projects where id = v_req.project_id;
-    if v_project.guide_email is null then raise exception 'This project needs a new faculty guide first'; end if;
+    if not public.guide_ok(v_project.guide_id, v_project.guide_email) then raise exception 'This project needs a new faculty guide first'; end if;
     select * into v_guide from public.resolve_guide(v_project.guide_id, v_project.guide_email, auth.uid());
-  elsif v_req.guide_id is null and v_req.guide_email is null then
+  elsif not public.guide_ok(v_req.guide_id, v_req.guide_email) then
     select * into v_guide from public.resolve_guide(null, p_guide_email, auth.uid());
   else
     select * into v_guide from public.resolve_guide(v_req.guide_id, v_req.guide_email, auth.uid());
@@ -545,6 +567,7 @@ returns public.requests
 language plpgsql security definer set search_path = '' as $$
 declare v_req public.requests; v_row public.requests; v_guide record;
 begin
+  perform public.lock_schedule(true);
   if not public.is_incharge() then raise exception 'Only the workshop in-charge can change a guide'; end if;
   select * into v_req from public.requests where id = p_request_id for update;
   if not found then raise exception 'Request not found'; end if;
@@ -634,7 +657,7 @@ create index if not exists slot_offers_machine_idx on public.slot_offers (machin
 alter table public.slot_offers enable row level security;
 drop policy if exists slot_offers_read on public.slot_offers;
 create policy slot_offers_read on public.slot_offers for select to authenticated
-  using (public.owns_request(request_id) or public.is_incharge());
+  using ((select public.is_incharge()) or public.owns_request(request_id));
 
 create or replace function public.offer_slot(p_machine_id uuid, p_operator_id uuid, p_start timestamptz, p_end timestamptz)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -682,7 +705,11 @@ create or replace function public.run_housekeeping()
 returns void language plpgsql security definer set search_path = '' as $$
 declare o record;
 begin
-  if not pg_try_advisory_xact_lock(hashtextextended('housekeeping', 0)) then return; end if;
+  -- Nothing to do is the usual case, so look before taking the lock.
+  if not exists (select 1 from public.slot_offers where status = 'open' and expires_at <= now())
+     and not exists (select 1 from public.requests where status = 'changes_requested'
+       and updated_at < now() - make_interval(days => (select stale_days from public.booking_rules))) then return; end if;
+  perform public.lock_schedule(true);
   for o in
     update public.slot_offers set status = 'expired', decided_at = now()
      where status = 'open' and expires_at <= now() returning *
@@ -712,6 +739,7 @@ create or replace function public.respond_slot_offer(p_offer_id uuid, p_accept b
 returns text language plpgsql security definer set search_path = '' as $$
 declare v_o public.slot_offers; v_r public.requests; v_m public.machines; v_end timestamptz;
 begin
+  perform public.lock_schedule(true);
   if p_accept is null then raise exception 'Choose whether to take the slot'; end if;
   -- The request first, then the offer: the same order everything else uses.
   select r.* into v_r from public.requests r join public.slot_offers o on o.request_id = r.id
@@ -801,7 +829,7 @@ end $$;
 
 do $$
 declare f record;
-  v_signed_in text[] := array['get_booking_rules', 'update_booking_rules', 'is_project_member', 'can_see_project',
+  v_signed_in text[] := array['get_booking_rules', 'update_booking_rules', 'is_project_member', 'my_project_ids', 'can_see_project',
     'create_project', 'add_project_member', 'remove_project_member', 'close_project', 'review_project', 'set_project_guide',
     'lift_pause', 'my_projects', 'project_details', 'my_pause', 'list_pauses', 'submit_request', 'my_slot_offers', 'respond_slot_offer'];
   v_internal text[] := array['audit_project', 'audit_project_member', 'add_member_by_reg_no', 'pause_until', 'hours_in_week',

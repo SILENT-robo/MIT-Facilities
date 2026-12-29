@@ -11,6 +11,7 @@ import {
 import { REQUEST_STATUS, fmtDateTime, todayISO } from '../../lib/format.js';
 import { istTime, toISO } from './time.js';
 import { requestProfile } from '../../lib/requestProfiles.js';
+import { slotLabel } from '../../components/slots.js';
 
 const VIEWS = [
   { id: 'month', label: 'Month' },
@@ -55,7 +56,7 @@ export default function Calendar({ requests, machines, onReschedule }) {
   const today = todayISO();
 
   const { first, last } = useMemo(() => rangeOf(view, anchor), [view, anchor]);
-  const { data: rows, error } = useLiveQuery(
+  const { data: rows, error, loading } = useLiveQuery(
     () => listBookings({ from: toISO(first, '00:00'), to: toISO(addDays(last, 1), '00:00') }),
     ['bookings', 'requests', 'machines'], [first, last],
   );
@@ -122,7 +123,9 @@ export default function Calendar({ requests, machines, onReschedule }) {
         </div>
       </div>
 
-      {error && <Notice kind="error">{error}</Notice>}
+      {error && (
+        <Notice kind="error">{rows ? `Could not refresh the calendar just now, so it may be out of date: ${error}` : `Could not load the calendar: ${error}`}</Notice>
+      )}
 
       <div className="load-key" aria-label="Colour key">
         <span className="load-free">Mostly free</span>
@@ -134,7 +137,8 @@ export default function Calendar({ requests, machines, onReschedule }) {
         <p className="ic-muted ic-cal-note">Each day takes the colour of its busiest machine, out of {HOURS_PER_DAY} workshop hours (9:00 to 17:00). Open a day to see every machine.</p>
       )}
 
-      {!rows ? <p className="loading">Loading the calendar</p> : (
+      {loading && !rows && <p className="loading" role="status">Loading the calendar</p>}
+      {rows && (
         <>
           {view === 'month' && (
             <MonthView
@@ -296,9 +300,15 @@ function WeekView({ first, today, machines, showAll, byMachineDay, reqById, onDa
 
 function DayView({ dkey, machines, showAll, byMachineDay, reqById, onOpen }) {
   const rows = rowsFor(machines, showAll, byMachineDay, [dkey]);
-  const hours = Array.from({ length: HOURS_PER_DAY }, (_, i) => OPEN_HOUR + i);
-  const open = keyToDate(dkey).getTime() + OPEN_HOUR * 36e5;
-  const span = HOURS_PER_DAY * 36e5;
+  // Workshop hours, stretched to fit anything booked outside them.
+  const midnight = keyToDate(dkey).getTime();
+  const booked = rows.flatMap((m) => byMachineDay[m.id]?.[dkey] || []);
+  const firstHour = Math.min(OPEN_HOUR, ...booked.map((s) => Math.floor((s.start.getTime() - midnight) / 36e5)));
+  const lastHour = Math.max(OPEN_HOUR + HOURS_PER_DAY, ...booked.map((s) => Math.ceil((s.end.getTime() - midnight) / 36e5)));
+  const hours = Array.from({ length: lastHour - firstHour }, (_, i) => firstHour + i);
+  const columns = { gridTemplateColumns: `repeat(${hours.length}, 1fr)` };
+  const open = midnight + firstHour * 36e5;
+  const span = hours.length * 36e5;
   return (
     <>
       {isClosed(dkey) && <p className="ic-muted">The workshop is closed on Sundays.</p>}
@@ -309,7 +319,7 @@ function DayView({ dkey, machines, showAll, byMachineDay, reqById, onOpen }) {
           <div className="ic-tt" role="list" aria-label={`Timetable for ${fmtKey(dkey, { weekday: 'long', day: 'numeric', month: 'long' })}`}>
             <div className="ic-tt-row ic-tt-head" aria-hidden="true">
               <div className="ic-tt-label">Machine</div>
-              <div className="ic-tt-track">
+              <div className="ic-tt-track" style={columns}>
                 {hours.map((h) => <span key={h} className="ic-tt-hour">{`${String(h).padStart(2, '0')}:00`}</span>)}
               </div>
             </div>
@@ -323,7 +333,7 @@ function DayView({ dkey, machines, showAll, byMachineDay, reqById, onOpen }) {
                     <span className="ic-muted">{m.name}</span>
                     <span className={`ic-tt-level load-${level}`}>{levelLabel(dkey, level)}</span>
                   </div>
-                  <div className="ic-tt-track">
+                  <div className="ic-tt-track" style={columns}>
                     {hours.map((h) => <span key={h} className="ic-tt-line" aria-hidden="true" />)}
                     {slots.map((s, i) => {
                       const req = reqById.get(s.request_id);
@@ -372,7 +382,7 @@ function Detail({ d, machine }) {
       <dl className="ic-facts ic-detail">
         <div><dt>Job</dt><dd>{req.title}</dd></div>
         <div><dt>Machine</dt><dd>{machine ? `${machine.code} ${machine.name}` : 'Unknown'}</dd></div>
-        <div><dt>Time</dt><dd>{dayKey(slot.start)} {slotText(slot)}</dd></div>
+        <div><dt>Time</dt><dd>{req.scheduled_start ? slotLabel(req.scheduled_start, req.scheduled_end) : `${dayKey(slot.start)} ${slotText(slot)}`}</dd></div>
         <div><dt>Student</dt><dd>{s.full_name || 'Name not given'}{s.reg_no ? `, ${s.reg_no}` : ''}</dd></div>
         <div><dt>Operator</dt><dd>{req.operator?.full_name || 'Not assigned'}</dd></div>
         <div><dt>Faculty guide</dt><dd>{req.guide?.full_name || req.faculty_guide || 'Not given'}</dd></div>

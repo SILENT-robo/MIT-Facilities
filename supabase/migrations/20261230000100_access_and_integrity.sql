@@ -68,6 +68,9 @@ begin
     perform public.write_audit('role_changed', 'profile', new.id,
       jsonb_build_object('email', new.email, 'from', old.role, 'to', new.role));
   end if;
+  if new.email is distinct from old.email then
+    perform public.write_audit('email_changed', 'profile', new.id, jsonb_build_object('from', old.email, 'to', new.email));
+  end if;
   if new.reg_no is distinct from old.reg_no then
     perform public.write_audit('reg_no_changed', 'profile', new.id,
       jsonb_build_object('email', new.email, 'from', old.reg_no, 'to', new.reg_no));
@@ -78,15 +81,30 @@ drop trigger if exists profiles_audit on public.profiles;
 create trigger profiles_audit after update on public.profiles
   for each row execute function public.audit_profile();
 
+alter table public.machines add column if not exists down_until timestamptz;
+create or replace function public.audit_rules()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.write_audit('rules_changed', 'rules', null, (
+    select jsonb_object_agg(n.key, jsonb_build_object('from', o.value, 'to', n.value))
+      from jsonb_each(to_jsonb(new)) n join jsonb_each(to_jsonb(old)) o using (key)
+     where n.value is distinct from o.value and n.key <> 'updated_at'));
+  return null;
+end $$;
+drop trigger if exists booking_rules_audit on public.booking_rules;
+create trigger booking_rules_audit after update on public.booking_rules
+  for each row when (to_jsonb(new) - 'updated_at' is distinct from to_jsonb(old) - 'updated_at') execute function public.audit_rules();
+
 create or replace function public.audit_machine()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op = 'INSERT' then
     perform public.write_audit('machine_added', 'machine', new.id, jsonb_build_object('code', new.code));
-  elsif new.status is distinct from old.status or new.active is distinct from old.active then
+  elsif new.status is distinct from old.status or new.active is distinct from old.active
+     or new.status_note is distinct from old.status_note or new.down_until is distinct from old.down_until then
     perform public.write_audit('machine_changed', 'machine', new.id, jsonb_build_object('code', new.code,
       'status_from', old.status, 'status_to', new.status, 'active_from', old.active, 'active_to', new.active,
-      'note', new.status_note));
+      'note', new.status_note, 'back_by', new.down_until));
   end if;
   return null;
 end $$;
@@ -114,10 +132,10 @@ begin
   if tg_op = 'INSERT' then
     perform public.write_audit('request_sent', 'request', new.id, jsonb_build_object('ref', new.ref_code, 'to', new.status));
   elsif new.status is distinct from old.status or new.operator_id is distinct from old.operator_id
-     or new.guide_id is distinct from old.guide_id
+     or new.guide_id is distinct from old.guide_id or new.guide_email is distinct from old.guide_email
      or new.scheduled_start is distinct from old.scheduled_start or new.scheduled_end is distinct from old.scheduled_end then
     perform public.write_audit('request_changed', 'request', new.id, jsonb_build_object('ref', new.ref_code,
-      'from', old.status, 'to', new.status, 'operator_id', new.operator_id, 'guide_id', new.guide_id,
+      'from', old.status, 'to', new.status, 'operator_id', new.operator_id, 'guide', new.guide_email,
       'start', new.scheduled_start, 'end', new.scheduled_end));
   end if;
   return null;
@@ -127,15 +145,19 @@ create trigger requests_audit after insert or update on public.requests
   for each row execute function public.audit_request();
 
 -- =====================================================================
--- 3. Role helpers. A session counts as staff only if it has passed two-step
---    sign-in whenever that person has set it up (or the rules demand it).
+-- 3. Role helpers. A session counts as staff only if it still exists (signing
+--    out ends it at once) and has passed two-step sign-in whenever that person
+--    has set it up, or the rules demand it.
 -- =====================================================================
 create or replace function public.mfa_ok()
 returns boolean language sql stable security definer set search_path = '' as $$
-  select coalesce((select auth.jwt()) ->> 'aal', 'aal1') = 'aal2'
-      or (not coalesce((select require_staff_mfa from public.booking_rules), false)
-          and not exists (select 1 from auth.mfa_factors
-                           where user_id = (select auth.uid()) and status = 'verified'))
+  select ((select auth.jwt()) ->> 'session_id' is null
+          or exists (select 1 from auth.sessions where id = ((select auth.jwt()) ->> 'session_id')::uuid
+                                                   and user_id = (select auth.uid())))
+     and (coalesce((select auth.jwt()) ->> 'aal', 'aal1') = 'aal2'
+          or (not coalesce((select require_staff_mfa from public.booking_rules), false)
+              and not exists (select 1 from auth.mfa_factors
+                               where user_id = (select auth.uid()) and status = 'verified')))
 $$;
 
 create or replace function public.is_staff()
@@ -159,8 +181,25 @@ returns boolean language sql stable security definer set search_path = '' as $$
                   where id = (select auth.uid()) and role = 'faculty') and public.mfa_ok()
 $$;
 
+-- Actions that change who works, which machines run or what is booked take this
+-- lock alone; sending and approving requests share it. Every function takes it
+-- first, so two of them can never wait on each other in a circle, and nobody can
+-- be booked, removed or named as guide halfway through another change.
+-- Each hold lasts a few milliseconds.
+create or replace function public.lock_schedule(p_alone boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if p_alone then perform pg_advisory_xact_lock(hashtextextended('schedule', 0));
+  else perform pg_advisory_xact_lock_shared(hashtextextended('schedule', 0)); end if;
+end $$;
+
+create or replace function public.has_role(r public.user_role)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles where id = (select auth.uid()) and role = r) and (r = 'student' or public.mfa_ok())
+$$;
+
 drop policy if exists audit_log_read on public.audit_log;
-create policy audit_log_read on public.audit_log for select to authenticated using (public.is_incharge());
+create policy audit_log_read on public.audit_log for select to authenticated using ((select public.is_incharge()));
 
 -- =====================================================================
 -- 4. Sign-up: college addresses only. Enforced on auth.users itself, so it
@@ -170,7 +209,7 @@ create or replace function public.signup_email_allowed(p_email text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select coalesce((
     select lower(trim(p_email)) = any (r.allowed_emails)
-        or (lower(trim(p_email)) ~ '^[^@[:space:]]+@[^@[:space:]]+$'
+        or (lower(trim(p_email)) ~ '^[a-z0-9][a-z0-9._%+''-]*@[a-z0-9.-]+$'
             and split_part(lower(trim(p_email)), '@', 2) = any (r.allowed_email_domains))
       from public.booking_rules r), false)
 $$;
@@ -179,7 +218,7 @@ create or replace function public.enforce_signup_email()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op = 'UPDATE' and lower(new.email) is not distinct from lower(old.email) then return new; end if;
-  if not public.signup_email_allowed(new.email) then
+  if new.email is distinct from trim(new.email) or not public.signup_email_allowed(new.email) then
     raise exception 'Use your Manipal college email address';
   end if;
   return new;
@@ -202,38 +241,90 @@ create trigger sync_profile_email after update of email on auth.users
 -- =====================================================================
 -- 5. Faculty access
 -- =====================================================================
-alter table public.profiles add column if not exists faculty_revoked_at timestamptz;
+-- Kept by address, so a new account with the same address does not undo a removal.
+create table if not exists public.faculty_removals (
+  email text primary key check (email = lower(email)),
+  removed_at timestamptz not null default now()
+);
+alter table public.faculty_removals enable row level security;  -- no policies: only the functions below use it
 
--- Promote only when the address was proven by a confirmation or invite email.
--- If "Confirm email" is ever switched off, accounts are confirmed without any
--- email being sent, and this then promotes nobody.
-create or replace function public.claim_faculty_role(p_user uuid)
-returns void language plpgsql security definer set search_path = '' as $$
+-- A directory professor turns their own account into a faculty account by opening
+-- a link sent to their mailbox and then choosing a new password in that session.
+-- Both steps matter: whoever created the account may not be the mailbox owner.
+drop trigger if exists on_auth_user_confirmed on auth.users;
+drop function if exists public.auth_user_confirmed();
+drop trigger if exists profiles_faculty_sync on public.profiles;
+drop function if exists public.claim_faculty_role(uuid);
+
+create table if not exists public.faculty_claims (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  password_mark text not null,
+  started_at timestamptz not null default now()
+);
+alter table public.faculty_claims enable row level security;  -- no policies: only the function below uses it
+
+-- p_step: 'check', 'begin' (before setting the password) or 'finish' (after).
+-- Returns 'none' (nothing to claim), 'email_link' (open the link we email you),
+-- 'password' (now choose a password) or 'done'.
+create or replace function public.claim_faculty_access(p_step text default 'check')
+returns text language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid uuid := auth.uid(); v_user auth.users; v_me public.profiles; v_mark text;
+  v_session text := auth.jwt() ->> 'session_id';
 begin
-  update public.profiles p set role = 'faculty'
-   where p.id = p_user and p.role = 'student' and p.faculty_revoked_at is null
-     and exists (select 1 from public.faculty_directory d where d.email = lower(p.email))
-     and exists (select 1 from auth.users u
-                  where u.id = p_user and lower(u.email) = lower(p.email)
-                    and u.email_confirmed_at is not null
-                    and coalesce(u.confirmation_sent_at, u.invited_at) is not null);
+  if p_step = 'finish' then perform public.lock_schedule(true); end if;
+  select * into v_me from public.profiles where id = v_uid for update;
+  select * into v_user from auth.users where id = v_uid;
+  if v_me.role is distinct from 'student' or v_user.email_confirmed_at is null
+     or lower(v_user.email) is distinct from lower(v_me.email)
+     or exists (select 1 from public.faculty_removals where email = lower(v_user.email))
+     or not exists (select 1 from public.faculty_directory where email = lower(v_user.email)) then
+    return 'none';
+  end if;
+  if v_session is null or not exists (select 1 from auth.sessions where id = v_session::uuid and user_id = v_uid)
+     or not exists (select 1 from jsonb_array_elements(case jsonb_typeof(auth.jwt() -> 'amr') when 'array' then auth.jwt() -> 'amr' else '[]' end) m
+                     where m ->> 'method' in ('otp', 'magiclink', 'recovery', 'invite', 'email/signup')) then
+    return 'email_link';
+  end if;
+  v_mark := md5(coalesce(v_user.encrypted_password, ''));
+  if p_step = 'begin' then
+    insert into public.faculty_claims (user_id, password_mark) values (v_uid, v_mark)
+    on conflict (user_id) do update set password_mark = excluded.password_mark, started_at = now();
+    return 'password';
+  end if;
+  if p_step is distinct from 'finish'
+     or not exists (select 1 from public.faculty_claims where user_id = v_uid and password_mark <> v_mark and started_at > now() - interval '1 hour') then
+    return 'password';
+  end if;
+  if exists (select 1 from public.requests where student_id = v_uid
+      and status in ('faculty_review', 'pending_approval', 'changes_requested', 'scheduled', 'in_progress')) then
+    raise exception 'Finish or cancel your open requests as a student first';
+  end if;
+  -- Sign out every other device, including anyone who knew the old password.
+  delete from auth.sessions where user_id = v_uid and id <> v_session::uuid;
+  delete from public.faculty_claims where user_id = v_uid;
+  update public.profiles set role = 'faculty' where id = v_uid;
+  return 'done';
 end $$;
 
--- Claims happen once, when the account is created or confirmed. A later role
--- change never re-claims; it only links requests to a newly added guide.
 create or replace function public.profiles_faculty_sync()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  if tg_op = 'INSERT' and new.role = 'student' then
-    perform public.claim_faculty_role(new.id);
-  elsif new.role = 'faculty' and (tg_op = 'INSERT' or old.role is distinct from 'faculty') then
-    perform public.link_faculty_requests(new.id);
-  end if;
+  perform public.link_faculty_requests(new.id);
   return null;
 end $$;
-drop trigger if exists profiles_faculty_sync on public.profiles;
-create trigger profiles_faculty_sync after insert or update of role on public.profiles
-  for each row execute function public.profiles_faculty_sync();
+create trigger profiles_faculty_sync after update of role on public.profiles
+  for each row when (new.role = 'faculty' and old.role is distinct from 'faculty') execute function public.profiles_faculty_sync();
+
+-- Can this guide still approve? False once they are removed, or their account and
+-- directory entry are both gone.
+create or replace function public.guide_ok(p_guide_id uuid, p_guide_email text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles where id = p_guide_id and role = 'faculty')
+      or (p_guide_id is null and p_guide_email is not null
+          and exists (select 1 from public.faculty_directory where email = lower(p_guide_email))
+          and not exists (select 1 from public.faculty_removals where email = lower(p_guide_email)))
+$$;
 
 -- Works out who the student means, and refuses people who cannot approve.
 create or replace function public.resolve_guide(
@@ -249,7 +340,7 @@ begin
     select p.id, coalesce(p.full_name, p.email), lower(p.email) into guide_id, guide_name, guide_email
       from public.profiles p where lower(p.email) = v_email and p.role = 'faculty';
     if guide_id is null then
-      if exists (select 1 from public.profiles p where lower(p.email) = v_email and p.faculty_revoked_at is not null) then
+      if exists (select 1 from public.faculty_removals f where f.email = v_email) then
         raise exception 'That professor is not approving requests on the portal. Choose another faculty guide';
       end if;
       select d.name, d.email into guide_name, guide_email from public.faculty_directory d where d.email = v_email;
@@ -309,37 +400,27 @@ begin
 end $$;
 
 -- Reads: yourself; the in-charge sees everyone; everyone else sees only the
--- people on requests they are part of.
-create or replace function public.is_my_operator(p_profile_id uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.requests where student_id = (select auth.uid()) and operator_id = p_profile_id)
-$$;
-create or replace function public.is_my_guide(p_profile_id uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.requests where student_id = (select auth.uid()) and guide_id = p_profile_id)
-$$;
-create or replace function public.is_my_student(p_profile_id uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select public.is_faculty() and exists (select 1 from public.requests
-    where guide_id = (select auth.uid()) and student_id = p_profile_id)
-$$;
-create or replace function public.is_on_my_job(p_profile_id uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select public.is_operator() and exists (select 1 from public.requests
-    where operator_id = (select auth.uid()) and p_profile_id in (student_id, guide_id))
+-- people on requests they are part of. my_contacts() runs once per query, not
+-- once per row, so this stays quick with many thousands of accounts.
+create or replace function public.my_contacts()
+returns setof uuid language sql stable security definer set search_path = '' as $$
+  select guide_id from public.requests where student_id = (select auth.uid()) and guide_id is not null
+  union select operator_id from public.requests where student_id = (select auth.uid()) and operator_id is not null
+  union select student_id from public.requests where guide_id = (select auth.uid()) and (select public.is_faculty())
+  union select student_id from public.requests where operator_id = (select auth.uid()) and (select public.is_operator())
+  union select guide_id from public.requests where operator_id = (select auth.uid()) and guide_id is not null and (select public.is_operator())
 $$;
 
 drop policy if exists profiles_read_own_or_staff on public.profiles;
 drop policy if exists profiles_read_faculty on public.profiles;
 drop policy if exists profiles_read_students_for_faculty on public.profiles;
+drop policy if exists profiles_read_my_operator on public.profiles;
+drop policy if exists profiles_read_my_students on public.profiles;
+drop function if exists public.is_my_operator(uuid);
+drop function if exists public.is_my_student(uuid);
 drop policy if exists profiles_read_own_or_incharge on public.profiles;
 create policy profiles_read_own_or_incharge on public.profiles for select to authenticated
-  using (id = (select auth.uid()) or public.is_incharge());
-drop policy if exists profiles_read_my_guide on public.profiles;
-create policy profiles_read_my_guide on public.profiles for select to authenticated using (public.is_my_guide(id));
-drop policy if exists profiles_read_on_my_job on public.profiles;
-create policy profiles_read_on_my_job on public.profiles for select to authenticated using (public.is_on_my_job(id));
--- profiles_read_my_operator and profiles_read_my_students stay as they are.
+  using (id = (select auth.uid()) or (select public.is_incharge()) or id in (select public.my_contacts()));
 
 create or replace function public.list_faculty()
 returns table (id uuid, full_name text, email text, department text)
@@ -353,7 +434,15 @@ $$;
 -- =====================================================================
 alter table public.requests add column if not exists late_cancel boolean not null default false;
 
--- NOT VALID: old rows are left alone, new and changed rows must fit.
+-- Bring old rows within the limits first. A rule that an old row breaks would
+-- otherwise block every later change to that row, even finishing the job.
+update public.requests set title = left(title, 160), purpose = left(purpose, 5000), material = left(material, 500),
+    faculty_note = left(faculty_note, 2000), incharge_note = left(incharge_note, 2000), operator_note = left(operator_note, 2000),
+    quantity = case when quantity between 1 and 10000 then quantity end,
+    est_hours = case when est_hours > 0 and est_hours <= 99 then est_hours end
+ where length(title) > 160 or length(purpose) > 5000 or length(material) > 500 or length(faculty_note) > 2000
+    or length(incharge_note) > 2000 or length(operator_note) > 2000
+    or quantity not between 1 and 10000 or not (est_hours > 0 and est_hours <= 99);
 do $$
 declare c record;
 begin
@@ -367,8 +456,19 @@ begin
   ) as v(name, body)
   loop
     execute format('alter table public.requests drop constraint if exists %I', c.name);
-    execute format('alter table public.requests add constraint %I check (%s) not valid', c.name, c.body);
+    execute format('alter table public.requests add constraint %I check (%s)', c.name, c.body);
   end loop;
+end $$;
+
+-- The form sends the same key when it retries, so a lost reply cannot create a second request.
+alter table public.requests add column if not exists client_key uuid;
+create unique index if not exists requests_client_key_idx on public.requests (student_id, client_key) where client_key is not null;
+alter table public.requests add column if not exists safety_confirmed boolean not null default false;
+
+-- One running job per machine. Skipped, with a notice, if today's data already breaks it.
+do $$ begin
+  create unique index if not exists requests_one_running on public.requests (machine_id) where status = 'in_progress';
+exception when unique_violation then raise notice 'Two jobs are running on one machine; finish one, then add requests_one_running';
 end $$;
 
 -- Deleting an account must not silently delete its job history.
@@ -389,7 +489,7 @@ begin
   if p_quantity is not null and p_quantity not between 1 and 10000 then
     raise exception 'Quantity must be between 1 and 10000';
   end if;
-  if p_est_hours is not null and not (p_est_hours > 0 and p_est_hours <= 99) then
+  if p_est_hours is not null and not (p_est_hours >= 0.5 and p_est_hours <= 99) then
     raise exception 'Estimated hours must be between 0.5 and 99';
   end if;
   if p_preferred_date < v_today then raise exception 'Preferred date cannot be in the past'; end if;
@@ -397,7 +497,7 @@ begin
     raise exception 'Choose a preferred date within the next % days', v_horizon;
   end if;
   if nullif(trim(p_file_url), '') is not null
-     and (trim(p_file_url) !~* '^https://[^/@[:space:]]+(/[^[:space:]]*)?$' or length(trim(p_file_url)) > 2000) then
+     and (trim(p_file_url) !~* '^https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?([/?#][^[:space:][:cntrl:]\\]*)?$' or length(trim(p_file_url)) > 2000) then
     raise exception 'The file link must be a full address starting with https://';
   end if;
 end $$;
@@ -417,6 +517,7 @@ declare
   v_url text := nullif(trim(p_file_url), '');
   v_row public.requests;
 begin
+  perform public.lock_schedule(false);
   if v_uid is null then raise exception 'Sign in to submit a request'; end if;
   -- Locks the student's row, so two requests sent together cannot both slip under a limit.
   select * into v_me from public.profiles where id = v_uid for update;
@@ -424,9 +525,9 @@ begin
   if nullif(trim(v_me.reg_no), '') is null then
     raise exception 'Add your registration number to your details first';
   end if;
-  if coalesce(trim(p_title), '') = '' then raise exception 'Give your job a title'; end if;
+  if p_title is null or p_title !~ '[^[:space:]]' then raise exception 'Give your job a title'; end if;
   if length(trim(p_title)) > 160 then raise exception 'Shorten the title to 160 characters or fewer'; end if;
-  if coalesce(trim(p_purpose), '') = '' then raise exception 'Describe what you need made'; end if;
+  if p_purpose is null or p_purpose !~ '[^[:space:]]' then raise exception 'Describe what you need made'; end if;
   perform public.check_request_input(p_purpose, p_material, p_quantity, p_preferred_date, p_est_hours, p_file_url);
 
   select * into v_rules from public.booking_rules;
@@ -467,11 +568,12 @@ create or replace function public.resubmit_request(
 language plpgsql security definer set search_path = '' as $$
 declare v_req public.requests; v_row public.requests; v_guide record;
 begin
+  perform public.lock_schedule(false);
   select * into v_req from public.requests where id = p_request_id and student_id = auth.uid() for update;
   if not found or v_req.status <> 'changes_requested' then raise exception 'This request is not waiting for changes'; end if;
   perform public.check_request_input(p_purpose, p_material, null, p_preferred_date, p_est_hours, p_file_url);
   -- The guide can only be changed when the old one can no longer approve.
-  if v_req.guide_id is null and v_req.guide_email is null then
+  if not public.guide_ok(v_req.guide_id, v_req.guide_email) then
     select * into v_guide from public.resolve_guide(null, p_guide_email, auth.uid());
   else
     select * into v_guide from public.resolve_guide(v_req.guide_id, v_req.guide_email, auth.uid());
@@ -497,6 +599,7 @@ returns public.requests
 language plpgsql security definer set search_path = '' as $$
 declare v_req public.requests; v_row public.requests;
 begin
+  perform public.lock_schedule(true);
   select * into v_req from public.requests where id = p_request_id and student_id = auth.uid() for update;
   if not found or v_req.status not in ('faculty_review', 'pending_approval', 'changes_requested', 'scheduled') then
     raise exception 'This request can no longer be cancelled';
@@ -519,6 +622,7 @@ create or replace function public.faculty_review_request(
 language plpgsql security definer set search_path = '' as $$
 declare v_req public.requests; v_row public.requests;
 begin
+  perform public.lock_schedule(false);
   if not public.is_faculty() then raise exception 'Only faculty can review requests'; end if;
   if p_decision is null or p_decision not in ('approve', 'changes', 'reject') then raise exception 'Unknown decision %', p_decision; end if;
   if p_decision <> 'approve' and coalesce(trim(p_note), '') = '' then
@@ -528,6 +632,7 @@ begin
   -- "Not found" and "not yours" read the same, so ids cannot be probed.
   select * into v_req from public.requests where id = p_request_id and guide_id = auth.uid() for update;
   if not found then raise exception 'Only the faculty guide named on this request can review it'; end if;
+  if v_req.student_id = auth.uid() then raise exception 'You cannot review your own request'; end if;
   if v_req.status <> 'faculty_review' then raise exception 'This request is not waiting for faculty approval'; end if;
 
   update public.requests
@@ -546,6 +651,7 @@ returns public.requests
 language plpgsql security definer set search_path = '' as $$
 declare v_req public.requests; v_row public.requests; v_guide record;
 begin
+  perform public.lock_schedule(true);
   if not public.is_incharge() then raise exception 'Only the workshop in-charge can change a guide'; end if;
   select * into v_req from public.requests where id = p_request_id for update;
   if not found then raise exception 'Request not found'; end if;
@@ -562,19 +668,27 @@ begin
   return v_row;
 end $$;
 
+-- The queues, the calendar and the usage log ask for these.
+create index if not exists requests_status_created_idx on public.requests (status, created_at desc);
+create index if not exists requests_scheduled_idx on public.requests (scheduled_start) where scheduled_start is not null;
+create index if not exists requests_student_created_idx on public.requests (student_id, created_at desc);
+create index if not exists requests_no_show_idx on public.requests (student_id, no_show_at desc) where status = 'no_show';
+create index if not exists profiles_role_idx on public.profiles (role) where role <> 'student';
+create index if not exists profiles_reg_no_idx on public.profiles (upper(regexp_replace(reg_no, '\s', '', 'g')));
+create index if not exists profiles_email_lower_idx on public.profiles (lower(email));
+
 -- Reads end when the role ends.
 drop policy if exists requests_read on public.requests;
 create policy requests_read on public.requests for select to authenticated
   using (student_id = (select auth.uid())
-         or (guide_id = (select auth.uid()) and public.is_faculty()));
+         or (guide_id = (select auth.uid()) and (select public.is_faculty())));
 drop policy if exists requests_read_staff on public.requests;
 create policy requests_read_staff on public.requests for select to authenticated
-  using (public.is_incharge() or (operator_id = (select auth.uid()) and public.is_operator()));
+  using ((select public.is_incharge()) or (operator_id = (select auth.uid()) and (select public.is_operator())));
 
 -- =====================================================================
 -- 8. Bookings
 -- =====================================================================
-alter table public.machines add column if not exists down_until timestamptz;
 alter table public.bookings add column if not exists operator_id uuid references public.profiles (id) on delete set null;
 
 -- Existing clashes keep a blank operator, so the rule below can always be added.
@@ -635,10 +749,12 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_req public.requests; v_row public.requests; v_machine public.machines; v_constraint text;
 begin
+  perform public.lock_schedule(true);
   if not public.is_incharge() then raise exception 'Only the workshop in-charge can review requests'; end if;
   if length(p_note) > 2000 then raise exception 'Shorten the note to 2000 characters or fewer'; end if;
   select * into v_req from public.requests where id = p_request_id for update;
   if not found then raise exception 'Request not found'; end if;
+  if v_req.student_id = auth.uid() then raise exception 'You cannot review your own request'; end if;
   if v_req.status not in ('pending_approval', 'scheduled') then
     raise exception 'This request is not waiting for the in-charge';
   end if;
@@ -704,6 +820,7 @@ create or replace function public.operator_update_job(
 language plpgsql security definer set search_path = '' as $$
 declare v_req public.requests; v_row public.requests; v_machine public.machines; v_early integer;
 begin
+  perform public.lock_schedule(true);
   if length(p_note) > 2000 then raise exception 'Shorten the note to 2000 characters or fewer'; end if;
   select * into v_req from public.requests where id = p_request_id
      and (public.is_incharge() or (operator_id = auth.uid() and public.is_operator())) for update;
@@ -721,6 +838,9 @@ begin
     end if;
     if exists (select 1 from public.requests where machine_id = v_req.machine_id and status = 'in_progress') then
       raise exception 'Another job is still running on this machine. Complete it first';
+    end if;
+    if exists (select 1 from public.bookings where machine_id = v_req.machine_id and request_id <> p_request_id and during @> now()) then
+      raise exception 'Another job has this machine booked right now. Ask the in-charge for a new slot';
     end if;
     update public.requests set status = 'in_progress', started_at = now(),
            operator_note = coalesce(nullif(trim(p_note), ''), operator_note)
@@ -741,7 +861,8 @@ begin
              scheduled_start = null, scheduled_end = null, operator_note = trim(p_note)
        where id = p_request_id returning * into v_row;
     end if;
-    update public.machines set status = 'available' where id = v_req.machine_id and status = 'in_use';
+    update public.machines set status = 'available' where id = v_req.machine_id and status = 'in_use'
+       and not exists (select 1 from public.requests where machine_id = v_req.machine_id and status = 'in_progress');
   else
     raise exception 'Unknown action %', p_action;
   end if;
@@ -753,6 +874,7 @@ returns public.requests
 language plpgsql security definer set search_path = '' as $$
 declare v_req public.requests; v_row public.requests; v_grace integer := (select no_show_grace_minutes from public.booking_rules);
 begin
+  perform public.lock_schedule(true);
   if length(p_note) > 2000 then raise exception 'Shorten the note to 2000 characters or fewer'; end if;
   select * into v_req from public.requests where id = p_request_id
      and (public.is_incharge() or (operator_id = auth.uid() and public.is_operator())) for update;
@@ -780,6 +902,7 @@ create or replace function public.set_machine_status(
 language plpgsql security definer set search_path = '' as $$
 declare v_row public.machines; v_status public.machine_status := p_status; v_down boolean;
 begin
+  perform public.lock_schedule(true);
   if not (public.is_incharge() or (public.is_operator() and exists (
       select 1 from public.machine_operators where machine_id = p_machine_id and operator_id = auth.uid()))) then
     raise exception 'You are not assigned to this machine';
@@ -811,6 +934,7 @@ returns public.machines
 language plpgsql security definer set search_path = '' as $$
 declare v_row public.machines;
 begin
+  perform public.lock_schedule(true);
   if not public.is_incharge() then raise exception 'Only the workshop in-charge can change machines'; end if;
   if p_active is null then raise exception 'Choose whether the machine is in service'; end if;
   perform 1 from public.machines where id = p_machine_id for update;
@@ -835,6 +959,7 @@ begin
   if not public.is_incharge() then raise exception 'Only the workshop in-charge can add machines'; end if;
   if coalesce(v_code, '') = '' or length(v_code) > 20 then raise exception 'Give the machine a code of up to 20 characters'; end if;
   if coalesce(trim(p_name), '') = '' or length(trim(p_name)) > 120 then raise exception 'Give the machine a name of up to 120 characters'; end if;
+  if not exists (select 1 from public.facilities where id = p_facility_id) then raise exception 'Choose a facility for the machine'; end if;
   if length(p_category) > 80 or length(p_description) > 1000 then raise exception 'Shorten the category or description'; end if;
   insert into public.machines (facility_id, code, name, category, description, sort_order)
   values (p_facility_id, v_code, trim(p_name), nullif(trim(p_category), ''), nullif(trim(p_description), ''), 500)
@@ -847,6 +972,7 @@ end $$;
 create or replace function public.assign_operator(p_machine_id uuid, p_operator_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
+  perform public.lock_schedule(true);
   if not public.is_incharge() then raise exception 'Only the workshop in-charge can assign operators'; end if;
   perform 1 from public.profiles where id = p_operator_id and role = 'operator' for share;
   if not found then raise exception 'That person is not a machine operator'; end if;
@@ -866,6 +992,7 @@ returns public.profiles
 language plpgsql security definer set search_path = '' as $$
 declare v_old public.profiles; v_row public.profiles;
 begin
+  perform public.lock_schedule(true);
   if not public.is_incharge() then raise exception 'Only the workshop in-charge can manage staff'; end if;
   if p_role is null or p_role not in ('operator', 'faculty', 'student') then
     raise exception 'You can only add or remove operators and faculty here';
@@ -889,42 +1016,71 @@ begin
     raise exception 'This person still has open requests as a student. Finish or cancel those first';
   end if;
 
-  update public.profiles
-     set role = p_role,
-         faculty_revoked_at = case when p_role = 'faculty' then null
-                                   when v_old.role = 'faculty' then now()
-                                   else faculty_revoked_at end
-   where id = v_old.id returning * into v_row;
-
-  if v_old.role = 'faculty' and p_role <> 'faculty' then
-    -- Requests they had not approved yet go back so the student can name someone else.
-    update public.requests
-       set status = 'changes_requested', guide_id = null, guide_email = null, faculty_reviewed_at = now(),
-           faculty_note = 'Your faculty guide is no longer approving requests on the portal. Choose another guide and send this again.'
-     where guide_id = v_old.id and status = 'faculty_review';
-    update public.requests set guide_id = null, guide_email = null
-     where guide_id = v_old.id and status = 'changes_requested';
+  if p_role = 'faculty' then
+    delete from public.faculty_removals where email = lower(v_old.email);
+  elsif v_old.role = 'faculty' then
+    insert into public.faculty_removals (email) values (lower(v_old.email)) on conflict (email) do update set removed_at = now();
+    perform public.release_guide(v_old.id);
   end if;
+  update public.profiles set role = p_role where id = v_old.id returning * into v_row;
   return v_row;
 end $$;
 
--- Tell the student when a booked or running job goes back to the in-charge.
-create or replace function public.notify_job_released()
+-- Requests a guide had not approved yet go back so the student can name someone else.
+create or replace function public.release_guide(p_guide_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.notifications (user_id, request_id, title, body, link)
+  select student_id, id, 'Choose a new guide: ' || coalesce(ref_code, 'Request') || ' ' || coalesce(title, ''),
+         'Your faculty guide is no longer on the portal. Name another when you send this again.', '#/student'
+    from public.requests where guide_id = p_guide_id and status = 'changes_requested';
+  update public.requests set guide_id = null, guide_email = null
+   where guide_id = p_guide_id and status = 'changes_requested';
+  update public.requests
+     set status = 'changes_requested', guide_id = null, guide_email = null, faculty_reviewed_at = now(),
+         faculty_note = 'Your faculty guide is no longer approving requests on the portal. Choose another guide and send this again.'
+   where guide_id = p_guide_id and status = 'faculty_review';
+end $$;
+
+-- Deleting a staff account must not strand the jobs it was holding.
+create or replace function public.release_before_delete()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  perform public.notify(new.student_id, new.id,
-    'Your slot was released: ' || coalesce(new.ref_code, 'Request') || ' ' || coalesce(new.title, ''),
-    coalesce(case when old.status = 'in_progress' then new.operator_note else new.incharge_note end, 'The in-charge will give you a new slot.'),
-    '#/student');
-  if old.operator_id is distinct from auth.uid() then
-    perform public.notify(old.operator_id, new.id,
-      'Job taken off your list: ' || coalesce(new.ref_code, 'Request') || ' ' || coalesce(new.title, ''), null, '#/operator');
+  if old.role = 'operator' then
+    perform public.release_jobs(null, old.id, null, 'The operator for this job is no longer available. The in-charge will give it a new slot.');
+  elsif old.role = 'faculty' then
+    perform public.release_guide(old.id);
+  end if;
+  return old;
+end $$;
+drop trigger if exists profiles_release_before_delete on public.profiles;
+create trigger profiles_release_before_delete before delete on public.profiles
+  for each row execute function public.release_before_delete();
+
+-- Tell the student when a booked or running job goes back to the in-charge, and
+-- both operators when a job changes hands.
+create or replace function public.notify_job_released()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_job text := coalesce(new.ref_code, 'Request') || ' ' || coalesce(new.title, '');
+begin
+  if new.status = 'pending_approval' then
+    perform public.notify(new.student_id, new.id, 'Your slot was released: ' || v_job,
+      coalesce(case when old.status = 'in_progress' then new.operator_note else new.incharge_note end, 'The in-charge will give you a new slot.'),
+      '#/student');
+  end if;
+  if old.operator_id is not null and old.operator_id is distinct from new.operator_id and old.operator_id is distinct from auth.uid() then
+    perform public.notify(old.operator_id, new.id, 'Job taken off your list: ' || v_job, null, '#/operator');
+  end if;
+  if new.status = 'scheduled' and new.operator_id is distinct from old.operator_id
+     and new.scheduled_start is not distinct from old.scheduled_start and new.scheduled_end is not distinct from old.scheduled_end then
+    perform public.notify(new.operator_id, new.id, 'New job assigned: ' || v_job, 'Open your page to see the slot.', '#/operator');
   end if;
   return null;
 end $$;
 drop trigger if exists requests_notify_released on public.requests;
-create trigger requests_notify_released after update of status on public.requests
-  for each row when (new.status = 'pending_approval' and old.status in ('scheduled', 'in_progress'))
+create trigger requests_notify_released after update on public.requests
+  for each row when (old.status in ('scheduled', 'in_progress')
+    and (new.operator_id is distinct from old.operator_id or new.status = 'pending_approval'))
   execute function public.notify_job_released();
 
 -- =====================================================================
@@ -939,6 +1095,42 @@ begin
     from public.profiles p where p.role = 'student' order by p.full_name;
 end $$;
 
+create or replace function public.save_class_grouping(
+  p_grouping_id uuid, p_class_name text, p_title text, p_members jsonb   -- [{"student_id": "...", "group_no": 1}, ...]
+) returns public.class_groupings
+language plpgsql security definer set search_path = '' as $$
+declare v_row public.class_groupings;
+begin
+  if not public.is_faculty() then raise exception 'Only faculty can make class groups'; end if;
+  if coalesce(trim(p_class_name), '') = '' then raise exception 'Choose a class'; end if;
+  if p_members is null or jsonb_typeof(p_members) <> 'array' or jsonb_array_length(p_members) = 0 then
+    raise exception 'There are no students to group';
+  end if;
+  if jsonb_array_length(p_members) > 2000 then raise exception 'That is too many students for one set of groups'; end if;
+  if p_grouping_id is null then
+    if (select count(*) from public.class_groupings where faculty_id = auth.uid() and status = 'draft') >= 50 then
+      raise exception 'You have 50 drafts. Delete some you no longer need';
+    end if;
+    insert into public.class_groupings (faculty_id, class_name, title)
+    values (auth.uid(), trim(p_class_name), coalesce(nullif(trim(p_title), ''), trim(p_class_name) || ' groups'))
+    returning * into v_row;
+  else
+    update public.class_groupings set class_name = trim(p_class_name), title = coalesce(nullif(trim(p_title), ''), title)
+     where id = p_grouping_id and faculty_id = auth.uid() and status = 'draft' returning * into v_row;
+    if not found then raise exception 'These groups are published and locked, or they are not yours'; end if;
+    delete from public.class_group_members where grouping_id = v_row.id;
+  end if;
+  begin
+    insert into public.class_group_members (grouping_id, group_no, student_id)
+    select v_row.id, (m ->> 'group_no')::integer, p.id from jsonb_array_elements(p_members) m
+      join public.profiles p on p.id = (m ->> 'student_id')::uuid and p.role = 'student';
+  exception when unique_violation then raise exception 'A student appears in more than one group';
+    when check_violation or not_null_violation or invalid_text_representation or numeric_value_out_of_range then
+      raise exception 'The groups could not be read. Reload the page and try again';
+  end;
+  return v_row;
+end $$;
+
 create or replace function public.owns_grouping(p_grouping_id uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select public.is_faculty() and exists (select 1 from public.class_groupings
@@ -946,7 +1138,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
 $$;
 drop policy if exists class_groupings_read on public.class_groupings;
 create policy class_groupings_read on public.class_groupings for select to authenticated
-  using ((faculty_id = (select auth.uid()) and public.is_faculty()) or public.is_incharge() or public.in_published_grouping(id));
+  using ((faculty_id = (select auth.uid()) and (select public.is_faculty())) or (select public.is_incharge()) or public.in_published_grouping(id));
 
 create or replace function public.guard_grouping()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -955,6 +1147,12 @@ begin
   if auth.uid() is not null and not public.is_faculty() then raise exception 'Only faculty can change class groups'; end if;
   if tg_op = 'DELETE' then return old; end if;
   if length(new.title) > 160 or length(new.class_name) > 60 then raise exception 'Shorten the title or class name'; end if;
+  -- Publishing notifies every student in the group, so it cannot be used to flood people.
+  if tg_op = 'UPDATE' and new.status = 'published' and old.status <> 'published' then
+    if (select count(*) from public.class_groupings where faculty_id = new.faculty_id and published_at > now() - interval '1 day') >= 20 then
+      raise exception 'You have published 20 sets of groups today. Try again tomorrow';
+    end if;
+  end if;
   return new;
 end $$;
 drop trigger if exists class_groupings_guard on public.class_groupings;
@@ -979,27 +1177,28 @@ revoke select on public.bookings from anon, authenticated;
 grant select (id, machine_id, request_id, during) on public.bookings to anon, authenticated;
 revoke usage, select, update on all sequences in schema public from anon, authenticated;
 
-alter default privileges in schema public revoke insert, update, delete, truncate, references, trigger, maintain on tables from anon, authenticated;
+alter default privileges in schema public revoke all on tables from anon, authenticated;
+alter default privileges in schema public revoke all on sequences from anon, authenticated;
 alter default privileges in schema public revoke execute on functions from anon, authenticated;
 alter default privileges revoke execute on functions from public;
 
 do $$
 declare f record;
   v_signed_in text[] := array[
-    'mfa_ok', 'is_staff', 'is_incharge', 'is_operator', 'is_faculty',
-    'is_my_operator', 'is_my_guide', 'is_my_student', 'is_on_my_job',
+    'mfa_ok', 'has_role', 'is_staff', 'is_incharge', 'is_operator', 'is_faculty',
+    'my_contacts',
     'owns_request', 'approves_request', 'owns_grouping', 'in_published_grouping',
     'list_faculty', 'class_roster', 'my_class_groups',
     'submit_request', 'resubmit_request', 'cancel_request', 'faculty_review_request', 'reassign_guide',
     'review_request', 'operator_update_job', 'mark_no_show',
     'set_machine_status', 'set_machine_active', 'add_machine', 'assign_operator', 'unassign_operator',
-    'set_staff_role', 'set_student_reg_no',
+    'set_staff_role', 'set_student_reg_no', 'claim_faculty_access',
     'save_class_grouping', 'publish_class_grouping', 'delete_class_grouping'];
   v_internal text[] := array[
     'write_audit', 'audit_profile', 'audit_machine', 'audit_machine_operator', 'audit_request',
-    'enforce_signup_email', 'sync_profile_email', 'claim_faculty_role', 'link_faculty_requests',
-    'profiles_faculty_sync', 'auth_user_confirmed', 'resolve_guide', 'guard_profile', 'check_request_input',
-    'release_jobs', 'check_booking_limits', 'notify', 'notify_incharges', 'notify_request_change', 'notify_job_released',
+    'enforce_signup_email', 'sync_profile_email', 'link_faculty_requests',
+    'profiles_faculty_sync', 'resolve_guide', 'guide_ok', 'guard_profile', 'check_request_input',
+    'release_jobs', 'release_guide', 'release_before_delete', 'lock_schedule', 'audit_rules', 'check_booking_limits', 'notify', 'notify_incharges', 'notify_request_change', 'notify_job_released',
     'guard_grouping', 'touch_updated_at'];
 begin
   for f in select p.oid::regprocedure as sig, p.proname from pg_proc p

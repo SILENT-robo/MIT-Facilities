@@ -1,0 +1,7 @@
+/* Optional "Back by" date and time on the machine status forms. */
+.backby { border: 0; padding: 0; margin: 0 0 var(--space-3); min-width: 0; grid-column: 1 / -1; }
+.backby legend { font-weight: 600; font-size: var(--t-sm); padding: 0; margin-bottom: var(--space-1); }
+.backby-inputs { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--space-3); }
+.backby .field { margin-bottom: var(--space-1); }
+.backby .field > span { font-size: var(--t-xs); font-weight: 500; color: var(--ink-soft); }
+.backby small { color: var(--ink-soft); font-size: var(--t-xs); }

@@ -35,7 +35,7 @@ async function booked(who = stu, machine = m1, when = slot(3, 10), operator = op
 before(async () => { d = await createDb(); });
 after(() => d.close());
 beforeEach(async () => {
-  await d.pg.exec(`delete from public.requests; delete from public.projects; delete from auth.users; delete from public.audit_log;
+  await d.pg.exec(`delete from public.requests; delete from public.projects; delete from auth.users; delete from public.audit_log; delete from public.faculty_removals;
     delete from public.faculty_directory where email like 'one.%';
     insert into public.faculty_directory (email, name) values ('${PROF}', 'One Prof');
     update public.machines set status = 'available', down_until = null;
@@ -43,7 +43,7 @@ beforeEach(async () => {
   boss = await d.person('boss@manipal.edu', { role: 'incharge' });
   op = await d.person('op@manipal.edu', { role: 'operator' });
   op2 = await d.person('op2@manipal.edu', { role: 'operator' });
-  prof = await d.person(PROF);
+  prof = await d.person(PROF, { role: 'faculty' });
   stu = await d.person('s1@learner.manipal.edu', { regNo: '220911001' });
   stu2 = await d.person('s2@learner.manipal.edu', { regNo: '220911002' });
   [m1, m2] = await d.rows('select * from public.machines where active order by sort_order limit 2');
@@ -97,13 +97,83 @@ test('only college addresses can sign up', async () => {
   assert.ok((await d.person('New.Person@Manipal.edu')).id);
 });
 
-test('an account confirmed without an email never becomes faculty by itself', async () => {
+test('a professor claims faculty access with a mailbox link and a new password', async () => {
   await d.pg.query('insert into public.faculty_directory (email, name) values ($1, $2)', ['one.two@manipal.edu', 'Two']);
-  const u = await d.person('one.two@manipal.edu', { emailed: false });
+  const u = await d.person('one.two@manipal.edu');
+  const session = async () => (await d.one('insert into auth.sessions (user_id) values ($1) returning id', [u.id])).id;
+  const claim = (step, opts) => d.rpc(u, 'claim_faculty_access', { p_step: step }, opts).then((r) => r[0].claim_faculty_access);
   assert.equal(await roleOf(u), 'student');
-  await d.pg.query('delete from auth.users where id = $1', [u.id]);
-  await d.pg.query('update auth.users set email = $1 where id = $2', ['one.two@manipal.edu', stu.id]);
-  assert.equal(await roleOf(stu), 'student');
+  const stranger = await session(); const mailbox = await session();
+  assert.equal(await claim('finish', { session: stranger, amr: 'password' }), 'email_link');
+  assert.equal(await claim('finish', { session: mailbox, amr: 'otp' }), 'password');
+  assert.equal(await claim('begin', { session: mailbox, amr: 'otp' }), 'password');
+  assert.equal(await claim('finish', { session: mailbox, amr: 'otp' }), 'password', 'the password has not changed yet');
+  await d.pg.query("update auth.users set encrypted_password = 'second' where id = $1", [u.id]);
+  assert.equal(await claim('finish', { session: mailbox, amr: 'otp' }), 'done');
+  const isFaculty = (id) => d.rpc(u, 'is_faculty', {}, { session: id }).then((r) => r[0].is_faculty);
+  assert.equal(await isFaculty(mailbox), true);
+  assert.equal(await isFaculty(stranger), false, 'other devices are signed out at once');
+  const nobody = (await d.one('insert into auth.sessions (user_id) values ($1) returning id', [stu.id])).id;
+  assert.equal((await d.rpc(stu, 'claim_faculty_access', {}, { session: nobody, amr: 'otp' }))[0].claim_faculty_access, 'none');
+});
+
+test('a removed professor cannot claim access again', async () => {
+  await role(PROF, 'student');
+  const s = (await d.one('insert into auth.sessions (user_id) values ($1) returning id', [prof.id])).id;
+  assert.equal((await d.rpc(prof, 'claim_faculty_access', {}, { session: s, amr: 'otp' }))[0].claim_faculty_access, 'none');
+});
+
+test('a removal follows the address, not the account', async () => {
+  await role(PROF, 'student');
+  await d.pg.query("update auth.users set email = 'one.prof.old@manipal.edu' where id = $1", [prof.id]);
+  const again = await d.person(PROF);
+  const s = (await d.one('insert into auth.sessions (user_id) values ($1) returning id', [again.id])).id;
+  assert.equal((await d.rpc(again, 'claim_faculty_access', {}, { session: s, amr: 'otp' }))[0].claim_faculty_access, 'none');
+  await fails(submit(stu), /not approving requests/);
+});
+
+test('deleting a staff account does not strand jobs', async () => {
+  const r = await booked(); const w = await submit(stu2, m2);
+  await d.pg.query('delete from auth.users where id = $1', [op.id]);
+  assert.equal((await get(r)).status, 'pending_approval');
+  await d.pg.query('delete from auth.users where id = $1', [prof.id]);
+  assert.equal((await get(w)).status, 'changes_requested');
+});
+
+test('a job cannot start inside somebody else\'s slot', async () => {
+  const r = await booked(stu, m1, slot(3, 10)); const other = await booked(stu2, m1, slot(3, 14), op2);
+  await d.pg.query("update public.requests set scheduled_start = now() - interval '1 day' where id = $1", [r.id]);
+  await d.pg.query("update public.bookings set during = tstzrange(now() - interval '1 hour', now() + interval '1 hour') where request_id = $1", [other.id]);
+  await fails(d.rpc(op, 'operator_update_job', { p_request_id: r.id, p_action: 'start' }), /booked right now/);
+});
+
+test('old rows that break the new limits do not block anything after the upgrade', async () => {
+  const old = await createDb({ until: '20261230000100' });
+  try {
+    await old.pg.exec(`insert into auth.users (id, email) values ('00000000-0000-4000-8000-000000000001', 'x@gmail.com'), ('00000000-0000-4000-8000-000000000002', 'y@gmail.com');
+      update public.profiles set role = 'incharge' where email = 'y@gmail.com';
+      insert into public.requests (student_id, facility_id, machine_id, title, purpose, quantity, est_hours, status, scheduled_start, scheduled_end)
+      select '00000000-0000-4000-8000-000000000001', facility_id, id, repeat('t', 300), repeat('p', 9000), 0, 0, 'scheduled', now() + interval '1 day', now() + interval '26 hours' from public.machines where active limit 1;`);
+    await old.applyRest();
+    const m = await old.one('select machine_id id from public.requests');
+    await old.rpc({ id: '00000000-0000-4000-8000-000000000002' }, 'set_machine_status', { p_machine_id: m.id, p_status: 'maintenance' });
+    assert.equal((await old.one('select status from public.requests')).status, 'pending_approval');
+  } finally { await old.close(); }
+});
+
+test('a retried request is not saved twice', async () => {
+  const key = { p_client_key: '11111111-1111-4111-8111-111111111111' };
+  const first = await submit(stu, m1, key);
+  assert.equal((await submit(stu, m1, key)).id, first.id);
+  assert.equal((await d.rows('select 1 from public.requests')).length, 1);
+});
+
+test('both operators hear about a job that changes hands', async () => {
+  const r = await booked();
+  await book(r, slot(3, 10), op2);
+  const titles = async (u) => (await d.rows('select title from public.notifications where user_id = $1 order by created_at', [u.id])).map((n) => n.title.split(':')[0]);
+  assert.deepEqual(await titles(op), ['New job assigned', 'Job taken off your list']);
+  assert.deepEqual(await titles(op2), ['New job assigned']);
 });
 
 test('registration numbers are unique and locked once set', async () => {
@@ -128,7 +198,7 @@ test('nobody can write tables directly or give themselves a role', async () => {
       await fails(d.as(who, () => d.pg.query(`insert into public.${t} default values`)), /permission denied/);
     }
     await fails(d.as(who, () => d.pg.query("update public.profiles set role = 'incharge'")), /permission denied/);
-    await fails(d.as(who, () => d.pg.query('update public.profiles set faculty_revoked_at = null')), /permission denied/);
+    await fails(d.as(who, () => d.pg.query('delete from public.faculty_removals')), /permission denied/);
   }
 });
 
@@ -224,6 +294,7 @@ test('request limits hold when the function is called directly', async () => {
   await fails(submit(stu), /already have an open request for this machine/);
   for (const [bad, why] of [[{ p_quantity: -1 }, /Quantity/], [{ p_est_hours: 1000 }, /hours/], [{ p_purpose: 'x'.repeat(5001) }, /5000/],
     [{ p_title: 'x'.repeat(161) }, /160/], [{ p_file_url: 'javascript:alert(1)' }, /https/], [{ p_file_url: 'https://a@b.com/x' }, /https/],
+    [{ p_file_url: 'https://b.com\\@drive.google.com/x' }, /https/], [{ p_est_hours: 'NaN' }, /hours/],
     [{ p_preferred_date: '2020-01-01' }, /past/], [{ p_preferred_date: '2099-01-01' }, /within the next/], [{ p_machine_id: null }, /not accepting/]]) {
     await fails(submit(stu2, m2, bad), why);
   }

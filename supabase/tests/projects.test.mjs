@@ -40,8 +40,7 @@ beforeEach(async () => {
   boss = await d.person('boss@manipal.edu', { role: 'incharge' });
   op = await d.person('op@manipal.edu', { role: 'operator' });
   op2 = await d.person('op2@manipal.edu', { role: 'operator' });
-  prof = await d.person(PROF);
-  [a, b, c] = await Promise.all(['a', 'b', 'c'].map((x) => null));
+  prof = await d.person(PROF, { role: 'faculty' });
   a = await d.person('a@learner.manipal.edu', { regNo: '2209110A' });
   b = await d.person('b@learner.manipal.edu', { regNo: '2209110B' });
   c = await d.person('c@learner.manipal.edu', { regNo: '2209110C' });
@@ -104,7 +103,7 @@ test('a project follows its guide: joining late, being removed, being replaced',
   const p = await project(a, { p_guide_email: 'one.away@manipal.edu' });
   const r = await submit(a, p, 0);
   assert.equal(p.guide_id, null);
-  const away = await d.person('one.away@manipal.edu');
+  const away = await d.person('one.away@manipal.edu', { role: 'faculty' });
   assert.equal((await get('projects', p.id)).guide_id, away.id);
   assert.equal((await get('requests', r.id)).guide_id, away.id);
   await d.rpc(boss, 'set_staff_role', { p_email: 'one.away@manipal.edu', p_role: 'student' });

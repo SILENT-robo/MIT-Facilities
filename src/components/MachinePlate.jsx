@@ -1,4 +1,5 @@
 import StatusLamp from './StatusLamp.jsx';
+import { fmtDateTime } from '../lib/format.js';
 
 /**
  * The machine nameplate. Pass onSelect to make it a toggle button;
@@ -6,6 +7,7 @@ import StatusLamp from './StatusLamp.jsx';
  */
 export default function MachinePlate({ machine, onSelect, selected, children, showDescription = true, showNote = true }) {
   const down = machine.status === 'maintenance' || machine.status === 'out_of_service' || machine.active === false;
+  const backBy = down && machine.active !== false && machine.down_until;
   const Tag = onSelect ? 'button' : 'article';
   return (
     <Tag
@@ -18,6 +20,11 @@ export default function MachinePlate({ machine, onSelect, selected, children, sh
         <h3 className="plate-name">{machine.name}</h3>
         {showDescription && machine.description && <p className="plate-desc">{machine.description}</p>}
         {showNote && machine.status !== 'available' && machine.status_note && <p className="plate-desc plate-note">{machine.status_note}</p>}
+        {backBy && (
+          <p className="plate-desc plate-note">
+            {new Date(backBy) > new Date() ? 'Back by' : 'Was due back by'} {fmtDateTime(backBy)}
+          </p>
+        )}
       </span>
       <span className="plate-foot">
         <StatusLamp status={machine.active === false ? 'out_of_service' : machine.status} kind="machine" />

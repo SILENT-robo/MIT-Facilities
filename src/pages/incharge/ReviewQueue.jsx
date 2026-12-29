@@ -2,24 +2,27 @@ import StatusLamp, { toneOf } from '../../components/StatusLamp.jsx';
 import FileLink from '../../components/FileLink.jsx';
 import { fmtDate, fmtDateTime } from '../../lib/format.js';
 import { requestProfile } from '../../lib/requestProfiles.js';
+import WaitingForFaculty from './WaitingForFaculty.jsx';
 
-export default function ReviewQueue({ requests, noShows = new Map(), limit = 2, waitingFaculty = 0, onReview }) {
-  const coming = waitingFaculty > 0 && (
-    <p className="ic-muted ic-coming">{waitingFaculty} {waitingFaculty === 1 ? 'request is' : 'requests are'} still waiting for a faculty guide and will appear here once approved.</p>
+export default function ReviewQueue({ requests, noShows = new Map(), limit = 2, waitingFaculty = [], faculty, onGuideChanged, onReview }) {
+  const coming = waitingFaculty.length > 0 && (
+    <WaitingForFaculty requests={waitingFaculty} faculty={faculty} onChanged={onGuideChanged} />
   );
   if (!requests.length) {
     return (
-      <div className="empty">
-        <h3>Nothing waiting for review</h3>
-        <p>Requests appear here after the student's faculty guide has approved them.</p>
+      <div>
+        <div className="empty">
+          <h3>Nothing waiting for review</h3>
+          <p>Requests appear here after the student's faculty guide has approved them.</p>
+        </div>
         {coming}
       </div>
     );
   }
   return (
     <div>
-      {coming}
       {requests.map((r) => <RequestCard key={r.id} r={r} noShows={noShows.get(r.student_id) || 0} limit={limit} onReview={onReview} />)}
+      {coming}
     </div>
   );
 }
@@ -58,7 +61,8 @@ export function RequestCard({ r, onReview, actionLabel = 'Review', noShows = 0, 
         )}
         {r.faculty_note && <p className="ic-purpose"><span>Faculty note</span> {r.faculty_note}</p>}
         {r.purpose && <p className="ic-purpose"><span>Purpose</span> {r.purpose}</p>}
-        {r.incharge_note && <p className="job-note">Your earlier note: {r.incharge_note}</p>}
+        {r.incharge_note && <p className="job-note">In-charge note so far: {r.incharge_note}</p>}
+        {r.operator_note && <p className="job-note">Operator note: {r.operator_note}</p>}
       </div>
       <div className="job-actions btn-row">
         <button type="button" className="btn btn-primary btn-sm" onClick={() => onReview(r)}>{actionLabel}</button>

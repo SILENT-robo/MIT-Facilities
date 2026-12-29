@@ -43,6 +43,8 @@
 .ic-booked-time { font-variant-numeric: tabular-nums; min-width: 11ch; }
 .ic-clash { color: var(--lamp-stop); font-size: var(--t-sm); font-weight: 600; margin-top: var(--space-2) !important; }
 
+.ic-clash-op { margin: 0 0 var(--space-4) !important; }
+
 /* Schedule */
 .ic-day-group { margin-bottom: var(--space-5); }
 .ic-day-group h2 { font-size: var(--t-lg); font-variation-settings: 'wdth' 80; padding-bottom: var(--space-2); border-bottom: 2px solid var(--ink); margin-bottom: 0; }

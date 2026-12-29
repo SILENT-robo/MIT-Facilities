@@ -38,16 +38,20 @@ export default function MachineSchedule({ machine, selectedDate, onSelectDate, o
   const selSlots = sel ? byDay[sel] || [] : [];
   const selLevel = sel ? loadLevel(sel, selSlots) : null;
 
-  const levelNow = loading || error ? null : selLevel;
+  const levelNow = data ? selLevel : null;
   useEffect(() => { onLevel?.(levelNow); }, [levelNow, onLevel]);
 
   return (
     <section className="panel st-schedule" aria-labelledby="st-sched-h">
       <h3 id="st-sched-h">Pick a day on {machine.code}</h3>
       <p className="st-schedule-intro">The next month. Green days are mostly free, yellow days are filling up and red days are busy. Choose a day to use it as your preferred date.</p>
-      {error && <p className="st-muted">Could not load bookings right now. You can still send your request.</p>}
+      {error && (
+        <p className="st-muted">
+          {data ? 'Could not refresh the bookings just now, so these may be a little out of date.' : 'Could not load bookings right now. You can still send your request.'}
+        </p>
+      )}
       {loading && <p className="st-muted">Loading bookings</p>}
-      {!loading && !error && (
+      {data && (
         <>
           <div className="load-key" aria-label="Colour key">
             <span className="load-free">{LOAD.free.label}</span>

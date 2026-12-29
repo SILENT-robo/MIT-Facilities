@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { listFaculty, listMachines, submitRequest } from '../../lib/api.js';
-import { todayISO } from '../../lib/format.js';
+import { fmtDate, todayISO } from '../../lib/format.js';
+import { addDays } from '../../lib/availability.js';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
 import MachinePlate from '../../components/MachinePlate.jsx';
 import Notice from '../../components/Notice.jsx';
@@ -8,8 +9,10 @@ import MachineSchedule from './MachineSchedule.jsx';
 import FileDrop from '../../components/FileDrop.jsx';
 import FacultyPicker from './FacultyPicker.jsx';
 import { requestProfile, SAFETY_LINE } from '../../lib/requestProfiles.js';
+import { isDown } from '../../components/slots.js';
 
-const isDown = (m) => m.status === 'maintenance' || m.status === 'out_of_service';
+// The database refuses preferred dates further ahead than this.
+const MAX_DAYS_AHEAD = 30;
 
 export default function RequestForm({ onSent, missingDetails, studentEmail }) {
   const { data: machines, loading, error: loadError } = useLiveQuery(listMachines, ['machines']);
@@ -23,20 +26,24 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
   const [uploading, setUploading] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const formRef = useRef(null);
+  const listRef = useRef(null);
   const { data: faculty, loading: facLoading, error: facError } = useLiveQuery(listFaculty, ['profiles']);
   const [guide, setGuide] = useState(null);
 
   const active = (machines || []).filter((m) => m.active !== false);
   const groups = groupBy(active, (m) => m.category || 'Other machines');
-  const selected = active.find((m) => m.id === selectedId) || null;
-  const selectedDown = selected && isDown(selected);
+  // Looked up in the full list, so the form (and what was typed) stays if the machine goes down meanwhile.
+  const selected = (machines || []).find((m) => m.id === selectedId) || null;
+  const selectedDown = selected && (selected.active === false || isDown(selected));
   const prof = requestProfile(selected);
+  const minDate = todayISO();
+  const maxDate = addDays(minDate, MAX_DAYS_AHEAD);
 
   function choose(m) {
+    if (busy) return;
     setSent(null); setError(null);
-    setSelectedId((cur) => (cur === m.id ? null : m.id));
-    setPrefDate('');
-    setFile(null);
+    // Everything typed so far is kept when switching machines.
+    setSelectedId(m.id);
     // Bring the form into view on small screens once a machine is picked.
     requestAnimationFrame(() => formRef.current?.scrollIntoView({ block: 'start' }));
   }
@@ -47,10 +54,17 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
     const form = e.currentTarget;
     const f = new FormData(form);
     const preferredDate = f.get('preferredDate');
+    if (missingDetails) {
+      setError('Save your registration number under Complete your details at the top of this page, then press Send request again. What you typed here is kept.'); return;
+    }
+    if (selectedDown) { setError(`${selected.code} ${selected.name} is not taking requests right now. Choose another machine above. What you typed is kept.`); return; }
     if (!guide) { setError('Choose your faculty guide before sending your request.'); return; }
     if (uploading) { setError('Wait for your file to finish uploading, then press Send request.'); return; }
-    if (preferredDate && preferredDate < todayISO()) {
+    if (preferredDate && preferredDate < minDate) {
       setError('Your preferred date is in the past. Pick today or a later date.'); return;
+    }
+    if (preferredDate && preferredDate > maxDate) {
+      setError(`Choose a preferred date within the next ${MAX_DAYS_AHEAD} days, up to ${fmtDate(maxDate)}.`); return;
     }
     if (prof.safety && !f.get('safety')) {
       setError('Confirm that you have completed the safety induction before sending your request.'); return;
@@ -85,7 +99,7 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
   }
 
   return (
-    <section aria-labelledby="st-new-h">
+    <section aria-labelledby="st-new-h" ref={listRef}>
       <div className="section-head">
         <div>
           <h2 id="st-new-h">New request</h2>
@@ -121,13 +135,16 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
       ))}
 
       <div ref={formRef} className="st-form-anchor">
-        {selected && !selectedDown && (
+        {selected && (
           <div className="st-compose">
             <MachineSchedule machine={selected} selectedDate={prefDate} onSelectDate={setPrefDate} onLevel={setPrefLevel} />
             <form key={formKey} className="panel st-form" onSubmit={onSubmit} aria-labelledby="st-form-h">
               <h3 id="st-form-h">Request time on {selected.code} {selected.name}</h3>
               {missingDetails && (
-                <Notice kind="info">Add your registration number in Complete your details above so the in-charge knows whose job this is.</Notice>
+                <Notice kind="info">Save your registration number under Complete your details above before you send this. The in-charge needs it to know whose job it is.</Notice>
+              )}
+              {selectedDown && (
+                <Notice kind="info">{selected.code} {selected.name} has just stopped taking requests. Choose another machine above. What you typed is kept.</Notice>
               )}
               <Notice kind="error">{error}</Notice>
 
@@ -136,13 +153,13 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
               </label>
               <label className="field"><span>{prof.purposeLabel}</span>
                 <small>{prof.purposeHint}</small>
-                <textarea name="purpose" required />
+                <textarea name="purpose" required maxLength={4900} />
               </label>
               <FileDrop value={file} onChange={setFile} onBusyChange={setUploading} hintEmail={studentEmail}
                 label={prof.file.label} what={prof.file.what} accept={prof.file.accept} />
               <div className="field-row">
                 <label className="field"><span>{prof.detail.label}</span>
-                  <input name="material" placeholder={prof.detail.placeholder} />
+                  <input name="material" maxLength={500} placeholder={prof.detail.placeholder} />
                 </label>
                 <label className="field"><span>{prof.quantity.label}</span>
                   <input name="quantity" type="number" min="1" max={prof.quantity.max} step="1" inputMode="numeric" defaultValue="1" />
@@ -153,12 +170,12 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
                 <small>Your guide approves the request first, then it goes to the workshop in-charge.</small>
                 <FacultyPicker accounts={faculty} accountsLoading={facLoading} value={guide?.key || null}
                   onChange={setGuide}
-                  disabled={!!facError} />
+                  disabled={busy || (!!facError && !faculty)} />
               </div>
-              {facError && <Notice kind="error">{`Could not load the faculty list: ${facError}. Reload the page to try again.`}</Notice>}
+              {facError && !faculty && <Notice kind="error">{`Could not load the faculty list: ${facError}. Reload the page to try again.`}</Notice>}
               <div className="field-row">
                 <label className="field"><span>Preferred date</span>
-                  <input name="preferredDate" type="date" min={todayISO()} value={prefDate} onChange={(e) => setPrefDate(e.target.value)} />
+                  <input name="preferredDate" type="date" min={minDate} max={maxDate} value={prefDate} onChange={(e) => setPrefDate(e.target.value)} />
                 </label>
                 <label className="field"><span>{prof.hoursLabel}</span>
                   <input name="estHours" type="number" min="0.5" max="99" step="0.5" inputMode="decimal" placeholder="e.g. 2" />
@@ -174,8 +191,8 @@ export default function RequestForm({ onSent, missingDetails, studentEmail }) {
                 <Notice kind="info">{selected.code} is busy on that day. A green day is more likely to get a slot sooner. You can still send this date.</Notice>
               )}
               <div className="btn-row">
-                <button className="btn btn-primary" disabled={busy || uploading || !!facError}>{busy ? 'Sending' : uploading ? 'Uploading file' : 'Send request'}</button>
-                <button type="button" className="btn btn-quiet" onClick={() => { setSelectedId(null); setError(null); }}>Choose a different machine</button>
+                <button className="btn btn-primary" disabled={busy || uploading || selectedDown || (!!facError && !faculty)}>{busy ? 'Sending' : uploading ? 'Uploading file' : 'Send request'}</button>
+                <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => listRef.current?.scrollIntoView({ block: 'start' })}>Choose a different machine</button>
               </div>
             </form>
           </div>
