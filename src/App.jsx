@@ -4,6 +4,7 @@ import { useHashRoute } from './hooks/useHashRoute.js';
 import SiteHeader from './components/SiteHeader.jsx';
 import SiteFooter from './components/SiteFooter.jsx';
 import ConfigMissing from './components/ConfigMissing.jsx';
+import { ProfileFailed } from './components/RoleGate.jsx';
 import HomePage from './pages/HomePage.jsx';
 import { lazy, Suspense } from 'react';
 
@@ -19,8 +20,10 @@ const PAGES = { student: StudentPage, faculty: FacultyPage, incharge: InchargePa
 
 export default function App() {
   const route = useHashRoute();
-  const { session, profile, refreshProfile } = useSession();
+  const { session, profile, profileError, refreshProfile } = useSession();
   const Page = PAGES[route] || HomePage;
+  // Role pages need a profile; the public status board does not.
+  const profileFailed = Boolean(PAGES[route] && session && !profile && profileError);
 
   if (route === '') {
     return (
@@ -34,11 +37,13 @@ export default function App() {
     <>
       <SiteHeader route={route} profile={profile} />
       <main className="page" id="main">
-        {isConfigured ? (
+        {!isConfigured ? <ConfigMissing /> : profileFailed ? (
+          <ProfileFailed message={profileError} onRetry={refreshProfile} />
+        ) : (
           <Suspense fallback={<p className="loading">Loading</p>}>
             <Page session={session} profile={profile} refreshProfile={refreshProfile} />
           </Suspense>
-        ) : <ConfigMissing />}
+        )}
       </main>
       <SiteFooter />
     </>

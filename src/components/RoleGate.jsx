@@ -1,4 +1,7 @@
+import { useState } from 'react';
+import { signOut } from '../lib/api.js';
 import AuthPanel from './AuthPanel.jsx';
+import Notice from './Notice.jsx';
 
 /**
  * Shows the sign-in form until someone with one of `roles` is signed in.
@@ -18,6 +21,30 @@ export default function RoleGate({ session, profile, roles, heading, intro, allo
     );
   }
   return children(profile);
+}
+
+/** Shown by App in place of a role page when someone is signed in but their profile did not load. */
+export function ProfileFailed({ message, onRetry }) {
+  const [busy, setBusy] = useState(false);
+  const [signOutError, setSignOutError] = useState(null);
+
+  async function leave() {
+    setBusy(true); setSignOutError(null);
+    try { await signOut(); }
+    catch (e) { setSignOutError(`Could not sign you out: ${e.message}`); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <div className="empty" role="alert">
+      <h3>We could not load your profile</h3>
+      <p>You are signed in, but your details did not arrive. Check your connection and try again. If it keeps happening, sign out and sign in again.</p>
+      <p><small>Details: {message}</small></p>
+      {signOutError && <Notice kind="error">{signOutError}</Notice>}
+      <button type="button" className="btn btn-primary" onClick={onRetry} disabled={busy}>Try again</button>{' '}
+      <button type="button" className="btn btn-quiet" onClick={leave} disabled={busy}>Sign out</button>
+    </div>
+  );
 }
 
 function labelOf(role) {
