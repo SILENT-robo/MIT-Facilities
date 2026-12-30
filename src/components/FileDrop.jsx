@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import './FileDrop.css';
 import { checkPastedLink, driveUploadAvailable, preloadGoogle, uploadToDrive } from '../lib/drive.js';
 
@@ -7,22 +7,47 @@ import { checkPastedLink, driveUploadAvailable, preloadGoogle, uploadToDrive } f
  * student's own Google Drive as a view-only public link, or paste a link.
  *
  * value: { url, name } | null. onChange(value). onBusyChange(bool) while uploading.
+ * onInvalidChange(bool): true while the link box holds text that is not a usable
+ * link, so the form can hold back instead of sending the request without the file.
  * what: how the file is described in the hint. accept: file picker filter
  * (a hint only; the student can still pick any file or paste any link).
  */
 export default function FileDrop({
-  value, onChange, onBusyChange, hintEmail, label = 'Drawing or CAD file',
+  value, onChange, onBusyChange, onInvalidChange, hintEmail, label = 'Drawing or CAD file',
   what = 'drawing, CAD or STL file', accept, optional = true,
 }) {
   const inputRef = useRef(null);
+  const msgId = useId();
   const [over, setOver] = useState(false);
   const [stage, setStage] = useState(null); // signin | upload | share
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState(null);
   const [warn, setWarn] = useState(null);
   const [mode, setMode] = useState(driveUploadAvailable ? 'drop' : 'link');
-  const [linkText, setLinkText] = useState('');
+  const [linkText, setLinkText] = useState(value?.url || '');
   const busy = stage !== null;
+  const url = value?.url || '';
+  // What the box last stood for. If the value changes without the box, the box follows it.
+  const known = useRef(url);
+  // The file that was here first keeps its name if its link is typed back in.
+  const first = useRef(value);
+  useEffect(() => {
+    if (url === known.current) return;
+    known.current = url;
+    setLinkText(url);
+  }, [url]);
+
+  // A link that arrived with the request is left alone until someone edits it.
+  const typed = mode === 'link' && linkText.trim() && linkText !== url ? checkPastedLink(linkText) : null;
+  const invalid = Boolean(typed && !typed.ok);
+  const linkWarn = mode === 'link' && url && !invalid && checkPastedLink(url).isDrive === false
+    ? 'This is not a Google Drive link. Make sure anyone with the link can open it.' : null;
+  const invalidRef = useRef(onInvalidChange);
+  invalidRef.current = onInvalidChange;
+  useEffect(() => {
+    invalidRef.current?.(invalid);
+    return () => { if (invalid) invalidRef.current?.(false); };
+  }, [invalid]);
 
   useEffect(() => { preloadGoogle(); }, []);
   useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
@@ -32,7 +57,8 @@ export default function FileDrop({
     setError(null); setWarn(null); setProgress(0);
     try {
       const res = await uploadToDrive(file, { hintEmail, onProgress: setProgress, onStage: setStage });
-      onChange({ url: res.url, name: res.name });
+      setLinkText(res.url);
+      send({ url: res.url, name: res.name });
       if (!res.shared) {
         setWarn('Uploaded, but your Google account does not allow public links (college accounts often block this). Open the file in Drive and share it with the workshop, or paste a link that anyone can open.');
       }
@@ -49,18 +75,29 @@ export default function FileDrop({
     if (file) handleFile(file);
   }
 
-  function applyLink(text, showError) {
-    setLinkText(text);
+  /** Tell the form, remembering what was sent so the box is not rewritten while someone types in it. */
+  function send(next) {
+    known.current = next?.url || '';
+    onChange(next);
+  }
+
+  function editLink(text) {
+    setLinkText(text); setError(null); setWarn(null);
     const r = checkPastedLink(text);
-    if (!r.ok) { setError(showError ? r.error : null); setWarn(null); onChange(null); return; }
-    setError(null);
-    setWarn(r.url && !r.isDrive ? 'This is not a Google Drive link. Make sure anyone with the link can open it.' : null);
-    onChange(r.url ? { url: r.url, name: null } : null);
+    if (!r.ok || !r.url) { if (url) send(null); return; }
+    if (r.url === url) return;
+    send({ url: r.url, name: first.current?.url === r.url ? first.current.name : null });
   }
 
   function clear() {
-    onChange(null); setLinkText(''); setWarn(null); setError(null);
+    send(null); setLinkText(''); setWarn(null); setError(null);
     if (inputRef.current) inputRef.current.value = '';
+  }
+
+  /** Changing how the file is given never drops a file that is already there. */
+  function switchMode() {
+    setMode(mode === 'drop' ? 'link' : 'drop');
+    setLinkText(url); setWarn(null); setError(null);
   }
 
   const stageText = stage === 'signin' ? 'Waiting for Google sign-in'
@@ -110,24 +147,32 @@ export default function FileDrop({
           )}
         </div>
       ) : (
-        <input
-          type="url"
-          inputMode="url"
-          placeholder="https://drive.google.com/file/d/..."
-          value={linkText}
-          onChange={(e) => applyLink(e.target.value, false)}
-          onBlur={(e) => applyLink(e.target.value, true)}
-          aria-label="Link to your file"
-        />
+        <div className="filedrop-link">
+          <input
+            type="text"
+            inputMode="url"
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="https://drive.google.com/file/d/..."
+            value={linkText}
+            onChange={(e) => editLink(e.target.value)}
+            aria-label={`Link to your file${value?.name ? `, now ${value.name}` : ''}`}
+            aria-invalid={invalid || undefined}
+            aria-describedby={invalid ? msgId : undefined}
+          />
+          {linkText && <button type="button" className="btn btn-quiet btn-sm" onClick={clear}>Remove</button>}
+        </div>
       )}
+      {mode === 'link' && url && value?.name && <small>File: {value.name}</small>}
 
       {!(value?.url && mode === 'drop') && !busy && driveUploadAvailable && (
-        <button type="button" className="filedrop-switch" onClick={() => { setMode(mode === 'drop' ? 'link' : 'drop'); clear(); }}>
+        <button type="button" className="filedrop-switch" onClick={switchMode}>
           {mode === 'drop' ? 'Paste a link instead' : 'Upload a file instead'}
         </button>
       )}
-      {error && <p className="filedrop-msg is-error" role="alert">{error}</p>}
-      {warn && <p className="filedrop-msg" role="status">{warn}</p>}
+      {(invalid || error) && <p className="filedrop-msg is-error" role="alert" id={msgId}>{invalid ? `${typed.error}.` : error}</p>}
+      {(warn || linkWarn) && <p className="filedrop-msg" role="status">{warn || linkWarn}</p>}
     </div>
   );
 }

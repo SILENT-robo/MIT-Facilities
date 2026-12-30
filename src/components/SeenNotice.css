@@ -1,0 +1,2 @@
+/* Leaves room for the sticky header when the page scrolls to it. */
+.seen-notice { scroll-margin: 96px 0 24px; }

@@ -18,7 +18,16 @@ export const driveUploadAvailable = Boolean(CLIENT_ID);
 
 let gsiPromise = null;
 let tokenClient = null;
-let cached = null; // { token, expiresAt }
+let cached = null; // { token, expiresAt, owner }
+let signInRound = 0; // goes up on forgetGoogle(), so a popup left open cannot store its token afterwards
+
+const ownerKey = (email) => (email || '').trim().toLowerCase();
+
+/** Drop the saved Google token, so the next person on this computer cannot upload to this person's Drive. */
+export function forgetGoogle() {
+  cached = null;
+  signInRound += 1;
+}
 
 function loadGsi() {
   if (window.google?.accounts?.oauth2) return Promise.resolve();
@@ -41,7 +50,9 @@ export function preloadGoogle() {
 
 /** Ask Google for a Drive token. Must be called from a click or drop so the popup is not blocked. */
 async function getToken(hintEmail) {
-  if (cached && cached.expiresAt - 60_000 > Date.now()) return cached.token;
+  const owner = ownerKey(hintEmail);
+  if (cached && cached.owner === owner && cached.expiresAt - 60_000 > Date.now()) return cached.token;
+  const round = signInRound;
   await loadGsi();
   return new Promise((resolve, reject) => {
     tokenClient = window.google.accounts.oauth2.initTokenClient({
@@ -50,7 +61,8 @@ async function getToken(hintEmail) {
       hint: hintEmail || undefined,
       callback: (resp) => {
         if (resp.error) { reject(new Error(resp.error_description || resp.error)); return; }
-        cached = { token: resp.access_token, expiresAt: Date.now() + Number(resp.expires_in || 3600) * 1000 };
+        if (round !== signInRound) { reject(new Error('You signed out before Google finished. Please try again')); return; }
+        cached = { token: resp.access_token, expiresAt: Date.now() + Number(resp.expires_in || 3600) * 1000, owner };
         resolve(resp.access_token);
       },
       error_callback: (err) => {
@@ -157,6 +169,8 @@ export async function uploadToDrive(file, { hintEmail, onProgress, onStage } = {
   };
 }
 
+const DRIVE_HOST = /^(drive|docs)\.google\.com$/;
+
 /** Light check for a pasted link. Any https link is accepted; Drive links get a friendlier label. */
 export function checkPastedLink(raw) {
   const v = (raw || '').trim();
@@ -164,6 +178,12 @@ export function checkPastedLink(raw) {
   let u;
   try { u = new URL(v); } catch { return { ok: false, error: 'That does not look like a link. Copy the full address starting with https://' }; }
   if (u.protocol !== 'https:') return { ok: false, error: 'The link must start with https://' };
-  const isDrive = /(^|\.)drive\.google\.com$|(^|\.)docs\.google\.com$/.test(u.hostname);
-  return { ok: true, url: u.toString(), isDrive };
+  if (u.username || u.password) return { ok: false, error: 'That link has a username or password in it. Paste a plain share link instead' };
+  const url = u.toString();
+  // The database applies the same two checks when the request is sent.
+  if (url.length > 2000) return { ok: false, error: 'That link is too long. Use the short share link from Google Drive' };
+  if (!/^https:\/\/[a-z0-9][a-z0-9.-]*\.[a-z0-9-]*[a-z0-9](:\d{1,5})?([/?#][^\s\\]*)?$/i.test(url)) {
+    return { ok: false, error: 'That does not look like a full link. Copy the whole address again' };
+  }
+  return { ok: true, url, host: u.host, isDrive: DRIVE_HOST.test(u.hostname) };
 }

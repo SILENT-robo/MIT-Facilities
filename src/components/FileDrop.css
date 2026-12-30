@@ -17,6 +17,8 @@
 }
 .filedrop-done a { font-weight: 600; word-break: break-all; flex: 1 1 200px; }
 .filedrop-icon { color: var(--lamp-ok); font-weight: 700; }
+.filedrop-link { display: flex; align-items: center; gap: var(--space-2); }
+.filedrop-link input { flex: 1; min-width: 0; }
 .filedrop-switch {
   justify-self: start; padding: 0; border: 0; background: none; cursor: pointer;
   color: var(--orange-deep); font: inherit; font-size: var(--t-xs); text-decoration: underline;
@@ -25,3 +27,5 @@
 .filedrop-msg.is-error { color: var(--lamp-stop); }
 /* Shown on request cards to faculty, in-charge and operators. */
 .file-link { font-weight: 600; word-break: break-all; }
+.file-link-host { color: var(--ink-soft); font-size: var(--t-xs); overflow-wrap: anywhere; }
+.file-link-warn { display: block; color: var(--lamp-stop); font-size: var(--t-xs); font-weight: 600; }

@@ -5,7 +5,11 @@ import { fmtDateTime } from '../lib/format.js';
 
 /** Bell with unread count; opens the latest updates about your requests. */
 export default function NotificationBell({ userId }) {
-  const { data, reload } = useLiveQuery(() => listNotifications(userId), ['notifications'], [userId]);
+  const { data, reload } = useLiveQuery(
+    () => listNotifications(userId),
+    [{ table: 'notifications', filter: `user_id=eq.${userId}` }],
+    [userId],
+  );
   const [open, setOpen] = useState(false);
   const wrap = useRef(null);
   const items = data || [];

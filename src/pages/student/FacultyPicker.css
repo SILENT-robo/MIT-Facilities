@@ -44,3 +44,5 @@
 @media (max-width: 560px) {
   .fp-meta { display: none; }
 }
+/* Inside a dialog there is no room beside the list, so the card opens under the row. */
+.dialog .fp-card-side, .dialog .fp-card-inside { left: 0; right: auto; top: var(--fp-bottom); width: min(360px, 100%); }

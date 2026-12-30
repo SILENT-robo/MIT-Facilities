@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import StatusLamp from './StatusLamp.jsx';
 import Notice from './Notice.jsx';
 import { fmtDate, fmtTime, REQUEST_STATUS, todayISO } from '../lib/format.js';
@@ -16,14 +16,31 @@ function shift(date, days) {
   return istDate(d);
 }
 
-/** Bookings per machine, student and project, with Excel export. */
-export default function UsageLog({ requests, scopeLabel }) {
+/** Both dates are complete and in order. Half-typed years such as 0002 do not count. */
+function rangeProblem(from, to) {
+  if (!from || !to || from < '2020' || to < '2020') return 'Choose both a From and a To date.';
+  if (from > to) return 'The From date is after the To date.';
+  return null;
+}
+
+/**
+ * Bookings per machine, student and project, with Excel export.
+ * onRangeChange({ from, to }): the dates to load (yyyy-mm-dd, both included),
+ * sent on mount and on every change to a usable pair. loading: rows are on their way.
+ */
+export default function UsageLog({ requests, scopeLabel, onRangeChange, loading = false }) {
   const today = todayISO();
   const [from, setFrom] = useState(shift(today, -90));
   const [to, setTo] = useState(shift(today, 30));
   const [machine, setMachine] = useState('');
   const [q, setQ] = useState('');
   const [err, setErr] = useState(null);
+  const [exporting, setExporting] = useState(false);
+  const problem = rangeProblem(from, to);
+
+  const tell = useRef(onRangeChange);
+  tell.current = onRangeChange;
+  useEffect(() => { if (!rangeProblem(from, to)) tell.current?.({ from, to }); }, [from, to]);
 
   const booked = useMemo(() => requests.filter((r) => BOOKED.includes(r.status) && r.scheduled_start), [requests]);
   const machines = useMemo(() => {
@@ -32,13 +49,14 @@ export default function UsageLog({ requests, scopeLabel }) {
     return [...m.values()].sort((a, b) => (a.code || '').localeCompare(b.code || ''));
   }, [booked]);
 
+  // A machine with no bookings in new dates is no longer in the list.
+  const machineId = machines.some((m) => m.id === machine) ? machine : '';
   const needle = q.trim().toLowerCase();
   const rows = booked
     .filter((r) => {
       const d = istDate(r.scheduled_start);
-      if (from && d < from) return false;
-      if (to && d > to) return false;
-      if (machine && r.machine?.id !== machine) return false;
+      if (problem || d < from || d > to) return false;
+      if (machineId && r.machine?.id !== machineId) return false;
       if (needle) {
         const hay = [r.title, r.ref_code, r.student?.full_name, r.student?.email, r.student?.reg_no, r.student?.class_name]
           .filter(Boolean).join(' ').toLowerCase();
@@ -53,7 +71,7 @@ export default function UsageLog({ requests, scopeLabel }) {
   const byProject = summarise(rows, (r) => r.title || 'Untitled', (r) => r.student?.full_name || '');
 
   async function exportXlsx() {
-    setErr(null);
+    setErr(null); setExporting(true);
     const range = `${fmtDate(from)} to ${fmtDate(to)}`;
     const title = `Machine shop usage${scopeLabel ? `, ${scopeLabel}` : ''}, ${range}`;
     const sumHeader = (first, second) => [first, ...(second ? [second] : []), 'Bookings', 'Booked hours', 'Hours on machine', 'Completed', 'No-shows'];
@@ -76,6 +94,7 @@ export default function UsageLog({ requests, scopeLabel }) {
         { name: 'By project', title, header: sumHeader('Project', 'Student'), widths: [32, 24, 10, 12, 14, 10, 10], rows: sumRows(byProject, true) },
       ]);
     } catch (e) { setErr(`The Excel file could not be made: ${e.message}`); }
+    finally { setExporting(false); }
   }
 
   const totalBooked = rows.reduce((t, r) => t + hoursBetween(r.scheduled_start, r.scheduled_end), 0);
@@ -88,7 +107,7 @@ export default function UsageLog({ requests, scopeLabel }) {
         <label className="field"><span>From</span><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label className="field"><span>To</span><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         <label className="field"><span>Machine</span>
-          <select value={machine} onChange={(e) => setMachine(e.target.value)}>
+          <select value={machineId} onChange={(e) => setMachine(e.target.value)}>
             <option value="">All machines</option>
             {machines.map((m) => <option key={m.id} value={m.id}>{m.code} {m.name}</option>)}
           </select>
@@ -99,12 +118,12 @@ export default function UsageLog({ requests, scopeLabel }) {
       </div>
       <div className="usage-head">
         <p aria-live="polite">
-          <strong>{rows.length}</strong> {rows.length === 1 ? 'booking' : 'bookings'}, <strong>{round1(totalBooked)}</strong> machine hours booked, <strong>{noShows}</strong> {noShows === 1 ? 'no-show' : 'no-shows'}.
+          {problem || (loading ? 'Loading the bookings' : <><strong>{rows.length}</strong> {rows.length === 1 ? 'booking' : 'bookings'}, <strong>{round1(totalBooked)}</strong> machine hours booked, <strong>{noShows}</strong> {noShows === 1 ? 'no-show' : 'no-shows'}.</>)}
         </p>
-        <button type="button" className="btn btn-primary btn-sm" onClick={exportXlsx} disabled={!rows.length}>Download Excel</button>
+        <button type="button" className="btn btn-primary btn-sm" onClick={exportXlsx} disabled={!rows.length || loading || exporting}>{exporting ? 'Preparing' : 'Download Excel'}</button>
       </div>
 
-      {!rows.length ? (
+      {loading || problem ? null : !rows.length ? (
         <div className="empty"><h3>No bookings in this range</h3><p>Bookings appear here once the in-charge gives a request a machine slot.</p></div>
       ) : (
         <>

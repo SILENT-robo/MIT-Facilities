@@ -6,29 +6,30 @@ import {
   bookingsByMachineDay, loadLevel, freeGaps, bookedHours, addDays, keyToDate, weekday, LOAD,
 } from '../../lib/availability.js';
 
-const SPAN = 30;
+const MAX_SPAN = 60; // more days than this makes the calendar too long to use
 const tz = 'Asia/Kolkata';
 const fmtKey = (k, opts) => keyToDate(k).toLocaleDateString('en-IN', { timeZone: tz, ...opts });
 const hoursText = (h) => `${Number.isInteger(h) ? h : h.toFixed(1)} h`;
 const SHORT = { free: 'Free', medium: 'Filling', busy: 'Busy', closed: 'Closed' };
 
-/** Month slot picker for one machine. No names, just times. */
-export default function MachineSchedule({ machine, selectedDate, onSelectDate, onLevel }) {
+/** Month slot picker for one machine or room. No names, just times. rules: with the facility's own hours already in. */
+export default function MachineSchedule({ machine, rules, selectedDate, onSelectDate, onLevel }) {
   const today = todayISO();
-  const last = addDays(today, SPAN);
+  const span = Math.min(rules.booking_horizon_days, MAX_SPAN);
+  const last = addDays(today, span);
   const { data, loading, error } = useLiveQuery(() => {
     return listBookings({
       from: keyToDate(today).toISOString(),
       to: keyToDate(addDays(last, 1)).toISOString(),
     });
-  }, ['bookings'], [today]);
+  }, ['bookings'], [today, last]);
 
   const byDay = bookingsByMachineDay(data || [])[machine.id] || {};
 
   // Build Mon-Sun week rows covering today..last.
   const lead = (weekday(today) + 6) % 7;
   const cells = [];
-  for (let i = -lead; i <= SPAN; i++) cells.push(addDays(today, i));
+  for (let i = -lead; i <= span; i++) cells.push(addDays(today, i));
   while (cells.length % 7) cells.push(null);
   const weeks = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
@@ -36,18 +37,22 @@ export default function MachineSchedule({ machine, selectedDate, onSelectDate, o
 
   const sel = selectedDate && selectedDate >= today && selectedDate <= last ? selectedDate : null;
   const selSlots = sel ? byDay[sel] || [] : [];
-  const selLevel = sel ? loadLevel(sel, selSlots) : null;
+  const selLevel = sel ? loadLevel(sel, selSlots, undefined, rules) : null;
 
-  const levelNow = loading || error ? null : selLevel;
+  const levelNow = data ? selLevel : null;
   useEffect(() => { onLevel?.(levelNow); }, [levelNow, onLevel]);
 
   return (
     <section className="panel st-schedule" aria-labelledby="st-sched-h">
-      <h3 id="st-sched-h">Pick a day on {machine.code}</h3>
-      <p className="st-schedule-intro">The next month. Green days are mostly free, yellow days are filling up and red days are busy. Choose a day to use it as your preferred date.</p>
-      {error && <p className="st-muted">Could not load bookings right now. You can still send your request.</p>}
+      <h3 id="st-sched-h">Pick a day for {machine.code}</h3>
+      <p className="st-schedule-intro">The next {span} days. Green days are mostly free, yellow days are filling up and red days are busy. Choose a day to use it as your preferred date.</p>
+      {error && (
+        <p className="st-muted">
+          {data ? 'Could not refresh the bookings just now, so these may be a little out of date.' : 'Could not load bookings right now. You can still send your request.'}
+        </p>
+      )}
       {loading && <p className="st-muted">Loading bookings</p>}
-      {!loading && !error && (
+      {data && (
         <>
           <div className="load-key" aria-label="Colour key">
             <span className="load-free">{LOAD.free.label}</span>
@@ -55,7 +60,7 @@ export default function MachineSchedule({ machine, selectedDate, onSelectDate, o
             <span className="load-busy">{LOAD.busy.label}</span>
             <span className="load-closed">{LOAD.closed.label}</span>
           </div>
-          <div className="st-cal" role="group" aria-label="Next 30 days">
+          <div className="st-cal" role="group" aria-label={`Next ${span} days`}>
             <div className="st-cal-head" aria-hidden="true">
               {dayNames.map((n) => <span key={n}>{n}</span>)}
             </div>
@@ -64,8 +69,8 @@ export default function MachineSchedule({ machine, selectedDate, onSelectDate, o
                 {w.map((k, ci) => {
                   if (!k || k < today || k > last) return <span key={ci} className="st-cal-blank" aria-hidden="true" />;
                   const slots = byDay[k] || [];
-                  const level = loadLevel(k, slots);
-                  const hrs = bookedHours(k, slots);
+                  const level = loadLevel(k, slots, undefined, rules);
+                  const hrs = bookedHours(k, slots, rules);
                   const closed = level === 'closed';
                   const label = `${fmtKey(k, { weekday: 'long', day: 'numeric', month: 'long' })}, ${LOAD[level].label}${closed ? '' : `, ${hoursText(hrs)} booked`}`;
                   return (
@@ -96,9 +101,9 @@ export default function MachineSchedule({ machine, selectedDate, onSelectDate, o
                 ? <p className="st-free">Nothing booked.</p>
                 : <ul className="st-times">{selSlots.map((s, i) => <li key={i}>{fmtTime(s.start)} to {fmtTime(s.end)}</li>)}</ul>}
               <p className="st-muted">Free</p>
-              {freeGaps(sel, selSlots).length === 0
+              {freeGaps(sel, selSlots, rules).length === 0
                 ? <p>No free time.</p>
-                : <ul className="st-times">{freeGaps(sel, selSlots).map((g, i) => <li key={i} className="st-free">{fmtTime(g.start)} to {fmtTime(g.end)}</li>)}</ul>}
+                : <ul className="st-times">{freeGaps(sel, selSlots, rules).map((g, i) => <li key={i} className="st-free">{fmtTime(g.start)} to {fmtTime(g.end)}</li>)}</ul>}
             </div>
           )}
         </>

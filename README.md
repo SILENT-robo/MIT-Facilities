@@ -1,8 +1,9 @@
-# MIT Facilities: machine shop
+# MIT Facilities
 
-A booking portal for the MIT Workshop machine shop at Manipal Institute of
-Technology. Three pages share one Supabase database, so a request moves from
-student to in-charge to operator and every page updates live.
+A booking portal for the MIT Workshop machine shop, labs and other facilities at
+Manipal Institute of Technology. Four pages share one Supabase database, so a
+request moves from student to faculty guide to in-charge to operator and every
+page updates live.
 
 | Page | Path | Who | What they do |
 | --- | --- | --- | --- |
@@ -18,21 +19,37 @@ The machine shop status board is at `#/machine-shop`.
 
 ## How a request flows
 
-1. Student sends a request and names their faculty guide → `faculty_review`
-1. Faculty guide approves → `pending_approval`, or sends it back → `changes_requested`, or rejects → `rejected`
-2. In-charge approves with a time slot and operator → `scheduled` (a row in `bookings` blocks that slot on the machine), or asks for changes → `changes_requested`, or rejects → `rejected`
-3. Operator starts the job → `in_progress` (machine shows "In use")
-4. Operator completes it → `completed`
-5. If the student does not turn up for a slot that has started, the in-charge or operator marks it → `no_show`. Students with 2 or more no-shows have their new requests placed after everyone else's in the in-charge's review queue.
+1. A student starts a project, names a faculty guide and invites teammates. The guide confirms it, or confirms it by approving its first request.
+2. A team member sends a request → `faculty_review`
+3. The guide approves → `pending_approval`, sends it back → `changes_requested`, or rejects → `rejected`
+4. The in-charge gives it a slot and an operator → `scheduled` (a row in `bookings` blocks the machine and the operator), or sends it back or rejects it. Rooms need no operator.
+5. The operator starts the job → `in_progress`, then completes it → `completed`, or stops it, which returns it to the in-charge for a new slot
+6. If nobody turns up within 15 minutes, the operator or in-charge marks it → `no_show`
 
-Every step sends an in-app notification (the bell in the header) to the
-people involved: student, faculty guide, in-charge and operator. Publishing
-class groups tells each student their group.
+Every step sends an in-app notification to the people involved.
 
-All status changes go through Postgres functions (`submit_request`,
-`review_request`, `operator_update_job`, ...) in
-`supabase/migrations/`, which check who is allowed to do what. Row level
-security keeps each student's requests private.
+## Limits
+
+They live in the `booking_rules` table. The head in-charge changes them on the
+Rules tab. The defaults:
+
+- One open request per machine and two machines at once for a team, 8 booked hours a week, three open requests per student
+- Requests up to 30 days ahead; cancelling within 24 hours of a slot is recorded
+- Two no-shows in 30 days pause new requests for 14 days
+- A freed slot is offered to the next student with a later booking on that machine
+- Only `learner.manipal.edu` and `manipal.edu` addresses can sign up. Change this in SQL (`allowed_email_domains`, `allowed_emails`).
+
+## Who can do what
+
+All changes go through Postgres functions in `supabase/migrations/` that check
+the caller. Row level security keeps each person's data private, and the browser
+cannot write to tables directly, apart from a person's own details.
+
+- **Head in-charge:** every facility, staff, limits and the activity log. To make the first one, run this once in the SQL editor:
+  `update public.profiles set role = 'incharge', is_head_incharge = true where email = '...';`
+- **Facility in-charge:** only the facilities they are listed on
+- **Faculty:** professors in the directory open an emailed link and choose a new password to get faculty access. The head in-charge can add others, and a removal lasts until they are added back.
+- **Two-step sign-in:** staff can turn it on. From then on the database refuses their staff rights without the code. `require_staff_mfa` in `booking_rules` makes it compulsory.
 
 ## Project layout
 
@@ -50,7 +67,9 @@ src/
   pages/incharge/         workshop in-charge page
   pages/operator/         machine operator page
   styles/                 design tokens, base, layout and shared components
-supabase/migrations/      schema, functions, policies and machine seed data
+  pages/faculty/          faculty guide page
+supabase/migrations/      schema, functions, policies and seed data
+supabase/tests/           database tests (npm test)
 .github/workflows/        GitHub Pages deployment
 ```
 
@@ -62,13 +81,17 @@ npm install
 BASE_PATH=/ npm run dev
 ```
 
+`npm test` rebuilds the whole database in memory from the migrations and checks
+the rules. It needs no Supabase project and touches nothing live.
+
 ## Deploy to Vercel
 
 1. On [vercel.com/new](https://vercel.com/new), import `SILENT-robo/MIT-Facilities`.
    Vercel detects Vite; `vercel.json` sets the build. Leave the root directory as is.
 2. Under **Environment Variables**, add `VITE_SUPABASE_URL` and
    `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable key only).
-3. Click **Deploy**. Every push to `main` redeploys.
+3. Click **Deploy**. To publish by hand from a linked folder, run `npx vercel --prod`.
+   Apply new migrations first, because the pages and the database rules change together.
 4. In Supabase, under **Authentication > URL Configuration**, set the Site URL
    to the Vercel URL so sign-up confirmation links come back to the site.
 

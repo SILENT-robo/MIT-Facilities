@@ -22,6 +22,13 @@ export function shiftDate(date, n) {
   return istDate(d);
 }
 
+/** The Monday and the following Monday around a yyyy-mm-dd date: the week the weekly limit counts. */
+export function weekOf(date) {
+  const day = new Date(`${date}T12:00:00+05:30`).getUTCDay();
+  const monday = shiftDate(date, -((day + 6) % 7));
+  return { monday, next: shiftDate(monday, 7) };
+}
+
 export function dayLabel(date, today) {
   if (date === today) return 'Today';
   if (date === shiftDate(today, 1)) return 'Tomorrow';

@@ -16,9 +16,9 @@
 .st-how-title { font-size: var(--t-lg); }
 .st-steps {
   list-style: none; margin: 0; padding: 0; counter-reset: st-step;
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4);
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-4);
 }
-.st-steps li { counter-increment: st-step; display: grid; gap: var(--space-1); font-size: var(--t-sm); color: var(--ink-soft); }
+.st-steps li { counter-increment: st-step; display: grid; align-content: start; gap: var(--space-1); font-size: var(--t-sm); color: var(--ink-soft); }
 .st-steps li::before {
   content: counter(st-step);
   font-weight: 800; font-size: var(--t-xl); line-height: 1; color: var(--laterite);
@@ -92,3 +92,35 @@
 .st-groups h2 { font-size: var(--t-xl); margin-top: 0; }
 .st-group + .st-group { margin-top: var(--space-4); }
 .st-group ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: var(--t-sm); }
+
+/* Projects, offers and longer lists */
+.st-projects { scroll-margin-top: 96px; }
+.st-start { margin-top: var(--space-4); border-left: 4px solid var(--orange); }
+.st-start h3 { font-size: var(--t-xl); margin-bottom: var(--space-4); }
+.st-page .notice .st-link { text-align: left; }
+.st-offer { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border: 1.5px solid var(--orange); border-radius: var(--radius-sm); background: #fdf1e8; font-size: var(--t-sm); }
+.st-offer h4 { margin: 0 0 var(--space-1); font-size: var(--t-md); }
+.st-offer p { margin: 0 0 var(--space-2); }
+.st-offer .notice { margin-bottom: var(--space-3); }
+.st-more { margin-top: var(--space-4); }
+
+/* Facilities */
+.st-facs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: var(--space-3); }
+.st-fac {
+  display: grid; align-content: start; gap: var(--space-1); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: var(--ink);
+  background: var(--paper); border: 1.5px solid var(--steel-400); border-radius: var(--radius-sm); cursor: pointer; overflow-wrap: anywhere;
+}
+.st-fac:hover { background: var(--steel-100); }
+.st-fac[aria-pressed='true'] { border-color: var(--orange); background: #fdf1e8; }
+.st-fac span { font-size: var(--t-sm); color: var(--ink-soft); }
+.st-fac-about { margin: var(--space-3) 0 0; }
+.st-rules { margin: var(--space-3) 0 var(--space-4); padding: var(--space-3) var(--space-4); background: var(--steel-100); border-radius: var(--radius-sm); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.st-rules p { margin: var(--space-1) 0 0; white-space: pre-line; }
+.st-rules summary { cursor: pointer; font-weight: 600; }
+
+/* Project invitations */
+.st-invites { margin-bottom: var(--space-4); border-left: 4px solid var(--orange); }
+.st-invites h3 { font-size: var(--t-lg); margin: 0 0 var(--space-2); }
+.st-invites li { flex-wrap: wrap; }
+.st-invites li > span:first-child { flex: 1 1 200px; }
+.st-invites .st-muted { margin: var(--space-2) 0 0; }

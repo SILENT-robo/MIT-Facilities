@@ -1,0 +1,10 @@
+/* Two-step sign-in: the code form shown before staff pages, and its settings panel. */
+.ts-gate { max-width: 520px; margin: var(--space-6) auto; }
+.ts-gate h1 { font-size: var(--t-xl); }
+.ts-settings { margin-top: var(--space-6); max-width: 640px; }
+.ts-settings h2 { font-size: var(--t-xl); font-variation-settings: 'wdth' 75; }
+.ts-hint { font-size: var(--t-sm); color: var(--ink-soft); }
+.ts-gate .ts-hint { margin: var(--space-4) 0 0; }
+.ts-code input { max-width: 12ch; font-size: var(--t-lg); letter-spacing: .2em; font-variant-numeric: tabular-nums; }
+.ts-qr { display: block; background: #fff; border: 1px solid var(--steel-200); border-radius: var(--radius-sm); margin-bottom: var(--space-3); }
+.ts-secret { overflow-wrap: anywhere; user-select: all; background: var(--steel-100); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); }

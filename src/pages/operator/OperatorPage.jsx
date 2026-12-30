@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import RoleGate from '../../components/RoleGate.jsx';
+import { TwoStepGate, TwoStepSettings } from '../../components/TwoStep.jsx';
 import Notice from '../../components/Notice.jsx';
+import { useNow } from '../../hooks/useNow.js';
 import { useLiveQuery } from '../../hooks/useLiveQuery.js';
-import { listRequests, listMachines, listMachineOperators, operatorUpdateJob, setMachineStatus, markNoShow } from '../../lib/api.js';
+import { listRecentlyFinished, listRequests, listMachines, listMachineOperators, operatorUpdateJob, setMachineStatus, markNoShow } from '../../lib/api.js';
 import { MACHINE_STATUS } from '../../lib/format.js';
 import JobCard from './JobCard.jsx';
 import JobQueue from './JobQueue.jsx';
 import MyMachines from './MyMachines.jsx';
 import DoneList from './DoneList.jsx';
-import CompleteDialog from './CompleteDialog.jsx';
+import { CompleteDialog, NoShowDialog, StopDialog } from '../../components/JobDialogs.jsx';
 import MachineStatusDialog from './MachineStatusDialog.jsx';
 import './OperatorPage.css';
 
@@ -21,12 +23,19 @@ export default function OperatorPage({ session, profile }) {
       heading="Machine operator sign in"
       intro="See the jobs the workshop in-charge has scheduled on your machines, start and finish them, and report machine problems. Operator accounts are set up by the in-charge."
     >
-      {(p) => <OperatorDesk profile={p} />}
+      {(p) => <TwoStepGate key={p.id}><OperatorDesk profile={p} /></TwoStepGate>}
     </RoleGate>
   );
 }
 
-const JOB_STATUSES = ['scheduled', 'in_progress', 'completed'];
+const DONE_SHOWN = 10;
+async function loadJobs(operatorId) {
+  const [active, finished] = await Promise.all([
+    listRequests({ operatorId, statuses: ['scheduled', 'in_progress'] }),
+    listRecentlyFinished({ operatorId, statuses: ['completed'], limit: DONE_SHOWN }),
+  ]);
+  return [...active, ...finished];
+}
 
 function OperatorDesk({ profile }) {
   const now = useNow(30000);
@@ -34,23 +43,27 @@ function OperatorDesk({ profile }) {
   const [busyId, setBusyId] = useState(null);
   const [completing, setCompleting] = useState(null);
   const [reporting, setReporting] = useState(null);
+  const [stopping, setStopping] = useState(null);
+  const [noShowing, setNoShowing] = useState(null);
 
   const jobsQ = useLiveQuery(
-    () => listRequests({ operatorId: profile.id, statuses: JOB_STATUSES }),
-    ['requests'],
+    () => loadJobs(profile.id),
+    [{ table: 'requests', filter: `operator_id=eq.${profile.id}` }],
     [profile.id],
   );
   const machinesQ = useLiveQuery(
     async () => {
       const [machines, links] = await Promise.all([listMachines(), listMachineOperators()]);
       const mine = new Set(links.filter((l) => l.operator_id === profile.id).map((l) => l.machine_id));
-      return machines.filter((m) => mine.has(m.id));
+      return { all: machines, mine: machines.filter((m) => mine.has(m.id)) };
     },
     ['machines', 'machine_operators'],
     [profile.id],
   );
 
   const jobs = jobsQ.data || [];
+  // A job can be on a machine this operator is not assigned to, so look in the full list.
+  const machineOf = (job) => machinesQ.data?.all.find((m) => m.id === job.machine_id);
   const running = jobs
     .filter((j) => j.status === 'in_progress')
     .sort((a, b) => new Date(a.started_at || 0) - new Date(b.started_at || 0));
@@ -58,7 +71,7 @@ function OperatorDesk({ profile }) {
   const done = jobs
     .filter((j) => j.status === 'completed')
     .sort((a, b) => new Date(b.completed_at || 0) - new Date(a.completed_at || 0))
-    .slice(0, 10);
+    .slice(0, DONE_SHOWN);
   const lateCount = upNext.filter((j) => j.scheduled_start && new Date(j.scheduled_start) <= now).length;
 
   async function startJob(job) {
@@ -72,15 +85,19 @@ function OperatorDesk({ profile }) {
     } finally { setBusyId(null); }
   }
 
-  async function noShow(job) {
-    setBusyId(job.id); setMsg(null);
-    try {
-      await markNoShow(job.id, 'Student did not come for the slot.');
-      setMsg({ kind: 'success', text: `${job.ref_code} marked as a no-show. The student and their faculty guide have been told.` });
-      await jobsQ.reload();
-    } catch (e) {
-      setMsg({ kind: 'error', text: `Could not mark ${job.ref_code} as a no-show: ${e.message}` });
-    } finally { setBusyId(null); }
+  // The dialogs below show the error themselves if one of these fails.
+  async function noShow(job, note) {
+    await markNoShow(job.id, note || 'Student did not come for the slot.');
+    setNoShowing(null);
+    setMsg({ kind: 'success', text: `${job.ref_code} marked as a no-show. The student and their faculty guide have been told.` });
+    await jobsQ.reload();
+  }
+
+  async function stopJob(job, note) {
+    await operatorUpdateJob(job.id, 'stop', note);
+    setStopping(null);
+    setMsg({ kind: 'success', text: `${job.ref_code} stopped. It went back to the in-charge for a new slot, and the student can see your note.` });
+    await Promise.all([jobsQ.reload(), machinesQ.reload()]);
   }
 
   async function completeJob(job, note) {
@@ -90,15 +107,17 @@ function OperatorDesk({ profile }) {
     await Promise.all([jobsQ.reload(), machinesQ.reload()]);
   }
 
-  async function reportStatus(machine, status, note) {
-    await setMachineStatus(machine.id, status, note);
+  async function reportStatus(machine, status, note, until) {
+    const row = await setMachineStatus(machine.id, status, note, until);
     setReporting(null);
-    setMsg({ kind: 'success', text: `${machine.code} is now shown as ${MACHINE_STATUS[status].label.toLowerCase()}.` });
-    await machinesQ.reload();
+    setMsg({ kind: 'success', text: `${machine.code} is now shown as ${MACHINE_STATUS[row?.status || status].label.toLowerCase()}.` });
+    await Promise.all([jobsQ.reload(), machinesQ.reload()]);
   }
 
   const closeComplete = useCallback(() => setCompleting(null), []);
   const closeReport = useCallback(() => setReporting(null), []);
+  const closeStop = useCallback(() => setStopping(null), []);
+  const closeNoShow = useCallback(() => setNoShowing(null), []);
 
   const firstName = (profile.full_name || '').split(' ')[0];
 
@@ -106,24 +125,24 @@ function OperatorDesk({ profile }) {
     <div className="op-page">
       <div className="page-intro op-intro">
         <h1>{firstName ? `Your jobs, ${firstName}` : 'Your jobs'}</h1>
-        <p>{summary(jobsQ.loading, running.length, upNext.length, lateCount)}</p>
+        <p>{!jobsQ.data && jobsQ.error ? 'Your jobs could not be loaded.' : summary(jobsQ.loading, running.length, upNext.length, lateCount)}</p>
       </div>
 
       {msg && <Notice kind={msg.kind} onDismiss={() => setMsg(null)}>{msg.text}</Notice>}
-      {jobsQ.error && <Notice kind="error">Could not load your jobs: {jobsQ.error}</Notice>}
+      {jobsQ.error && <Notice kind="error">{jobsQ.data ? `Could not refresh your jobs just now, so this may be out of date: ${jobsQ.error}` : `Could not load your jobs: ${jobsQ.error}`}</Notice>}
 
       {(running.length > 0 || jobsQ.loading) && (
         <section className="op-section op-running" aria-labelledby="op-running">
           <div className="section-head">
             <div>
               <h2 id="op-running">Running now</h2>
-              <p>Mark a job complete once the part is finished and off the machine.</p>
+              <p>Mark a job complete once the part is finished and off the machine. If it cannot be finished, stop it.</p>
             </div>
           </div>
           {jobsQ.loading
             ? <p className="loading">Loading your jobs</p>
             : running.map((job) => (
-              <JobCard key={job.id} job={job} variant="running" now={now} onComplete={setCompleting} />
+              <JobCard key={job.id} job={job} variant="running" now={now} locked={Boolean(busyId)} onComplete={setCompleting} onStop={setStopping} />
             ))}
         </section>
       )}
@@ -135,8 +154,8 @@ function OperatorDesk({ profile }) {
             <p>Jobs the in-charge has scheduled for you, soonest first. This list updates on its own.</p>
           </div>
         </div>
-        {!jobsQ.loading && (
-          <JobQueue jobs={upNext} now={now} busyId={busyId} onStart={startJob} onNoShow={noShow} />
+        {jobsQ.data && (
+          <JobQueue jobs={upNext} now={now} busyId={busyId} machineOf={machineOf} onStart={startJob} onNoShow={setNoShowing} />
         )}
       </section>
 
@@ -147,10 +166,10 @@ function OperatorDesk({ profile }) {
             <p>Report a machine as under maintenance or out of service so no one is scheduled on it.</p>
           </div>
         </div>
-        {machinesQ.error && <Notice kind="error">Could not load your machines: {machinesQ.error}</Notice>}
+        {machinesQ.error && <Notice kind="error">{machinesQ.data ? `Could not refresh your machines just now: ${machinesQ.error}` : `Could not load your machines: ${machinesQ.error}`}</Notice>}
         {machinesQ.loading
           ? <p className="loading">Loading your machines</p>
-          : <MyMachines machines={machinesQ.data || []} onReport={setReporting} />}
+          : machinesQ.data && <MyMachines machines={machinesQ.data.mine} onReport={setReporting} />}
       </section>
 
       <section className="op-section" aria-labelledby="op-done">
@@ -160,9 +179,13 @@ function OperatorDesk({ profile }) {
             <p>The last 10 jobs you marked complete.</p>
           </div>
         </div>
-        {!jobsQ.loading && <DoneList jobs={done} />}
+        {jobsQ.data && <DoneList jobs={done} />}
       </section>
 
+      <TwoStepSettings heading="Your sign-in" />
+
+      {stopping && <StopDialog job={stopping} onClose={closeStop} onConfirm={stopJob} />}
+      {noShowing && <NoShowDialog job={noShowing} onClose={closeNoShow} onConfirm={noShow} />}
       {completing && <CompleteDialog job={completing} onClose={closeComplete} onConfirm={completeJob} />}
       {reporting && <MachineStatusDialog machine={reporting} onClose={closeReport} onConfirm={reportStatus} />}
     </div>
@@ -177,14 +200,4 @@ function summary(loading, running, next, late) {
   let s = `${parts.join(' and ')}.`;
   if (late) s += ` ${late} ${late === 1 ? 'is' : 'are'} past the start time.`;
   return s;
-}
-
-/** Current time, refreshed on an interval so late flags and run times stay current. */
-function useNow(ms) {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), ms);
-    return () => clearInterval(t);
-  }, [ms]);
-  return now;
 }

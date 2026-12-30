@@ -37,6 +37,8 @@
 .op-job-late { background: #fdf6ea; border-color: #ecd3a8; border-left-color: var(--lamp-warn); }
 .op-late-flag { margin: 0; font-weight: 650; color: #7a4e0e; }
 
+.op-wait { margin: 0; flex-basis: 100%; font-size: var(--t-sm); color: var(--ink-soft); }
+
 .op-day + .op-day { margin-top: var(--space-6); }
 .op-day-head { display: flex; align-items: center; gap: var(--space-2); font-size: var(--t-lg); margin-bottom: var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid var(--steel-200); }
 

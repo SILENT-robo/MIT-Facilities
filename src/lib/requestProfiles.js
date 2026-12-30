@@ -115,6 +115,33 @@ const IIOT = {
   },
 };
 
+// What the form asks for when a room is booked. detail is null: there is no
+// material to ask about.
+export const ROOM = {
+  key: 'room',
+  titleLabel: 'Booking title',
+  titlePlaceholder: 'e.g. Robotics club guest talk',
+  purposeLabel: 'What the booking is for',
+  purposeHint: 'Describe the event, who it is for and anything you need in the room, such as a projector or microphones.',
+  detail: null,
+  quantity: { label: 'People expected', max: 5000 },
+  hoursLabel: 'Hours needed',
+  file: { label: 'Poster, programme or permission letter', what: 'poster, programme or permission letter', accept: '.pdf,.png,.jpg,.jpeg,.docx' },
+  safety: null,
+};
+
+// Printing gets its own wording instead of the workshop's.
+const PRINTING = {
+  ...WORKSHOP,
+  key: 'printing',
+  titlePlaceholder: 'e.g. Gripper jaw for final-year project',
+  purposeLabel: 'What you need printed',
+  purposeHint: 'Say what the part is for, its size, and anything that matters for strength or finish.',
+  detail: { label: 'Material and colour', placeholder: 'e.g. PLA, black' },
+  hoursLabel: 'Print time from your slicer (hours)',
+  file: { label: 'Model file', what: 'STL, 3MF or STEP file', accept: '.stl,.3mf,.step,.stp,.obj,.zip' },
+};
+
 const BY_CODE = [
   ['ROB-ABB', ROBOT_ARM],
   ['ROB-UR', UR_ARM],
@@ -130,12 +157,13 @@ const BY_CATEGORY = {
   'IIoT Lab': IIOT,
 };
 
-/** machine: { code, category } (any machine row or a request's machine join). */
+/** machine: { code, category, facility: { kind } } (any machine row or a request's machine join). */
 export function requestProfile(machine) {
+  if (machine?.facility?.kind === 'room') return ROOM;
   const code = (machine?.code || '').toUpperCase();
   const hit = BY_CODE.find(([prefix]) => code.startsWith(prefix));
   if (hit) return hit[1];
-  return BY_CATEGORY[machine?.category] || WORKSHOP;
+  return BY_CATEGORY[machine?.category] || (machine?.facility?.kind === 'printing' ? PRINTING : WORKSHOP);
 }
 
 /** Line added to the purpose text when the student ticks the safety box. */
